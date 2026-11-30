@@ -410,6 +410,7 @@ export class BookingRepository {
             id_psikolog: true,
             tanggal: true,
             jam_mulai: true,
+            tipe_jadwal: true,
           },
         },
       },
@@ -417,6 +418,7 @@ export class BookingRepository {
 
     const occupiedSlotIds = new Set<string>()
     const occupiedTimeKeys = new Set<string>()
+    const occupiedAsesmenTimeKeys = new Set<string>()
 
     activeBookings.forEach((b) => {
       if (b.id_jadwal) occupiedSlotIds.add(b.id_jadwal)
@@ -424,6 +426,9 @@ export class BookingRepository {
         const dStr = formatDateToString(b.jadwal.tanggal)
         const jStr = formatTimeToString(b.jadwal.jam_mulai)
         occupiedTimeKeys.add(`${b.jadwal.id_psikolog}_${dStr}_${jStr}`)
+        if (b.jadwal.tipe_jadwal === 'ASESMEN') {
+          occupiedAsesmenTimeKeys.add(`${dStr}_${jStr}`)
+        }
       }
     })
 
@@ -439,6 +444,8 @@ export class BookingRepository {
         id_psikolog: true,
         tanggal: true,
         jam_mulai: true,
+        tipe_jadwal: true,
+        status: true,
       },
     })
 
@@ -447,6 +454,9 @@ export class BookingRepository {
       const dStr = formatDateToString(s.tanggal)
       const jStr = formatTimeToString(s.jam_mulai)
       occupiedTimeKeys.add(`${s.id_psikolog}_${dStr}_${jStr}`)
+      if (s.tipe_jadwal === 'ASESMEN' && s.status === ('SUDAH_DIBOOKING' as any)) {
+        occupiedAsesmenTimeKeys.add(`${dStr}_${jStr}`)
+      }
     })
 
     // 3. Query slot yang berstatus TERSEDIA
@@ -517,7 +527,14 @@ export class BookingRepository {
       if (occupiedSlotIds.has(slot.id)) return false
       const dStr = formatDateToString(slot.tanggal)
       const jStr = formatTimeToString(slot.jam_mulai)
-      if (occupiedTimeKeys.has(`${slot.id_psikolog}_${dStr}_${jStr}`)) return false
+
+      if (slot.tipe_jadwal === 'ASESMEN') {
+        // Untuk slot asesmen, tidak boleh diblokir oleh jadwal internal psikolog yang teralokasi.
+        // Namun jika sesi asesmen pada jam tersebut sudah dibooking aktif oleh klien, kunci seluruh layanan asesmen di jam tersebut.
+        if (occupiedAsesmenTimeKeys.has(`${dStr}_${jStr}`)) return false
+      } else {
+        if (occupiedTimeKeys.has(`${slot.id_psikolog}_${dStr}_${jStr}`)) return false
+      }
 
       if (requestedService && requestedService.metode) {
         const sMetode = requestedService.metode.toUpperCase()

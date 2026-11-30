@@ -600,8 +600,13 @@ export function useJadwalClient(options?: UseJadwalClientOptions) {
   // Helper: Validasi apakah slot ketersediaan sah untuk layanan dan metode yang dipilih klien
   const isSlotApplicableToService = useCallback(
     (slot: any, service: any, chosenMetode: string): boolean => {
-      const defaultLayanan = mode === "asesmen" ? (options?.asesmenPackage?.title || "Asesmen Minat Bakat") : "Konsultasi Individu"
-      const defaultAllSlot = mode === "asesmen" ? "semua layanan asesmen" : "semua layanan konsultasi"
+      // Untuk sesi asesmen klinik, seluruh slot dengan tipe ASESMEN yang dibuka admin berlaku umum untuk seluruh layanan asesmen
+      if (mode === "asesmen") {
+        return true
+      }
+
+      const defaultLayanan = "Konsultasi Individu"
+      const defaultAllSlot = "semua layanan konsultasi"
 
       const slotLayanan = (slot.layanan || defaultAllSlot).trim()
       const serviceNameNorm = ((service?.nama || service?.layanan || serviceName || defaultLayanan) as string)
@@ -619,8 +624,7 @@ export function useJadwalClient(options?: UseJadwalClientOptions) {
         slotLayananNorm === "semua" ||
         slotLayananNorm === "semua layanan konsultasi" ||
         slotLayananNorm === "semua layanan asesmen" ||
-        (mode === "konseling" && slotLayananNorm === "konsultasi") ||
-        (mode === "asesmen" && slotLayananNorm === "asesmen")
+        (mode === "konseling" && slotLayananNorm === "konsultasi")
 
       if (!isGenericSlot) {
         const matchSpecific =
@@ -783,7 +787,7 @@ export function useJadwalClient(options?: UseJadwalClientOptions) {
         if (slot.status && slot.status !== "TERSEDIA") return
 
         const timeKey = (slot.jam_mulai || "").trim().substring(0, 5)
-        const effectiveMetode = slot.metode || "Keduanya"
+        const effectiveMetode = slot.metode || (mode === "asesmen" ? "Offline" : "Keduanya")
         candidateSlotsMap.set(timeKey, {
           ...slot,
           jam_mulai: timeKey,
