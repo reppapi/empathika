@@ -10,6 +10,7 @@ import {
 } from './transaksi.schema'
 import { authGuard } from '../../middlewares/auth-guard'
 import { adminGuard, adminOrBiroGuard } from '../../middlewares/admin-guard'
+import { psikologOnlyGuard } from '../../middlewares/account-guard'
 
 export default async function transaksiRoutes(fastify: FastifyInstance) {
   const controller = new TransaksiController(fastify)
@@ -84,6 +85,21 @@ export default async function transaksiRoutes(fastify: FastifyInstance) {
     preHandler: [authGuard],
     schema: { tags: ['Transaksi'], security: [{ bearerAuth: [] }] },
     handler: controller.getMyTransaksi,
+  })
+
+  // ── Psikolog routes ─────────────────────────────────────────────
+  fastify.get('/psikolog/pendapatan-saya', {
+    preHandler: [psikologOnlyGuard],
+    schema: {
+      tags: ['Transaksi - Psikolog'],
+      summary: 'Psikolog melihat total pendapatan bulan tertentu (berdasarkan tanggal sesi)',
+      security: [{ bearerAuth: [] }],
+      querystring: z.object({
+        bulan: z.coerce.number().min(1).max(12).optional(),
+        tahun: z.coerce.number().min(2020).optional(),
+      }),
+    },
+    handler: controller.getPendapatanSaya,
   })
 
   fastify.get('/:id', {

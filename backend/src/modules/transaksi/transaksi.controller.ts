@@ -237,4 +237,49 @@ export class TransaksiController {
       reply.code(err.statusCode || 400).send({ error: 'Bad Request', message: err.message })
     }
   }
+
+  // ── PENDAPATAN BULANAN PSIKOLOG (self) ──
+  getPendapatanSaya = async (
+    request: FastifyRequest<{
+      Querystring: {
+        bulan?: string | number
+        tahun?: string | number
+      }
+    }>,
+    reply: FastifyReply
+  ) => {
+    try {
+      const user = request.user as { id: string } | undefined
+      if (!user?.id) {
+        return reply.code(401).send({ error: 'Unauthorized', message: 'Token tidak valid' })
+      }
+
+      // Resolve account ID → psikolog ID
+      const psikolog = await (request.server as any).prisma.psikolog.findUnique({
+        where: { id_account: user.id },
+        select: { id: true },
+      })
+      if (!psikolog) {
+        return reply.code(404).send({ error: 'Not Found', message: 'Data psikolog tidak ditemukan' })
+      }
+
+      const now = new Date()
+      const bulan = request.query.bulan !== undefined && request.query.bulan !== ''
+        ? Number(request.query.bulan)
+        : now.getMonth() + 1
+      const tahun = request.query.tahun !== undefined && request.query.tahun !== ''
+        ? Number(request.query.tahun)
+        : now.getFullYear()
+
+      const data = await this.service.getPendapatanBulanSaya({
+        psikologId: psikolog.id,
+        bulan,
+        tahun,
+      })
+
+      reply.send({ success: true, data })
+    } catch (err: any) {
+      reply.code(500).send({ error: 'Internal Server Error', message: err.message })
+    }
+  }
 }
