@@ -232,7 +232,7 @@ export function useProfilePsikologForm({ role = "psikolog" }: UseProfilePsikolog
     setForm((prev) => ({ ...prev, foto: null }))
   }
 
-  // ── Handlers Video Intro (MP4 Langsung, Maksimal 5 Menit) ────────────────
+  // ── Handlers Video Intro (MP4 Langsung, Maksimal 10 Menit) ───────────────
   const handleVideoUpload = (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
     if (!file) return
@@ -252,10 +252,10 @@ export function useProfilePsikologForm({ role = "psikolog" }: UseProfilePsikolog
       window.URL.revokeObjectURL(videoEl.src)
       const duration = videoEl.duration
 
-      // Batas durasi maksimal 5 menit (300 detik)
-      if (duration > 300) {
+      // Batas durasi maksimal 10 menit (600 detik)
+      if (duration > 600) {
         setVideoUploadError(
-          `Durasi video (${formatDurationSeconds(duration)}) melebihi batas maksimal 5 menit.`
+          `Durasi video (${formatDurationSeconds(duration)}) melebihi batas maksimal 10 menit.`
         )
         setSelectedVideoFile(null)
         if (videoFileInputRef.current) videoFileInputRef.current.value = ""
