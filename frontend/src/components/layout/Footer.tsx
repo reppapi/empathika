@@ -317,7 +317,7 @@ export function Footer() {
         {/* Bottom */}
         <div className="border-t border-[#dccddd] pt-8 flex flex-col md:flex-row justify-between items-center gap-6">
           <p className="text-gray-500 font-medium text-sm text-center md:text-left">
-            Copyright &copy; 2026 Empathika. All rights reserved.
+            Copyright &copy; {new Date().getFullYear()} Empathika. All rights reserved.
           </p>
 
           <div className="flex items-center gap-6">

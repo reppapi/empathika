@@ -159,7 +159,7 @@ export default function AdminBiroLayout({ children }: { children: React.ReactNod
 
           {/* Footer */}
           <footer className="border-t border-gray-200/80 bg-white py-4 px-6 sm:px-8 text-xs text-gray-500 flex flex-col sm:flex-row items-center justify-between gap-1">
-            <p>© 2026 Empathika x Biro Mitra. All rights reserved.</p>
+            <p>© {new Date().getFullYear()} Empathika x Biro Mitra. All rights reserved.</p>
             <p className="text-gray-400 font-medium">Biro Dashboard Management System</p>
           </footer>
         </div>
