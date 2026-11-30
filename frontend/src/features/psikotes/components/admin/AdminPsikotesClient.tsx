@@ -114,6 +114,9 @@ export default function AdminPsikotesClient({ isBiroContext = false }: AdminPsik
             : null,
         }));
         setPesertaList(mapped);
+        if (typeof window !== "undefined") {
+          window.dispatchEvent(new Event("empathika_psikotes_updated"));
+        }
       }
     } catch (err) {
       console.error("Gagal membaca data peserta dari server:", err);

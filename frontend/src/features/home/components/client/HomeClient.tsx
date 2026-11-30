@@ -21,7 +21,7 @@ import { adminService } from '@/services/admin.service'
 import { psikotesService, type PaketPsikotesApiResponse } from '@/services/psikotes.service'
 import { psikologService } from '@/services/psikolog.service'
 import { mapDbPsikologToUI } from '@/features/psikolog/utils/mapPsikolog'
-import { PsikologUI } from '@/types/psikolog'
+import { PsikologUI } from '@/types/psikolog' 
 import { useTenantContext } from '@/context/TenantContext'
 import { biroPublicService } from '@/services/biro.service'
 
