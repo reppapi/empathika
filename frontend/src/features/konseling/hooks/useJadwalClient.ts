@@ -457,6 +457,15 @@ export function useJadwalClient(options?: UseJadwalClientOptions) {
       }
 
       const norm = matchedMetode.toLowerCase()
+      if (mode === "asesmen") {
+        setAllowedMethods({
+          online: false,
+          offline: true,
+        })
+        setMetode("Offline")
+        return
+      }
+
       const hasOnline = norm.includes("online") || norm === "keduanya" || norm === "semua"
       const hasOffline = norm.includes("offline") || norm === "keduanya" || norm === "semua"
 
@@ -573,6 +582,11 @@ export function useJadwalClient(options?: UseJadwalClientOptions) {
   }
 
   const handleSetMetode = (newMetode: string) => {
+    if (mode === "asesmen") {
+      setMetode("Offline")
+      options?.onMetodeChange?.("Offline")
+      return
+    }
     setMetode(newMetode)
     options?.onMetodeChange?.(newMetode)
   }

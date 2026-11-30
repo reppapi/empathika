@@ -625,7 +625,7 @@ export class BookingService {
       jam_mulai: formatTimeToString(slot.jam_mulai),
       jam_selesai: formatTimeToString(slot.jam_selesai),
       label_waktu: `${formatTimeToString(slot.jam_mulai)} - ${formatTimeToString(slot.jam_selesai)}`,
-      metode: (slot as any).metode || (slot.tipe_jadwal === 'ASESMEN' ? 'OFFLINE' : 'ONLINE'),
+      metode: slot.tipe_jadwal === 'ASESMEN' ? 'OFFLINE' : ((slot as any).metode || 'ONLINE'),
       status: slot.status,
       tipe_jadwal: slot.tipe_jadwal,
     }))
