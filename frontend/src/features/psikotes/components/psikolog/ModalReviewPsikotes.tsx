@@ -450,7 +450,7 @@ export default function ModalReviewPsikotes({
           )}
           <div className="min-w-0">
             <h2 className="font-bold text-sm sm:text-base text-gray-900 truncate">
-              Telaah &amp; Upload Laporan Asesmen
+              Review &amp; Upload Laporan Asesmen
             </h2>
           </div>
 
@@ -988,7 +988,7 @@ export default function ModalReviewPsikotes({
               <div className="p-4 rounded-2xl bg-purple-50/70 border border-purple-100 text-xs text-purple-950 space-y-1">
                 <p className="font-bold">Panduan Penyusunan &amp; Upload Laporan</p>
                 <p className="text-purple-800/90 leading-relaxed">
-                  Tinjau profil skor dan rekap jawaban peserta pada panel di sebelah kiri, susun laporan interpretasi di dokumen template Empathika (Docs/Word), lalu ekspor ke <strong>PDF</strong> dan unggah di bawah ini.
+                  Review profil skor dan rekap jawaban peserta pada panel di sebelah kiri, susun laporan interpretasi di dokumen template Empathika (Docs/Word), lalu ekspor ke <strong>PDF</strong> dan unggah di bawah ini.
                 </p>
               </div>
             )}

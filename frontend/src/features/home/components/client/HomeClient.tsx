@@ -849,12 +849,7 @@ export default function HomeClient() {
           </div>
         ) : publishedPsikotes.length > 0 ? (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 lg:gap-6">
-            {publishedPsikotes.map((item, idx) => {
-              const bgColors = ["bg-[#f48520]", "bg-[#561269]", "bg-[#1c352d]", "bg-[#f0d164]", "bg-[#e31e3d]"]
-              const textColors = ["text-white", "text-white", "text-white", "text-gray-900", "text-white"]
-              const bgColor = bgColors[idx % bgColors.length]
-              const textColor = textColors[idx % textColors.length]
-
+            {publishedPsikotes.map((item) => {
               return (
                 <div
                   key={item.id}

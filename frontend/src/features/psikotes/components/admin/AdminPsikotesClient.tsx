@@ -404,6 +404,8 @@ export default function AdminPsikotesClient({ isBiroContext = false }: AdminPsik
                   nama_gelar: res.data.psikolog.nama_gelar,
                   kategori: res.data.psikolog.kategori,
                   foto: res.data.psikolog.foto,
+                  no_telepon: res.data.psikolog.no_telepon || null,
+                  email: res.data.psikolog.email || null,
                 },
               };
             }
@@ -422,6 +424,8 @@ export default function AdminPsikotesClient({ isBiroContext = false }: AdminPsik
                   nama_gelar: res.data.psikolog.nama_gelar,
                   kategori: res.data.psikolog.kategori,
                   foto: res.data.psikolog.foto,
+                  no_telepon: res.data.psikolog.no_telepon || null,
+                  email: res.data.psikolog.email || null,
                 },
               }
             : prev

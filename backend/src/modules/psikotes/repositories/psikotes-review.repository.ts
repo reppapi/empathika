@@ -585,6 +585,7 @@ export class PsikotesReviewRepository {
           status: true,
           is_reviewer_psikotes: true,
           spesialisasi: { select: { id: true, nama: true } },
+          account: { select: { no_telepon: true, email: true } },
         },
       })
 
@@ -638,6 +639,8 @@ export class PsikotesReviewRepository {
           kategori: targetPsikolog.kategori,
           spesialisasi: targetPsikolog.spesialisasi?.nama || null,
           foto: targetPsikolog.foto || null,
+          no_telepon: targetPsikolog.account?.no_telepon || null,
+          email: targetPsikolog.account?.email || null,
         },
       }
     }, { maxWait: 15000, timeout: 30000 })
