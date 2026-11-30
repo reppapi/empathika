@@ -32,7 +32,7 @@ export function CardMediaPerkenalan({
           Video Perkenalan (Greeting Video)
         </h3>
         <p className="text-xs text-gray-500">
-          Unggah file video MP4 perkenalan singkat untuk menyapa calon klien di halaman profil Anda (maksimal 10 menit).
+          Unggah file video MP4 perkenalan singkat untuk menyapa calon klien di halaman profil Anda (maksimal 5 menit).
         </p>
       </div>
 
@@ -73,7 +73,7 @@ export function CardMediaPerkenalan({
               Unggah File Video Langsung (.mp4)
             </p>
             <p className="text-[11px] text-gray-500 mt-0.5">
-              Format yang didukung khusus <strong>.mp4</strong>. Durasi maksimal yang diizinkan adalah <strong>10 menit (600 detik)</strong>.
+              Format yang didukung khusus <strong>.mp4</strong>. Durasi maksimal yang diizinkan adalah <strong>5 menit (300 detik)</strong>.
             </p>
             {form.videoDuration && (
               <p className="text-xs font-semibold text-[#561269] mt-1.5 inline-flex items-center gap-1 bg-white px-2.5 py-1 rounded-lg border border-purple-200">
