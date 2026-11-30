@@ -1,6 +1,6 @@
 import type { FastifyInstance } from 'fastify'
 import { BookingController } from './booking.controller'
-import { adminGuard } from '../../middlewares/admin-guard'
+import { adminGuard, adminOrBiroGuard } from '../../middlewares/admin-guard'
 import { authGuard } from '../../middlewares/auth-guard'
 import { psikologGuard, adminBiroOrPsikologGuard } from '../../middlewares/account-guard'
 import { createRateLimiter } from '../../middlewares/rate-limit'
@@ -161,7 +161,7 @@ export default async function bookingRoutes(fastify: FastifyInstance) {
   })
 
   fastify.post('/admin/slots', {
-    preHandler: [adminGuard],
+    preHandler: [adminOrBiroGuard],
     schema: {
       tags: ['Booking & Jadwal - Admin'],
       summary: 'Admin membuka slot jadwal asesmen',
@@ -172,7 +172,7 @@ export default async function bookingRoutes(fastify: FastifyInstance) {
   })
 
   fastify.post('/admin/sesi', {
-    preHandler: [adminGuard],
+    preHandler: [adminOrBiroGuard],
     schema: {
       tags: ['Booking & Jadwal - Admin'],
       summary: 'Admin membuat sesi konsultasi langsung',
