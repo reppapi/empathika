@@ -746,15 +746,10 @@ export function useJadwalClient(options?: UseJadwalClientOptions) {
       setDatesWithSlots(dateObjects)
       setEarliestAvailableDate(earliest)
 
-      // Jika tanggal belum ditentukan dari URL search param dan hari ini tidak memiliki slot,
-      // otomatis alihkan kalender ke tanggal terdekat yang memiliki slot
+      // Pertahankan tanggal hari ini sebagai tanggal default kalender, jangan melompat otomatis agar user tidak bingung
       if (!tanggalParam && !options?.initialDate) {
         setDate((currentDate) => {
-          if (!currentDate) return earliest || todayStart
-          const currentKey = formatDateToKey(currentDate)
-          if (!datesFound.has(currentKey) && earliest) {
-            return earliest
-          }
+          if (!currentDate) return todayStart
           return currentDate
         })
       }
