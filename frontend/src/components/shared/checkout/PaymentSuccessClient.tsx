@@ -40,7 +40,7 @@ const CONFIGS: Record<PaymentType, Config> = {
     tanggalLabel: "TANGGAL TRANSAKSI",
     waktuLabel: "WAKTU TRANSAKSI",
     showStepper: false,
-    backHref: "/psikotes",
+    backHref: "/layanan/psikotes",
     backLabel: "Kembali ke Psikotes",
   },
 }

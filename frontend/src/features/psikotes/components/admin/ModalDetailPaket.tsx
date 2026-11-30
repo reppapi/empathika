@@ -348,7 +348,7 @@ export default function ModalDetailPaket({
         {/* ── Modal Footer ── */}
         <div className="px-6 py-4 border-t border-gray-100 flex items-center justify-between gap-3 bg-gray-50/40 shrink-0 flex-wrap">
           <a
-            href={paketList[0]?.id ? `/psikotes/${paketList[0].id}` : "/psikotes"}
+            href={paketList[0]?.id ? `/psikotes/${paketList[0].id}` : "/layanan/psikotes"}
             target="_blank"
             rel="noreferrer"
             className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#561269] hover:text-[#763E8B] transition-colors group"

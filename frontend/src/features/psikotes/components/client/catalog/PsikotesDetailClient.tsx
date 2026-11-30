@@ -241,7 +241,7 @@ export default function PsikotesDetailClient({ params }: { params: { testId: str
               <span>Coba Lagi</span>
             </button>
             <Link
-              href="/psikotes"
+              href="/layanan/psikotes"
               className="inline-flex items-center justify-center px-5 py-2.5 rounded-full border border-gray-200 bg-white hover:bg-gray-50 text-gray-700 text-xs font-bold transition shadow-sm"
             >
               Kembali
@@ -265,7 +265,7 @@ export default function PsikotesDetailClient({ params }: { params: { testId: str
             Paket psikotes yang Anda cari tidak tersedia atau belum dipublikasikan.
           </p>
           <Link
-            href="/psikotes"
+            href="/layanan/psikotes"
             className="inline-flex items-center justify-center px-6 py-2.5 rounded-full bg-[#561269] text-white text-xs font-bold hover:bg-[#763E8B] transition shadow-sm"
           >
             Kembali ke Daftar Psikotes
