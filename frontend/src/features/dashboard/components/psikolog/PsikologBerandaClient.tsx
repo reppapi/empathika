@@ -282,8 +282,9 @@ export default function PsikologBerandaClient() {
       })
   }, [])
 
-  // 3. Fetch pendapatan bulanan psikolog dari endpoint khusus
+  // 3. Fetch pendapatan bulanan psikolog dari endpoint khusus (tunggu user/token tersedia)
   useEffect(() => {
+    if (!user?.id) return
     const parts = filterPendapatanBulan.split("-").map(Number)
     if (parts.length !== 2 || parts.some(isNaN)) return
     const [tahun, bulan] = parts
@@ -298,7 +299,7 @@ export default function PsikologBerandaClient() {
         setPendapatan({ totalKeseluruhan: 0, belumDicairkan: 0, sudahDicairkan: 0, jumlahSesi: 0 })
       })
       .finally(() => setLoadingPendapatan(false))
-  }, [filterPendapatanBulan])
+  }, [filterPendapatanBulan, user?.id])
 
   // 4. Pengelompokan & Filter:
   //    - Agenda Hari Ini / Terpilih (date === selectedDate)
