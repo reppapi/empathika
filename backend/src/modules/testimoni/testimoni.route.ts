@@ -1,6 +1,6 @@
 import type { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify'
 import { z } from 'zod'
-import { adminOrBiroGuard } from '../../middlewares/admin-guard'
+import { adminGuard } from '../../middlewares/admin-guard'
 
 const createTestimoniInputSchema = z.object({
   bookingId: z.string().uuid(),
@@ -14,9 +14,9 @@ const submitTestimoniSchema = z.object({
 export default async function testimoniRoutes(fastify: FastifyInstance) {
   const prisma: any = fastify.prisma
 
-  // 1. Generate link testimoni khusus Admin & Biro
+  // 1. Generate link testimoni khusus Admin Utama
   fastify.post('/generate-link', {
-    preHandler: [adminOrBiroGuard],
+    preHandler: [adminGuard],
     schema: {
       tags: ['Testimoni'],
       summary: 'Admin generate link testimoni untuk sesi yang telah selesai',

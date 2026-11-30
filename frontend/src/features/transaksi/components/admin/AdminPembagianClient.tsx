@@ -84,6 +84,44 @@ export default function AdminPembagianClient() {
     setTimeout(() => setToast(null), 3000)
   }
 
+  const handleExportCsv = () => {
+    if (displayedPsikologList.length === 0) {
+      showToast("Tidak ada data untuk diexport", "danger")
+      return
+    }
+    const headers = [
+      "Nama Psikolog",
+      "Rekening Bank",
+      "Jumlah Sesi",
+      "Total Bagian Psikolog",
+      "Belum Dibayarkan",
+      "Sudah Dibayarkan",
+      "Status",
+    ]
+    const rows = displayedPsikologList.map((p) => [
+      `"${(p.namaPsikolog || "").replace(/"/g, '""')}"`,
+      `"${(p.rekeningBank || "-").replace(/"/g, '""')}"`,
+      p.jumlahSesi,
+      p.totalBagianPsikolog,
+      p.totalBelumDibayarkan,
+      p.totalSudahDibayarkan,
+      `"${p.status === "BERHASIL" ? "Sudah Dibayarkan" : "Belum Dicairkan"}"`,
+    ])
+    // Gunakan semicolon (;) agar otomatis terpisah rapi per kolom di Excel locale Indonesia
+    const csvContent = "\uFEFF" + "sep=;\n" + [headers.join(";"), ...rows.map((r) => r.join(";"))].join("\n")
+    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" })
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement("a")
+    const periodLabel = selectedDate || selectedMonth || String(currentYear)
+    link.href = url
+    link.setAttribute("download", `rekap-pembagian-psikolog-${periodLabel}.csv`)
+    document.body.appendChild(link)
+    link.click()
+    document.body.removeChild(link)
+    URL.revokeObjectURL(url)
+    showToast("Rekap pembagian berhasil diexport ke CSV", "success")
+  }
+
   const loadData = async () => {
     try {
       setIsLoading(true)
@@ -310,6 +348,20 @@ export default function AdminPembagianClient() {
               Reset Tanggal
             </button>
           )}
+
+          {/* Tombol Export CSV */}
+          <button
+            type="button"
+            onClick={handleExportCsv}
+            disabled={isLoading || displayedPsikologList.length === 0}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-[#561269] bg-white px-3.5 py-2.5 text-xs sm:text-sm font-semibold text-[#561269] hover:bg-purple-50 disabled:opacity-50 disabled:cursor-not-allowed transition cursor-pointer shadow-sm"
+            title="Export rekap pembagian ke CSV"
+          >
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.8} stroke="currentColor" className="h-4 w-4">
+              <path strokeLinecap="round" strokeLinejoin="round" d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5M16.5 12 12 16.5m0 0L7.5 12m4.5 4.5V3" />
+            </svg>
+            <span>Export CSV</span>
+          </button>
         </div>
       </div>
 

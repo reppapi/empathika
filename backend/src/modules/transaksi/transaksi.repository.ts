@@ -1,5 +1,6 @@
 import type { PrismaClient } from '@prisma/client'
 import type { AdminTransaksiQueryInput } from './transaksi.schema'
+import { evaluateRefundEligibility } from '../../utils/date-time'
 
 export class TransaksiRepository {
   constructor(private prisma: PrismaClient) {}
@@ -411,7 +412,6 @@ export class TransaksiRepository {
       let kategoriRefund: 'FULL_REFUND' | 'POTONGAN_30' = 'FULL_REFUND'
 
       if (booking?.jadwal) {
-        const { evaluateRefundEligibility } = await import('../../utils/date-time.js')
         const evaluasi = evaluateRefundEligibility(booking.jadwal.tanggal, booking.jadwal.jam_mulai)
 
         if (evaluasi.kategori === 'DITOLAK') {
@@ -868,20 +868,14 @@ export class TransaksiRepository {
     const endOfMonth = new Date(`${tahun}-${mStr}-${String(lastDay).padStart(2, '0')}T23:59:59.999+07:00`)
 
     // Ambil semua PembagianTransaksi milik psikolog ini pada bulan yang dipilih
-    // Filter berdasarkan tanggal sesi (jadwal.tanggal), bukan createdAt
+    // Filter berdasarkan createdAt agar konsisten dengan rekap pembagian admin
     const pembagianList = await this.prisma.pembagianTransaksi.findMany({
       where: {
         penerima_id: psikologId,
         penerima_tipe: 'PSIKOLOG',
-        transaksi: {
-          booking_konsultasi: {
-            jadwal: {
-              tanggal: {
-                gte: startOfMonth,
-                lte: endOfMonth,
-              },
-            },
-          },
+        createdAt: {
+          gte: startOfMonth,
+          lte: endOfMonth,
         },
       },
       select: {
