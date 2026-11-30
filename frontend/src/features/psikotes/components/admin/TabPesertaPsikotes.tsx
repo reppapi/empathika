@@ -820,7 +820,9 @@ Terima kasih banyak atas bantuan dan dedikasinya! 🙏`;
               }`}
             >
               <span>Menunggu Review</span>
-              {statusStats.menungguTinjau > 0 ? (
+              {isBiroContext ? (
+                <span>({statusStats.menungguTinjau})</span>
+              ) : statusStats.menungguTinjau > 0 ? (
                 <span className="inline-flex items-center justify-center px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-rose-500 text-white shadow-xs animate-pulse shrink-0">
                   {statusStats.menungguTinjau > 99 ? "99+" : statusStats.menungguTinjau}
                 </span>
@@ -840,7 +842,9 @@ Terima kasih banyak atas bantuan dan dedikasinya! 🙏`;
               }`}
             >
               <span>Sedang Direview</span>
-              {statusStats.sedangDitinjau > 0 ? (
+              {isBiroContext ? (
+                <span>({statusStats.sedangDitinjau})</span>
+              ) : statusStats.sedangDitinjau > 0 ? (
                 <span className="inline-flex items-center justify-center px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-rose-500 text-white shadow-xs animate-pulse shrink-0">
                   {statusStats.sedangDitinjau > 99 ? "99+" : statusStats.sedangDitinjau}
                 </span>

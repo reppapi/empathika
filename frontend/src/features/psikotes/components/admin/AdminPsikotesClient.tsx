@@ -468,42 +468,45 @@ export default function AdminPsikotesClient({ isBiroContext = false }: AdminPsik
         </div>
       )}
 
-      {/* ── 1. Top Bar: Tab Switcher & Minimalist Stats ── */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-        {/* Tab Switcher (Gaya konsisten Admin Empathika) */}
-        <div className="flex items-center gap-1.5 p-1.5 bg-gray-100/90 rounded-2xl w-fit border border-gray-200/80 shadow-inner">
-          <button
-            type="button"
-            onClick={() => setActiveTab("peserta")}
-            className={`flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer ${activeTab === "peserta"
-              ? "bg-[#EAB308] text-gray-950 shadow-sm"
-              : "text-gray-600 hover:text-gray-900 hover:bg-white/60"
-              }`}
-          >
-            <Users className="w-4 h-4" />
-            <span>Data Klien ({pesertaSummary.total_berbayar})</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setActiveTab("paket")}
-            className={`flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer ${
-              activeTab === "paket"
+      {/* ── 1. Top Bar: Tab Switcher & Minimalist Stats (Disembunyikan di Biro karena hanya Data Klien) ── */}
+      {!isBiroContext && (
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          {/* Tab Switcher (Gaya konsisten Admin Empathika) */}
+          <div className="flex items-center gap-1.5 p-1.5 bg-gray-100/90 rounded-2xl w-fit border border-gray-200/80 shadow-inner">
+            <button
+              type="button"
+              onClick={() => setActiveTab("peserta")}
+              className={`flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer ${activeTab === "peserta"
                 ? "bg-[#EAB308] text-gray-950 shadow-sm"
                 : "text-gray-600 hover:text-gray-900 hover:bg-white/60"
-            }`}
-          >
-            <FileText className="w-4 h-4" />
-            <span>Katalog Paket ({judulList.length})</span>
-          </button>
+                }`}
+            >
+              <Users className="w-4 h-4" />
+              <span>Data Klien ({pesertaSummary.total_berbayar})</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setActiveTab("paket")}
+              className={`flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer ${
+                activeTab === "paket"
+                  ? "bg-[#EAB308] text-gray-950 shadow-sm"
+                  : "text-gray-600 hover:text-gray-900 hover:bg-white/60"
+              }`}
+            >
+              <FileText className="w-4 h-4" />
+              <span>Katalog Paket ({judulList.length})</span>
+            </button>
+          </div>
         </div>
-      </div>
+      )}
 
       {/* ── 2. Content Tabs ── */}
-      {activeTab === "peserta" ? (
+      {isBiroContext || activeTab === "peserta" ? (
         <div className="flex flex-col gap-6">
           {/* Ringkasan Statistik Peserta */}
           <PsikotesSummaryCards
+            isBiroContext={isBiroContext}
             summary={(() => {
               let belumDitugaskan = 0;
               let sedangDitinjau = 0;

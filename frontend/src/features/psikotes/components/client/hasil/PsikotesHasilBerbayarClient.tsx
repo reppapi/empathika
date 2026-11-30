@@ -1150,6 +1150,7 @@ export default function PsikotesHasilBerbayarClient({ params }: { params: { test
               peserta={peserta}
               slaInfo={slaInfo}
               getWhatsAppUrl={getWhatsAppUrl}
+              testDetailHref={`/psikotes/${params.testId}`}
             />
           ) : (hasCatatanPsikolog || isKlinisPerluReview) ? (
             <HasilLaporanTerbitView
@@ -1159,6 +1160,7 @@ export default function PsikotesHasilBerbayarClient({ params }: { params: { test
               isDownloading={isDownloading}
               onDownloadPdf={handleDownloadPdf}
               getWhatsAppUrl={getWhatsAppUrl}
+              testDetailHref={`/psikotes/${params.testId}`}
             />
           ) : (
             <HasilAnalisisScorecardView

@@ -461,9 +461,6 @@ export default function ProfilBiroClient() {
                 <h2 className="text-xl sm:text-2xl font-extrabold text-gray-900">
                   {form.nama || "Nama Biro Belum Diatur"}
                 </h2>
-                <span className="rounded-full bg-purple-100 text-[#561269] text-xs font-semibold px-3 py-1">
-                  Mitra Resmi Empathika
-                </span>
               </div>
 
               <p className="text-xs sm:text-sm text-gray-500 mt-2 leading-relaxed max-w-2xl">

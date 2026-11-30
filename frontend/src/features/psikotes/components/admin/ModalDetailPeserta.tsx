@@ -374,7 +374,7 @@ Mohon kesediaannya untuk menuntaskan review dan menerbitkan laporan resminya via
           {/* ───────────────────────────────────────────────────────────── */}
           {/* A. STATUS TELAAH & REVIEWER (HERO BANNER RINGKAS & KONSISTEN) */}
           {/* ───────────────────────────────────────────────────────────── */}
-          {isMenungguReview ? (
+          {!isBiroContext && isMenungguReview ? (
             Boolean(peserta.id_psikolog || peserta.psikolog) ? (
               /* Sudah di-keep oleh psikolog */
               <div className="p-4 rounded-xl bg-purple-50/50 border border-purple-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">

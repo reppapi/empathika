@@ -111,7 +111,7 @@ function getSafeImageUrl(url?: string): string {
 
 export default function TentangKamiClient() {
   const { isBiro, biroProfile, withBiro } = useTenantContext()
-  const brandName = isBiro && biroProfile?.nama_biro ? biroProfile.nama_biro : "Empathika"
+  const brandName = "Empathika"
 
   const rawThemeColor = isBiro
     ? (biroProfile?.warna_tema ||
@@ -141,8 +141,7 @@ export default function TentangKamiClient() {
     }
   }, [])
 
-  const deskripsi =
-    isBiro && biroProfile?.deskripsi ? biroProfile.deskripsi : content.hero.tagline
+  const deskripsi = content.hero.tagline
   const gallery = content.hero.gallery || DEFAULT_TENTANG_KAMI.hero.gallery
 
   const nilaiItems = content.nilai.items?.length === 4 ? content.nilai.items : DEFAULT_TENTANG_KAMI.nilai.items
