@@ -12,7 +12,6 @@ import ClientDokumentasiDetailModal from "./ClientDokumentasiDetailModal"
 import {
   ARSIP_KATEGORI_TABS,
   ArsipKategoriTab,
-  DOKUMENTASI_WORKSHOP_PILLS,
 } from "@/features/event/constants/eventConstants"
 
 export function EventListClient() {
@@ -30,7 +29,7 @@ export function EventListClient() {
   const [selectedDokumentasi, setSelectedDokumentasi] = useState<EventDokumentasiApi | null>(null)
   const [selectedCategoryTab, setSelectedCategoryTab] = useState<ArsipKategoriTab>("SEMINAR")
   const [selectedWorkshopPill, setSelectedWorkshopPill] = useState<string>("Semua")
-  const [workshopPills, setWorkshopPills] = useState<string[]>([...DOKUMENTASI_WORKSHOP_PILLS])
+  const [workshopPills, setWorkshopPills] = useState<string[]>(["Semua"])
   const [isWorkshopDropdownOpen, setIsWorkshopDropdownOpen] = useState<boolean>(false)
   const [showAllArsip, setShowAllArsip] = useState<boolean>(false)
 
@@ -88,29 +87,19 @@ export function EventListClient() {
             .map((w) => w.nama?.trim())
             .filter((name): name is string => Boolean(name && name.length > 0))
 
-          const merged: string[] = ["Semua"]
+          const list: string[] = ["Semua"]
           const seen = new Set<string>(["semua"])
 
-          // 1. Masukkan nama layanan workshop dari database admin
+          // Murni hanya mengambil nama layanan workshop dari database admin
           for (const name of dbWorkshopNames) {
             const key = name.toLowerCase()
             if (!seen.has(key)) {
               seen.add(key)
-              merged.push(name)
+              list.push(name)
             }
           }
 
-          // 2. Gabungkan dengan topik bawaan jika belum ada di database
-          for (const pill of DOKUMENTASI_WORKSHOP_PILLS) {
-            if (pill === "Semua") continue
-            const key = pill.toLowerCase()
-            if (!seen.has(key)) {
-              seen.add(key)
-              merged.push(pill)
-            }
-          }
-
-          setWorkshopPills(merged)
+          setWorkshopPills(list)
         }
       } catch (err) {
         console.error("Gagal memuat data event/dokumentasi:", err)
