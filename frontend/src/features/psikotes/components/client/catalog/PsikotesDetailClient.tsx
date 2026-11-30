@@ -318,79 +318,71 @@ export default function PsikotesDetailClient({ params }: { params: { testId: str
   const checkoutUrl = `/psikotes/checkout?testId=${params.testId}&judul=${encodeURIComponent(data.title)}&harga=${encodeURIComponent(data.formattedPrice)}&kategori=Psikotes&bannerUrl=${encodeURIComponent(data.image)}${biroParam}`;
 
   return (
-    <div className="w-full font-sans bg-[#f8f9fa] pb-24">
-      
-      {/* 1. HERO BANNER */}
-      <section className="relative w-full h-[380px] sm:h-[420px] lg:h-[450px] bg-[#1c352d] overflow-hidden">
-        <Image 
-          src={data.image} 
-          alt={data.title}
-          fill
-          className="object-cover opacity-50 mix-blend-overlay"
-          priority
-          unoptimized
-        />
-        {/* Overlay gradient for readability */}
-        <div className="absolute inset-0 bg-gradient-to-t from-gray-950 via-gray-900/60 to-transparent"></div>
-        
-        <div className="absolute inset-0 flex flex-col justify-end pb-20 sm:pb-24 md:pb-28 max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-8">
-          <h1 className="text-2xl sm:text-4xl md:text-5xl lg:text-[2.75rem] font-extrabold text-white tracking-tight max-w-4xl leading-[1.2] drop-shadow-md">
-            {data.title}
-          </h1>
-        </div>
-      </section>
-
-      {/* 2. MAIN CONTENT AREA */}
-      <section className="max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-8 -mt-10 sm:-mt-12 relative z-10">
-        <div className="flex flex-col lg:flex-row gap-8 lg:gap-12 items-start">
+    <div className="w-full font-sans bg-[#f8f9fa] pt-24 sm:pt-28 pb-24">
+      {/* MAIN CONTENT AREA */}
+      <section className="max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="flex flex-col lg:flex-row gap-8 lg:gap-10 items-start">
           
-          {/* Left Column: Description & Guidelines */}
-          <div className="lg:w-2/3 bg-white rounded-[2.5rem] p-6 sm:p-10 md:p-12 shadow-sm border border-gray-100 flex flex-col gap-8">
-            
-            {/* Overview */}
-            <div>
-              <h2 className="text-xl sm:text-2xl font-bold text-[#561269] mb-3.5 tracking-tight">Tentang Tes Ini</h2>
-              <p className="text-gray-600 text-sm sm:text-base leading-relaxed font-normal">
-                {data.description}
-              </p>
-              {data.targetUsia && (
-                <p className="text-xs sm:text-sm text-gray-500 font-medium mt-3">
-                  Rentang usia: <span className="text-gray-800 font-semibold">{data.targetUsia}</span>
-                </p>
-              )}
+          {/* Left Column: Clean 16:9 Banner + Description & Guidelines */}
+          <div className="w-full lg:w-2/3 flex flex-col gap-6">
+            <div className="relative w-full aspect-[16/9] rounded-3xl overflow-hidden shadow-sm border border-gray-100 bg-white">
+              <Image
+                src={data.image}
+                alt={data.title}
+                fill
+                className="object-cover"
+                priority
+                unoptimized
+              />
             </div>
 
-            {/* Guidelines */}
-            <div>
-              <h2 className="text-lg sm:text-xl font-bold text-gray-900 mb-3.5 flex items-center gap-2 tracking-tight">
-                <svg className="w-5 h-5 text-[#d97706]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path>
-                </svg>
-                Panduan Pengisian
-              </h2>
-              <div className="bg-amber-50/60 rounded-2xl p-5 sm:p-6 border border-amber-100 shadow-xs">
-                <ul className="space-y-3">
-                  {data.guidelines.map((guide, idx) => (
-                    <li key={idx} className="flex items-start gap-3">
-                      <span className="w-6 h-6 rounded-full bg-white flex items-center justify-center font-bold text-[#d97706] shadow-xs shrink-0 text-xs border border-amber-200/50 mt-0.5">
-                        {idx + 1}
-                      </span>
-                      <span className="text-gray-700 leading-relaxed text-sm font-normal">{guide}</span>
-                    </li>
-                  ))}
-                </ul>
-                <div className="mt-4 pt-3.5 border-t border-amber-200/50">
-                  <p className="text-gray-600 text-xs sm:text-sm font-medium leading-relaxed text-center">
-                    Selamat mengerjakan! Semoga tes ini membantu kamu lebih mengenal kondisi emosionalmu.
+            <div className="bg-white rounded-[2.5rem] p-6 sm:p-10 md:p-12 shadow-sm border border-gray-100 flex flex-col gap-8">
+              <div>
+                <h1 className="text-2xl sm:text-3xl font-extrabold text-gray-900 tracking-tight leading-tight mb-6">
+                  {data.title}
+                </h1>
+                <h2 className="text-xl sm:text-2xl font-bold text-[#561269] mb-3.5 tracking-tight">Tentang Tes Ini</h2>
+                <p className="text-gray-600 text-sm sm:text-base leading-relaxed font-normal">
+                  {data.description}
+                </p>
+                {data.targetUsia && (
+                  <p className="text-xs sm:text-sm text-gray-500 font-medium mt-3">
+                    Rentang usia: <span className="text-gray-800 font-semibold">{data.targetUsia}</span>
                   </p>
+                )}
+              </div>
+
+              {/* Guidelines */}
+              <div>
+                <h2 className="text-lg sm:text-xl font-bold text-gray-900 mb-3.5 flex items-center gap-2 tracking-tight">
+                  <svg className="w-5 h-5 text-[#d97706]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path>
+                  </svg>
+                  Panduan Pengisian
+                </h2>
+                <div className="bg-amber-50/60 rounded-2xl p-5 sm:p-6 border border-amber-100 shadow-xs">
+                  <ul className="space-y-3">
+                    {data.guidelines.map((guide, idx) => (
+                      <li key={idx} className="flex items-start gap-3">
+                        <span className="w-6 h-6 rounded-full bg-white flex items-center justify-center font-bold text-[#d97706] shadow-xs shrink-0 text-xs border border-amber-200/50 mt-0.5">
+                          {idx + 1}
+                        </span>
+                        <span className="text-gray-700 leading-relaxed text-sm font-normal">{guide}</span>
+                      </li>
+                    ))}
+                  </ul>
+                  <div className="mt-4 pt-3.5 border-t border-amber-200/50">
+                    <p className="text-gray-600 text-xs sm:text-sm font-medium leading-relaxed text-center">
+                      Selamat mengerjakan! Semoga tes ini membantu kamu lebih mengenal kondisi emosionalmu.
+                    </p>
+                  </div>
                 </div>
               </div>
             </div>
-
           </div>
 
           {/* Right Column: Sticky Sidebar with Interactive CTA */}
-          <div className="lg:w-1/3 w-full sticky top-[120px]">
+          <div className="lg:w-1/3 w-full lg:sticky lg:top-24 lg:self-start">
             <div className="bg-white rounded-[2.5rem] p-6 sm:p-8 shadow-lg border border-gray-100 flex flex-col gap-6">
               
               {/* Info Spesifikasi Tes: Jumlah Soal */}
