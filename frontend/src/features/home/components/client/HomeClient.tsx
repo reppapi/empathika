@@ -216,6 +216,15 @@ export default function HomeClient() {
     }
   }, [])
 
+  const resolvePromoLink = (rawLink?: string) => {
+    const trimmed = (rawLink || "").trim()
+    if (!trimmed) return biroPrefix ? `${biroPrefix}/konseling` : "/konseling"
+    if (/^(https?:\/\/|mailto:|tel:)/i.test(trimmed)) return trimmed
+    const normalized = trimmed.startsWith("/") ? trimmed : `/${trimmed}`
+    const mapped = normalized === "/psikotes" ? "/layanan/psikotes" : normalized
+    return withBiro(mapped)
+  }
+
   // Slide utama bawaan Empathika yang dikelola oleh admin di DB
   const defaultSlide = {
     id: "default-slide",
@@ -224,9 +233,7 @@ export default function HomeClient() {
     subtitle:
       heroDefaultSlide.subtitle ||
       "Kamu tidak harus memikul semuanya sendirian. Ceritakan apa yang kamu rasakan, mari temukan jalan keluar dan bertumbuh bersama Empathika.",
-    link: biroPrefix
-      ? `${biroPrefix}${heroDefaultSlide.link || "/konseling"}`
-      : heroDefaultSlide.link || "/konseling",
+    link: resolvePromoLink(heroDefaultSlide.link || "/konseling"),
     isCustomPromo: false,
   }
 
@@ -236,7 +243,7 @@ export default function HomeClient() {
     image: p.gambar,
     title: p.judul,
     subtitle: "Layanan, event & promo eksklusif Empathika",
-    link: p.linkTujuan || (biroPrefix ? `${biroPrefix}/konseling` : "/konseling"),
+    link: resolvePromoLink(p.linkTujuan),
     isCustomPromo: true,
   }))
 
@@ -326,18 +333,21 @@ export default function HomeClient() {
 
               {/* Tombol Aksi */}
               <div className="flex flex-wrap items-center gap-3 lg:gap-4 mt-2 sm:mt-4">
-                <Link
-                  href={slide.link}
-                  className="bg-[#EAB308] hover:bg-[#CA8A04] text-gray-950 font-bold text-sm md:text-base py-3 px-8 rounded-full shadow-md hover:shadow-lg transition-all active:scale-95 cursor-pointer whitespace-nowrap"
-                >
-                  {slide.isCustomPromo ? "Lihat Selengkapnya" : "Booking Sesi"}
-                </Link>
-                {slide.isCustomPromo && (
-                  <Link
-                    href={biroPrefix ? `${biroPrefix}/konseling` : "/konseling"}
-                    className="bg-black/30 hover:bg-black/40 text-white border border-white/30 backdrop-blur-md font-semibold text-sm md:text-base py-3 px-6 rounded-full transition-all whitespace-nowrap shadow-sm"
+                {/^(https?:\/\/|mailto:|tel:)/i.test(slide.link) ? (
+                  <a
+                    href={slide.link}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="bg-[#EAB308] hover:bg-[#CA8A04] text-gray-950 font-bold text-sm md:text-base py-3 px-8 rounded-full shadow-md hover:shadow-lg transition-all active:scale-95 cursor-pointer whitespace-nowrap"
                   >
-                    Konsultasi
+                    {slide.isCustomPromo ? "Lihat Selengkapnya" : "Booking Sesi"}
+                  </a>
+                ) : (
+                  <Link
+                    href={slide.link}
+                    className="bg-[#EAB308] hover:bg-[#CA8A04] text-gray-950 font-bold text-sm md:text-base py-3 px-8 rounded-full shadow-md hover:shadow-lg transition-all active:scale-95 cursor-pointer whitespace-nowrap"
+                  >
+                    {slide.isCustomPromo ? "Lihat Selengkapnya" : "Booking Sesi"}
                   </Link>
                 )}
               </div>
