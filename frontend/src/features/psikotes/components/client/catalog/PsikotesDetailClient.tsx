@@ -319,29 +319,30 @@ export default function PsikotesDetailClient({ params }: { params: { testId: str
 
   return (
     <div className="w-full font-sans bg-[#f8f9fa] pt-24 sm:pt-28 pb-24">
-      {/* MAIN CONTENT AREA */}
+      {/* MAIN CONTENT AREA — Banner 16:9 di Tengah */}
       <section className="max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="max-w-2xl mx-auto mb-8 sm:mb-10">
+          <div className="relative w-full aspect-[16/9] rounded-3xl overflow-hidden shadow-sm border border-gray-100 bg-white">
+            <Image
+              src={data.image}
+              alt={data.title}
+              fill
+              className="object-cover"
+              priority
+              unoptimized
+            />
+          </div>
+        </div>
+
         <div className="flex flex-col lg:flex-row gap-8 lg:gap-10 items-start">
           
-          {/* Left Column: Clean 16:9 Banner + Description & Guidelines */}
-          <div className="w-full lg:w-2/3 flex flex-col gap-6">
-            <div className="relative w-full aspect-[16/9] rounded-3xl overflow-hidden shadow-sm border border-gray-100 bg-white">
-              <Image
-                src={data.image}
-                alt={data.title}
-                fill
-                className="object-cover"
-                priority
-                unoptimized
-              />
-            </div>
-
+          {/* Left Column: Title, Description & Guidelines */}
+          <div className="w-full lg:w-2/3">
             <div className="bg-white rounded-[2.5rem] p-6 sm:p-10 md:p-12 shadow-sm border border-gray-100 flex flex-col gap-8">
               <div>
-                <h1 className="text-2xl sm:text-3xl font-extrabold text-gray-900 tracking-tight leading-tight mb-6">
+                <h1 className="text-2xl sm:text-3xl font-extrabold text-gray-900 tracking-tight leading-tight mb-3.5">
                   {data.title}
                 </h1>
-                <h2 className="text-xl sm:text-2xl font-bold text-[#561269] mb-3.5 tracking-tight">Tentang Tes Ini</h2>
                 <p className="text-gray-600 text-sm sm:text-base leading-relaxed font-normal">
                   {data.description}
                 </p>
