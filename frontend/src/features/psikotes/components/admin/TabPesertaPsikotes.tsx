@@ -810,7 +810,7 @@ Terima kasih banyak atas bantuan dan dedikasinya! 🙏`;
               onClick={() => setStatusFilter("ALL")}
               className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer ${
                 statusFilter === "ALL"
-                  ? "bg-[#561269] text-white shadow-sm"
+                  ? "bg-[#EAB308] text-gray-950 shadow-sm"
                   : "text-gray-700 hover:bg-gray-200/70"
               }`}
             >
@@ -827,14 +827,14 @@ Terima kasih banyak atas bantuan dan dedikasinya! 🙏`;
                   : "text-gray-700 hover:bg-gray-200/70"
               }`}
             >
-              {statusStats.menungguTinjau > 0 && (
-                <span
-                  className={`w-1.5 h-1.5 rounded-full ${
-                    statusFilter === "MENUNGGU_TINJAU" ? "bg-gray-950" : "bg-[#D97706]"
-                  } animate-pulse`}
-                />
+              <span>Menunggu Tinjau</span>
+              {statusStats.menungguTinjau > 0 ? (
+                <span className="inline-flex items-center justify-center px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-rose-500 text-white shadow-xs animate-pulse shrink-0">
+                  {statusStats.menungguTinjau > 99 ? "99+" : statusStats.menungguTinjau}
+                </span>
+              ) : (
+                <span className="opacity-70">(0)</span>
               )}
-              Menunggu Tinjau ({statusStats.menungguTinjau})
             </button>
 
             {/* 3. Sedang Ditinjau */}
@@ -843,11 +843,18 @@ Terima kasih banyak atas bantuan dan dedikasinya! 🙏`;
               onClick={() => setStatusFilter("SEDANG_DITINJAU")}
               className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer ${
                 statusFilter === "SEDANG_DITINJAU"
-                  ? "bg-[#561269] text-white shadow-sm"
+                  ? "bg-[#EAB308] text-gray-950 shadow-sm"
                   : "text-gray-700 hover:bg-gray-200/70"
               }`}
             >
-              Sedang Ditinjau ({statusStats.sedangDitinjau})
+              <span>Sedang Ditinjau</span>
+              {statusStats.sedangDitinjau > 0 ? (
+                <span className="inline-flex items-center justify-center px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-rose-500 text-white shadow-xs animate-pulse shrink-0">
+                  {statusStats.sedangDitinjau > 99 ? "99+" : statusStats.sedangDitinjau}
+                </span>
+              ) : (
+                <span className="opacity-70">(0)</span>
+              )}
             </button>
 
             {/* 4. Selesai */}
