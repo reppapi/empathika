@@ -1,10 +1,11 @@
 "use client"
 
-import { useState, useRef, useEffect, useMemo } from "react"
+import { useState, useRef, useEffect, useMemo, useCallback } from "react"
 import { useAuthStore } from "@/store/authStore"
 import { psikologService } from "@/services/psikolog.service"
+import { transaksiService, type PendapatanBulanSaya } from "@/services/transaksi.service"
 import { PSIKOLOG_SHARE, formatRupiahPendapatan } from "@/config/constants"
-import { ChevronDown, Calendar, History, RotateCcw, CheckCircle2 } from "lucide-react"
+import { ChevronDown, Calendar, History, RotateCcw, CheckCircle2, TrendingUp } from "lucide-react"
 
 // Tipe data sesi agenda beranda psikolog
 export interface SesiAgendaItem {
@@ -177,6 +178,11 @@ export default function PsikologBerandaClient() {
   const [selectedDate, setSelectedDate] = useState<string>(todayStr)
   const [filterBulan, setFilterBulan] = useState<string>(currentYearMonth)
 
+  // State filter bulan untuk card pendapatan (terpisah dari filterBulan agenda)
+  const [filterPendapatanBulan, setFilterPendapatanBulan] = useState<string>(currentYearMonth)
+  const [pendapatan, setPendapatan] = useState<PendapatanBulanSaya | null>(null)
+  const [loadingPendapatan, setLoadingPendapatan] = useState(true)
+
   const { user } = useAuthStore()
   const [psikologName, setPsikologName] = useState<string>(() => {
     if (user?.name && !user.name.toLowerCase().includes("admin")) return user.name
@@ -276,7 +282,25 @@ export default function PsikologBerandaClient() {
       })
   }, [])
 
-  // 3. Pengelompokan & Filter:
+  // 3. Fetch pendapatan bulanan psikolog dari endpoint khusus
+  useEffect(() => {
+    const parts = filterPendapatanBulan.split("-").map(Number)
+    if (parts.length !== 2 || parts.some(isNaN)) return
+    const [tahun, bulan] = parts
+    setLoadingPendapatan(true)
+    transaksiService
+      .getPendapatanSaya({ bulan, tahun })
+      .then((res) => {
+        if (res?.data) setPendapatan(res.data)
+        else setPendapatan({ totalKeseluruhan: 0, belumDicairkan: 0, sudahDicairkan: 0, jumlahSesi: 0 })
+      })
+      .catch(() => {
+        setPendapatan({ totalKeseluruhan: 0, belumDicairkan: 0, sudahDicairkan: 0, jumlahSesi: 0 })
+      })
+      .finally(() => setLoadingPendapatan(false))
+  }, [filterPendapatanBulan])
+
+  // 4. Pengelompokan & Filter:
   //    - Agenda Hari Ini / Terpilih (date === selectedDate)
   //    - Agenda Berikutnya (Mendatang: date > todayStr, urut Ascending)
   //    - Agenda yang Sudah Lewat (date < todayStr, urut Descending, filter bulan)
@@ -409,13 +433,31 @@ export default function PsikologBerandaClient() {
 
   const isTodaySelected = selectedDate === todayStr
 
+  // Daftar bulan tersedia untuk dropdown filter pendapatan (hanya tahun berjalan, sampai bulan berjalan, terbaru di atas)
+  const availablePendapatanMonths = useMemo(() => {
+    const now = new Date()
+    const currentYear = now.getFullYear()
+    const currentMonth = now.getMonth() // 0-indexed
+    const months: string[] = []
+    for (let m = currentMonth; m >= 0; m--) {
+      const ym = `${currentYear}-${String(m + 1).padStart(2, "0")}`
+      months.push(ym)
+    }
+    return months
+  }, [])
+
+  const formatRupiah = (num: number) => {
+    if (num === 0) return "Rp 0"
+    return `Rp ${num.toLocaleString("id-ID")}`
+  }
+
   return (
     <div className="flex flex-col gap-6 font-poppins pb-16">
 
       {/* ── Header: Date Picker + Profil + Total Sesi ── */}
       <div className="flex flex-col gap-3">
 
-        {/* Date picker pojok kanan */}
+        {/* Filter bulan pendapatan + Date picker pojok kanan */}
         <div className="flex items-center justify-end gap-2">
           {!isTodaySelected && (
             <button
@@ -428,6 +470,23 @@ export default function PsikologBerandaClient() {
               <span>Hari Ini</span>
             </button>
           )}
+
+          {/* Dropdown Filter Bulan Pendapatan */}
+          <div className="relative">
+            <select
+              aria-label="Filter bulan pendapatan"
+              value={filterPendapatanBulan}
+              onChange={(e) => setFilterPendapatanBulan(e.target.value)}
+              className="appearance-none rounded-xl border border-gray-200 bg-white py-2 pl-3 pr-8 text-xs font-semibold text-gray-700 hover:border-[#561269] focus:outline-none focus:ring-1 focus:ring-[#561269] transition cursor-pointer"
+            >
+              {availablePendapatanMonths.map((ym) => (
+                <option key={ym} value={ym}>
+                  {formatBulanTahun(ym)}
+                </option>
+              ))}
+            </select>
+            <ChevronDown className="w-3.5 h-3.5 text-gray-400 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+          </div>
 
           <div className="relative">
             <input
@@ -452,8 +511,8 @@ export default function PsikologBerandaClient() {
           </div>
         </div>
 
-        {/* Profil + Card Total Sesi */}
-        <div className="flex items-start justify-between gap-4">
+        {/* Profil + Summary Cards (sejajar di kanan) */}
+        <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-4">
           <div>
             <p className="text-sm font-semibold text-[#561269]">Selamat Datang!</p>
             <h2 suppressHydrationWarning className="text-2xl font-bold text-gray-900 mt-0.5">
@@ -461,16 +520,39 @@ export default function PsikologBerandaClient() {
             </h2>
           </div>
 
-          {/* Card kecil Total Sesi */}
-          <div className="flex items-center gap-2 rounded-xl border border-gray-200 bg-white px-3 py-2 shadow-sm shrink-0">
-            <div className="flex h-9 w-9 items-center justify-center rounded-full bg-[#561269] text-white">
-              <Calendar className="h-4 w-4" />
+          <div className="flex flex-wrap items-center gap-3 shrink-0">
+            {/* Card kecil Total Pendapatan (di sebelah kiri Total Sesi) */}
+            <div className="flex items-center gap-3 rounded-xl border border-gray-200 bg-white px-4 py-3 shadow-sm shrink-0 min-w-[280px]">
+              <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#561269] text-white shrink-0">
+                <TrendingUp className="h-5 w-5" />
+              </div>
+              <div className="flex flex-col leading-tight">
+                <span className="text-[11px] text-gray-500 font-medium whitespace-nowrap">
+                  Pendapatan ({formatBulanTahun(filterPendapatanBulan)})
+                </span>
+                {loadingPendapatan ? (
+                  <div className="h-6 w-24 rounded bg-gray-200/70 animate-pulse mt-0.5" />
+                ) : pendapatan && pendapatan.totalKeseluruhan > 0 ? (
+                  <span className="text-xl font-extrabold text-gray-900 whitespace-nowrap">
+                    {formatRupiah(pendapatan.totalKeseluruhan)}
+                  </span>
+                ) : (
+                  <span className="text-xl font-extrabold text-gray-400 whitespace-nowrap">Rp 0</span>
+                )}
+              </div>
             </div>
-            <div className="flex flex-col leading-tight">
-              <span className="text-[10px] text-gray-500 font-medium">
-                {isTodaySelected ? "Total Sesi Hari Ini" : "Total Sesi Terpilih"}
-              </span>
-              <span className="text-xl font-extrabold text-gray-900">{agendaHariIni.length}</span>
+
+            {/* Card kecil Total Sesi */}
+            <div className="flex items-center gap-3 rounded-xl border border-gray-200 bg-white px-4 py-3 shadow-sm shrink-0">
+              <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#561269] text-white">
+                <Calendar className="h-5 w-5" />
+              </div>
+              <div className="flex flex-col leading-tight">
+                <span className="text-[11px] text-gray-500 font-medium">
+                  {isTodaySelected ? "Total Sesi Hari Ini" : "Total Sesi Terpilih"}
+                </span>
+                <span className="text-xl font-extrabold text-gray-900">{agendaHariIni.length}</span>
+              </div>
             </div>
           </div>
         </div>

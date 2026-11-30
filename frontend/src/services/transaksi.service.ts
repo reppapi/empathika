@@ -50,6 +50,13 @@ export interface PaginationMeta {
   hasPrev: boolean
 }
 
+export interface PendapatanBulanSaya {
+  totalKeseluruhan: number
+  belumDicairkan: number
+  sudahDicairkan: number
+  jumlahSesi: number
+}
+
 export const transaksiService = {
   getMyTransaksi: () =>
     apiClient.get("/transaksi/me").then((r) => r.data),
@@ -100,4 +107,9 @@ export const transaksiService = {
     catatan?: string
   }) =>
     apiClient.post<{ success: boolean; message: string; data?: any }>("/transaksi/admin/pembagian/bayar", payload).then((r) => r.data),
+
+  getPendapatanSaya: (params: { bulan: number; tahun: number }) =>
+    apiClient
+      .get<{ success: boolean; data: PendapatanBulanSaya }>("/transaksi/psikolog/pendapatan-saya", { params })
+      .then((r) => r.data),
 }

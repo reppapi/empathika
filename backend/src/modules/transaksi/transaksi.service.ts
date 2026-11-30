@@ -94,6 +94,10 @@ export class TransaksiService {
     return this.repo.markPembagianDibayarkan(params)
   }
 
+  async getPendapatanBulanSaya(params: { psikologId: string; bulan: number; tahun: number }) {
+    return this.repo.getPendapatanBulanSaya(params)
+  }
+
   /**
    * Universal Checkout: Konseling, Event, dan Psikotes
    * Membuat entri Client -> Transaksi -> Booking -> Midtrans Snap Transaction
