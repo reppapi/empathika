@@ -1,6 +1,6 @@
 import type { FastifyInstance } from 'fastify'
 import { LayananController } from './layanan.controller'
-import { authGuard } from '../../middlewares/auth-guard'
+import { adminGuard } from '../../middlewares/admin-guard'
 import { createLayananSchema, updateLayananSchema } from './layanan.schema'
 
 export default async function layananRoutes(fastify: FastifyInstance) {
@@ -17,19 +17,19 @@ export default async function layananRoutes(fastify: FastifyInstance) {
   })
 
   fastify.post('/', {
-    preHandler: [authGuard],
+    preHandler: [adminGuard],
     schema: { tags: ['Layanan'], summary: 'Tambah layanan baru (Admin)', body: createLayananSchema, security: [{ bearerAuth: [] }] },
     handler: controller.create,
   })
 
   fastify.put('/:id', {
-    preHandler: [authGuard],
+    preHandler: [adminGuard],
     schema: { tags: ['Layanan'], summary: 'Perbarui layanan (Admin)', body: updateLayananSchema, security: [{ bearerAuth: [] }] },
     handler: controller.update,
   })
 
   fastify.delete('/:id', {
-    preHandler: [authGuard],
+    preHandler: [adminGuard],
     schema: { tags: ['Layanan'], summary: 'Hapus layanan (Admin)', security: [{ bearerAuth: [] }] },
     handler: controller.remove,
   })
