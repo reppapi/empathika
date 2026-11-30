@@ -55,7 +55,7 @@ export function useBayarClient() {
   const qPsikologId = searchParams.get("psikologId") || searchParams.get("id_psikolog") || ""
   const qFullDate = searchParams.get("fullDate") || ""
   const qMetodeKonseling = searchParams.get("metodeKonseling") || searchParams.get("metode") || "Online"
-  const qBottomDate = searchParams.get("bottomDate") || "31 Agu 2026"
+  const qBottomDate = searchParams.get("bottomDate") || `31 Agu ${new Date().getFullYear()}`
   const qBottomTime = searchParams.get("bottomTime") || "13:30 WIB (Online)"
   const qPsikologName = searchParams.get("psikologName") || ""
   const qHari = searchParams.get("hari") || ""
@@ -71,7 +71,7 @@ export function useBayarClient() {
       ? `Asesmen Minat Bakat${qHari ? ` (${qHari === "weekend" ? "Weekend" : "Weekday"})` : " (Offline)"}`
       : "Layanan Konsultasi"
   const qTanggal = searchParams.get("tanggal") || "31/08"
-  const qTahun = searchParams.get("tahun") || "2026"
+  const qTahun = searchParams.get("tahun") || String(new Date().getFullYear())
   const qWaktu = searchParams.get("waktu") || "13:30"
   const qHarga = searchParams.get("harga") || searchParams.get("biaya") || "Rp 350.000"
 
