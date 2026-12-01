@@ -133,6 +133,27 @@ export class BiroController {
     }
   }
 
+  /**
+   * GET /biro/clients
+   * Mengambil daftar klien naungan biro yang sedang login (konseling, psikotes, event).
+   */
+  getBiroClients = async (request: FastifyRequest, reply: FastifyReply) => {
+    try {
+      const user = (request as any).user
+      const accountId = user?.id || (request.headers["x-account-id"] as string)
+
+      if (!accountId) {
+        return reply.code(401).send({ error: "Unauthorized", message: "ID akun tidak ditemukan" })
+      }
+
+      const result = await this.service.getBiroClients(accountId)
+      return reply.code(200).send(result)
+    } catch (err: any) {
+      const statusCode = err.statusCode || 400
+      return reply.code(statusCode).send({ error: "Bad Request", message: err.message })
+    }
+  }
+
   updateMyBiroProfile = async (
     request: FastifyRequest<{ Body: UpdateBiroProfileInput }>,
     reply: FastifyReply

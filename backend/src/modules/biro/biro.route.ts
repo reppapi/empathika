@@ -135,6 +135,17 @@ export default async function biroRoutes(fastify: FastifyInstance) {
     handler: controller.getBiroJadwal,
   })
 
+  // GET /biro/clients - Daftar klien naungan biro yang sedang login (konseling, psikotes, event)
+  fastify.get("/clients", {
+    preHandler: [authGuard],
+    schema: {
+      tags: ["Biro - Admin"],
+      summary: "Mendapatkan daftar klien naungan biro yang sedang login (konseling, psikotes, dan event)",
+      security: [{ bearerAuth: [] }],
+    },
+    handler: controller.getBiroClients,
+  })
+
 
 
   // GET /biro/public/:slug - Profil utama website biro

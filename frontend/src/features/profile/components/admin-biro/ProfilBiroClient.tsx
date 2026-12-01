@@ -825,7 +825,7 @@ export default function ProfilBiroClient() {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2 border-t border-gray-100">
               <div>
                 <label className="text-xs font-semibold text-gray-700 block mb-1.5">
-                  Mengenal {biro.nama || "Biro"} — Paragraf 1
+                  Profil {biro.nama || "Biro"} — Paragraf 1
                 </label>
                 <textarea
                   rows={4}
@@ -839,7 +839,7 @@ export default function ProfilBiroClient() {
 
               <div>
                 <label className="text-xs font-semibold text-gray-700 block mb-1.5">
-                  Mengenal {biro.nama || "Biro"} — Paragraf 2
+                  Profil {biro.nama || "Biro"} — Paragraf 2
                 </label>
                 <textarea
                   rows={4}

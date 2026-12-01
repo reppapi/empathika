@@ -206,7 +206,7 @@ export default function TentangKamiClient() {
                 hasGallery ? "mb-12 md:mb-16" : "mb-0"
               }`}
             >
-              Powered by <span className="text-[#561269]">Empathika</span>
+              Powered by <span style={{ color: "#561269" }}>Empathika</span>
             </p>
           ) : (
             <p className="text-gray-600 max-w-2xl mx-auto text-base md:text-lg lg:text-xl font-light mb-16 md:mb-24 leading-relaxed">
@@ -441,8 +441,14 @@ export default function TentangKamiClient() {
         <div className="max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex flex-col lg:flex-row gap-12 lg:gap-20 items-start lg:items-center">
             <div className="lg:w-5/12">
-              <h2 style={{ color: themeColor }} className="text-4xl md:text-5xl lg:text-6xl font-extrabold leading-[1.1] tracking-tight">
-                {isBiro ? `Mengenal ${brandName}` : content.berkenalan.judul}
+              <h2 className="text-4xl md:text-5xl lg:text-6xl font-extrabold text-[#2a0835] leading-[1.1] tracking-tight">
+                {isBiro ? (
+                  <>
+                    Sekilas Tentang <span style={{ color: themeColor }}>{brandName}</span>
+                  </>
+                ) : (
+                  <span style={{ color: themeColor }}>{content.berkenalan.judul}</span>
+                )}
               </h2>
             </div>
             <div className="lg:w-7/12 grid grid-cols-1 md:grid-cols-2 gap-8 text-gray-600 text-base md:text-lg leading-relaxed font-light">
@@ -658,7 +664,7 @@ export default function TentangKamiClient() {
               >
                 {isBiro ? (
                   <>
-                    Berkolaborasi dengan <span className="text-[#561269]">Empathika</span>
+                    Berkolaborasi dengan <span style={{ color: "#561269" }}>Empathika</span>
                   </>
                 ) : (
                   content.kenapaHadir.judul
@@ -708,10 +714,7 @@ export default function TentangKamiClient() {
           <div className="max-w-[960px] mx-auto px-6 sm:px-10 relative z-20">
             {/* Judul Bagian - Ditengah */}
             <div className="text-center mb-10 sm:mb-12 md:mb-16">
-              <h2
-                style={{ color: themeColor }}
-                className="text-xl sm:text-2xl md:text-3xl font-extrabold tracking-tight"
-              >
+              <h2 className="text-xl sm:text-2xl md:text-3xl font-extrabold text-[#2a0835] tracking-tight">
                 {content.pemimpinSection.judulSection || "Berawal dari Mereka"}
               </h2>
             </div>
@@ -875,7 +878,7 @@ export default function TentangKamiClient() {
       <section className="w-full py-16 lg:py-20 bg-white">
         <div className="max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center mb-16 lg:mb-20">
-            <h2 style={{ color: themeColor }} className="text-3xl md:text-4xl lg:text-5xl font-extrabold mb-6">
+            <h2 className="text-3xl md:text-4xl lg:text-5xl font-extrabold text-[#2a0835] mb-6">
               {content.layananSection?.judul || "Ada untuk Setiap Langkahmu"}
             </h2>
             <p className="text-gray-500 max-w-2xl mx-auto text-base md:text-lg font-light leading-relaxed">

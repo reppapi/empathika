@@ -195,6 +195,10 @@ export const biroAdminService = {
   getJadwal: (params?: { date?: string; layanan?: string; status?: string }) =>
     api.get("/biro/jadwal", { params }).then((r) => r.data),
 
+  /** Mengambil daftar klien naungan biro yang sedang login (konseling, psikotes, event) */
+  getClients: () =>
+    api.get<{ success: boolean; data: any[] }>("/biro/clients").then((r) => r.data),
+
   /** Mengambil 6 slot galeri foto kegiatan & teks Mengenal Biro */
   getMyGallery: () =>
     api

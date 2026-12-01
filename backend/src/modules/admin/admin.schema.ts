@@ -118,13 +118,31 @@ export const updateTentangKamiSchema = z.object({
   pemimpinSection: z
     .object({
       judulSection: z.string().trim().max(200, 'Judul section pemimpin maksimal 200 karakter').nullable().optional().or(z.literal('')),
-      fotoBersama: z.string().trim().max(1000).nullable().optional().or(z.literal('')),
+      fotoBersama: z
+        .string()
+        .trim()
+        .max(1000)
+        .refine((val) => !val || safeUrlRegex.test(val), {
+          message: 'URL foto harus valid (diawali http://, https://, atau /uploads/)',
+        })
+        .nullable()
+        .optional()
+        .or(z.literal('')),
       pendiri: z
         .object({
           nama: z.string().trim().max(200).nullable().optional().or(z.literal('')),
           peran: z.string().trim().max(200).nullable().optional().or(z.literal('')),
           bio: z.string().trim().max(5000).nullable().optional().or(z.literal('')),
-          foto: z.string().trim().max(1000).nullable().optional().or(z.literal('')),
+          foto: z
+            .string()
+            .trim()
+            .max(1000)
+            .refine((val) => !val || safeUrlRegex.test(val), {
+              message: 'URL foto pendiri harus valid (diawali http://, https://, atau /uploads/)',
+            })
+            .nullable()
+            .optional()
+            .or(z.literal('')),
         })
         .nullable()
         .optional(),
@@ -133,7 +151,16 @@ export const updateTentangKamiSchema = z.object({
           nama: z.string().trim().max(200).nullable().optional().or(z.literal('')),
           peran: z.string().trim().max(200).nullable().optional().or(z.literal('')),
           bio: z.string().trim().max(5000).nullable().optional().or(z.literal('')),
-          foto: z.string().trim().max(1000).nullable().optional().or(z.literal('')),
+          foto: z
+            .string()
+            .trim()
+            .max(1000)
+            .refine((val) => !val || safeUrlRegex.test(val), {
+              message: 'URL foto manajer harus valid (diawali http://, https://, atau /uploads/)',
+            })
+            .nullable()
+            .optional()
+            .or(z.literal('')),
         })
         .nullable()
         .optional(),
