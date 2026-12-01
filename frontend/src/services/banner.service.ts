@@ -34,6 +34,14 @@ export const bannerService = {
       }>("/admin/banners/public")
 
       if (response.data?.success && response.data?.data) {
+        if (typeof window !== "undefined") {
+          try {
+            localStorage.setItem(
+              BANNER_STORAGE_KEY,
+              JSON.stringify(response.data.data.activeBanners || [])
+            )
+          } catch {}
+        }
         return response.data.data
       }
     } catch {
