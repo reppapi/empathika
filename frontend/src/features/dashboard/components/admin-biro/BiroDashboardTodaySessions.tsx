@@ -1,23 +1,19 @@
 "use client"
 
 import React from "react"
-import { Video, MapPin, ArrowRight, UserCheck } from "lucide-react"
+import { Video, MapPin, UserCheck } from "lucide-react"
 import { TodaySessionItem } from "../../types"
 import { BiroClientProfile } from "../../data/biroDashboardData"
 
 interface BiroDashboardTodaySessionsProps {
   sessions: TodaySessionItem[]
-  clients: BiroClientProfile[]
   biroName: string
-  onOpenClientList: () => void
   onSelectClientByName: (clientName: string) => void
 }
 
 export default function BiroDashboardTodaySessions({
   sessions,
-  clients,
   biroName,
-  onOpenClientList,
   onSelectClientByName,
 }: BiroDashboardTodaySessionsProps) {
   return (
@@ -35,15 +31,6 @@ export default function BiroDashboardTodaySessions({
               Jadwal konsultasi klien di bawah naungan {biroName}
             </p>
           </div>
-
-          <button
-            type="button"
-            onClick={onOpenClientList}
-            className="text-xs font-bold text-[#561269] hover:underline flex items-center gap-1 cursor-pointer"
-          >
-            <span>Semua Klien</span>
-            <ArrowRight className="w-3 h-3" />
-          </button>
         </div>
 
         <div className="flex flex-col gap-3 max-h-[320px] overflow-y-auto pr-1.5 admin-table-scrollbar">
@@ -101,13 +88,6 @@ export default function BiroDashboardTodaySessions({
           <UserCheck className="w-3.5 h-3.5 text-emerald-600" />
           Hanya menampilkan klien naungan biro ini
         </span>
-        <button
-          type="button"
-          onClick={onOpenClientList}
-          className="text-[#561269] font-bold hover:underline cursor-pointer text-[11px]"
-        >
-          Lihat Direktori Klien ({clients.length})
-        </button>
       </div>
     </div>
   )
