@@ -269,12 +269,74 @@ export class PsikotesController {
     }
   }
 
+  private extractVerifyTicketOriginContext(request: FastifyRequest) {
+    const rawOrigin = (request.headers.origin as string | undefined) || ''
+    const rawReferer = (request.headers.referer as string | undefined) || ''
+    const rawHeaderSlug = (request.headers['x-biro-slug'] as string | undefined) || ''
+    const sourceUrl = rawOrigin || rawReferer
+
+    let origin_biro_slug: string | null = null
+    let is_main_origin = false
+
+    if (sourceUrl) {
+      try {
+        const parsed = new URL(sourceUrl)
+        const hostname = parsed.hostname.toLowerCase()
+
+        const querySlug = parsed.searchParams.get('biro') || parsed.searchParams.get('tenant')
+        if (querySlug && querySlug.trim()) {
+          origin_biro_slug = querySlug.trim().toLowerCase()
+        } else if (hostname.endsWith('.localhost')) {
+          const parts = hostname.replace(/\.localhost$/, '').split('.')
+          const sub = parts[parts.length - 1]
+          if (sub && sub !== 'www') origin_biro_slug = sub
+        } else if (hostname.endsWith('.lvh.me')) {
+          const parts = hostname.replace(/\.lvh\.me$/, '').split('.')
+          const sub = parts[parts.length - 1]
+          if (sub && sub !== 'www') origin_biro_slug = sub
+        } else {
+          const parts = hostname.split('.')
+          if (parts.length > 2) {
+            const sub = parts[0]
+            if (sub && sub !== 'www') origin_biro_slug = sub
+          }
+        }
+
+        const isLocalMain =
+          hostname === 'localhost' ||
+          hostname === 'www.localhost' ||
+          hostname === '127.0.0.1' ||
+          hostname === 'lvh.me' ||
+          hostname === 'www.lvh.me'
+        const isProdMain =
+          hostname === 'empathika.com' ||
+          hostname === 'www.empathika.com' ||
+          hostname === 'empathika.id' ||
+          hostname === 'www.empathika.id'
+
+        if (!origin_biro_slug && (isLocalMain || isProdMain)) {
+          is_main_origin = true
+        }
+      } catch {
+        // Abaikan URL Origin/Referer yang tidak valid
+      }
+    }
+
+    return {
+      origin_biro_slug,
+      header_biro_slug: rawHeaderSlug.trim().toLowerCase() || null,
+      is_main_origin,
+      has_origin: Boolean(sourceUrl),
+    }
+  }
+
   verifyTicket = async (
     request: FastifyRequest<{ Body: VerifyTicketInput }>,
     reply: FastifyReply
   ) => {
     try {
-      const data = await this.service.verifyTicket(request.body)
+      const originContext = this.extractVerifyTicketOriginContext(request)
+      const data = await this.service.verifyTicket(request.body, originContext)
       return reply.code(200).send({
         success: true,
         message: 'Kode akses berhasil diverifikasi',

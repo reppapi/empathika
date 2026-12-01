@@ -166,6 +166,13 @@ export const verifyTicketSchema = z.object({
 
 export type VerifyTicketInput = z.infer<typeof verifyTicketSchema>
 
+export interface VerifyTicketRequestContext {
+  origin_biro_slug?: string | null
+  header_biro_slug?: string | null
+  is_main_origin?: boolean
+  has_origin?: boolean
+}
+
 // ── 9. Review Psikolog untuk Asesmen Klinis ──
 export const reviewPsikotesQuerySchema = z.object({
   status: z

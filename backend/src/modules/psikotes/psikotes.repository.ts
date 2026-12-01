@@ -12,6 +12,7 @@ import type {
   PesertaQueryInput,
   CreateBookingPsikotesInput,
   VerifyTicketInput,
+  VerifyTicketRequestContext,
   ReviewPsikotesQueryInput,
   SubmitReviewPsikotesInput,
 } from './psikotes.schema'
@@ -74,9 +75,9 @@ export class PsikotesRepository {
     return this.bookingRepo.createBooking(input)
   }
 
-  async verifyTicket(input: VerifyTicketInput) {
+  async verifyTicket(input: VerifyTicketInput, context?: VerifyTicketRequestContext) {
     this.purgeExpiredPsikotesData().catch(() => {})
-    return this.bookingRepo.verifyTicket(input)
+    return this.bookingRepo.verifyTicket(input, context)
   }
 
   async getHasilByBookingId(

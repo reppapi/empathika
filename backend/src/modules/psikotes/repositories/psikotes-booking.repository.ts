@@ -4,6 +4,7 @@ import { generateOrderId, normalizePhoneNumber, formatIndonesianPhone } from '..
 import type {
   CreateBookingPsikotesInput,
   VerifyTicketInput,
+  VerifyTicketRequestContext,
 } from '../psikotes.schema'
 import { createHasilAccessToken, verifyHasilAccessToken } from '../hasil-token'
 import { determineKategoriPeserta } from './peserta-kategori.helper'
@@ -389,7 +390,7 @@ export class PsikotesBookingRepository {
    * serta memicu pembersihan data berbayar yang melewati retensi 90 hari.
    */
 
-  async verifyTicket(input: VerifyTicketInput) {
+  async verifyTicket(input: VerifyTicketInput, context?: VerifyTicketRequestContext) {
     purgeExpiredPsikotesData(this.prisma).catch(() => {})
 
     const rawKode = (input.kode_akses || '').trim()
@@ -463,26 +464,71 @@ export class PsikotesBookingRepository {
       )
     }
 
-    // Validasi isolasi tenant Biro:
-    // - Web utama Empathika (tanpa id_biro / biro_slug) boleh mengakses semua tiket.
-    // - Web Biro hanya boleh memverifikasi tiket yang berasal dari Biro tersebut.
-    let requestBiroId = (input.id_biro || '').trim()
-    if (!requestBiroId && input.biro_slug?.trim()) {
-      const targetBiro = await this.prisma.biro.findUnique({
-        where: { slug: input.biro_slug.trim() },
-        select: { id: true },
+    // Validasi isolasi tenant Biro langsung terhadap database:
+    // 1. Jangan sekadar percaya body request; validasi identitas Biro di DB.
+    // 2. Gunakan Origin/Referer & header sebagai pemeriksaan tambahan dan cross-check terhadap body.
+    // 3. Jangan menganggap request tanpa id_biro otomatis berasal dari website utama tanpa validasi.
+    const ticketBiroId = booking.transaksi?.id_biro_tenant || booking.client?.id_biro || null
+    const rawBodyBiroId = (input.id_biro || '').trim()
+    const rawBodySlug = (input.biro_slug || '').trim().toLowerCase()
+    const rawOriginSlug = (context?.origin_biro_slug || context?.header_biro_slug || '').trim().toLowerCase()
+
+    const resolveActiveBiro = async (params: { id?: string; slug?: string }) => {
+      if (!params.id && !params.slug) return null
+      const biro = await this.prisma.biro.findFirst({
+        where: params.id
+          ? { id: params.id }
+          : { slug: { equals: params.slug, mode: 'insensitive' } },
+        select: { id: true, slug: true, status: true },
       })
-      if (targetBiro?.id) {
-        requestBiroId = targetBiro.id
+      if (!biro || biro.status === 'INACTIVE' || biro.status === 'SUSPENDED') {
+        throw Object.assign(
+          new Error('Identitas biro tidak ditemukan atau sedang tidak aktif.'),
+          { statusCode: 403 }
+        )
       }
+      return biro
     }
 
-    if (requestBiroId) {
-      const ticketBiroId = booking.transaksi?.id_biro_tenant || booking.client?.id_biro || null
-      if (ticketBiroId !== requestBiroId) {
+    const bodyBiro =
+      rawBodyBiroId || rawBodySlug
+        ? await resolveActiveBiro(rawBodyBiroId ? { id: rawBodyBiroId } : { slug: rawBodySlug })
+        : null
+
+    const originBiro = rawOriginSlug
+      ? await resolveActiveBiro({ slug: rawOriginSlug })
+      : null
+
+    if (bodyBiro && originBiro && bodyBiro.id !== originBiro.id) {
+      throw Object.assign(
+        new Error('Identitas biro pada permintaan tidak sesuai dengan domain asal.'),
+        { statusCode: 403 }
+      )
+    }
+
+    const effectiveBiro = originBiro || bodyBiro
+
+    if (effectiveBiro) {
+      if (ticketBiroId !== effectiveBiro.id) {
         throw Object.assign(
           new Error(
             'Kode tiket ini tidak terdaftar pada website biro ini. Silakan periksa melalui website biro asal atau website utama Empathika.'
+          ),
+          { statusCode: 403 }
+        )
+      }
+    } else {
+      // Request tanpa identitas Biro hanya boleh mengakses tiket milik Biro jika tervalidasi berasal dari Origin web utama.
+      if (context?.has_origin && !context.is_main_origin) {
+        throw Object.assign(
+          new Error('Permintaan verifikasi tiket berasal dari domain yang tidak dikenali.'),
+          { statusCode: 403 }
+        )
+      }
+      if (ticketBiroId !== null && !context?.is_main_origin) {
+        throw Object.assign(
+          new Error(
+            'Tiket ini terdaftar pada website biro mitra. Silakan verifikasi melalui website biro asal atau website utama Empathika.'
           ),
           { statusCode: 403 }
         )
