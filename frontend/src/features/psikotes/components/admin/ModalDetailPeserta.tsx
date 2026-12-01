@@ -640,11 +640,15 @@ Mohon kesediaannya untuk menuntaskan review dan menerbitkan laporan resminya via
               </p>
               <p className="text-[11px] text-gray-500">
                 {isCompleted
-                  ? isDass
+                  ? isBiroContext
+                    ? "Laporan resmi hasil asesmen sudah diterbitkan oleh psikolog."
+                    : isDass
                     ? "Laporan hasil tes DASS siap diunduh atau dikirimkan ke nomor WhatsApp peserta."
                     : "Laporan resmi PDF sudah diverifikasi dan siap diunduh atau dikirimkan ke peserta."
                   : isMenungguReview
-                  ? "Laporan PDF akan otomatis aktif setelah psikolog menuntaskan review."
+                  ? isBiroContext
+                    ? "Laporan sedang dalam proses review oleh psikolog."
+                    : "Laporan PDF akan otomatis aktif setelah psikolog menuntaskan review."
                   : "Dokumen akan tersedia secara otomatis setelah peserta menyelesaikan tes."}
               </p>
             </div>
@@ -652,24 +656,26 @@ Mohon kesediaannya untuk menuntaskan review dan menerbitkan laporan resminya via
             <div className="flex flex-wrap items-center gap-2 shrink-0">
               {isCompleted ? (
                 <>
-                  <button
-                    type="button"
-                    onClick={handleDownloadClick}
-                    disabled={isDownloading}
-                    className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#EAB308] hover:bg-[#CA8A04] text-gray-950 text-xs font-bold shadow-2xs hover:shadow-xs transition active:scale-95 cursor-pointer disabled:opacity-60"
-                  >
-                    {isDownloading ? (
-                      <>
-                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                        Membuat PDF...
-                      </>
-                    ) : (
-                      <>
-                        <Download className="w-3.5 h-3.5" />
-                        Download PDF
-                      </>
-                    )}
-                  </button>
+                  {!isBiroContext && (
+                    <button
+                      type="button"
+                      onClick={handleDownloadClick}
+                      disabled={isDownloading}
+                      className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#EAB308] hover:bg-[#CA8A04] text-gray-950 text-xs font-bold shadow-2xs hover:shadow-xs transition active:scale-95 cursor-pointer disabled:opacity-60"
+                    >
+                      {isDownloading ? (
+                        <>
+                          <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                          Membuat PDF...
+                        </>
+                      ) : (
+                        <>
+                          <Download className="w-3.5 h-3.5" />
+                          Download PDF
+                        </>
+                      )}
+                    </button>
+                  )}
 
                   {/* Tombol Kirim WA Hasil */}
                   {isAnak ? (

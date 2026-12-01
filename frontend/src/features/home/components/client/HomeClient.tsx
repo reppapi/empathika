@@ -312,7 +312,7 @@ export default function HomeClient() {
       {/* FULL WIDTH HERO CAROUSEL TEXT OVERLAY */}
       {/* ======================================= */}
       <section
-        className={`relative w-full h-[425px] md:h-[525px] lg:h-[610px] overflow-hidden transition-colors duration-700 ${
+        className={`relative w-full h-[540px] sm:h-[580px] md:h-[525px] lg:h-[610px] overflow-hidden transition-colors duration-700 ${
           isCurrentWhiteDefault ? "bg-white" : "bg-gray-900"
         }`}
         onMouseEnter={() => setIsHovered(true)}
@@ -342,9 +342,13 @@ export default function HomeClient() {
               )}
             </div>
 
-            {/* Konten Hero: Terpusat Rapi di Tengah (Kiri Teks + CTA, Kanan Foto Direktur) */}
-            <div className="relative z-20 w-full h-full max-w-6xl mx-auto px-6 sm:px-10 md:px-14 lg:px-16 flex items-center justify-between gap-8 lg:gap-12 pt-14 lg:pt-16">
-              <div className="flex flex-col justify-center items-start min-w-0 flex-1 max-w-xl">
+            {/* Konten Hero: Terpusat Rapi di Tengah (Mobile/Split: Foto Atas + Teks Tengah; Desktop: Kiri Teks + Kanan Foto) */}
+            <div className="relative z-20 w-full h-full max-w-6xl mx-auto px-6 sm:px-10 md:px-14 lg:px-16 flex flex-col-reverse md:flex-row items-center justify-center md:justify-between gap-4 sm:gap-6 md:gap-8 lg:gap-12 pt-16 pb-6 md:pt-14 md:pb-0 lg:pt-16">
+              <div
+                className={`flex flex-col justify-center min-w-0 w-full md:w-auto md:flex-1 max-w-xl ${
+                  isWhiteDefault ? "items-center text-center md:items-start md:text-left" : "items-start text-left"
+                }`}
+              >
                 {slide.isCustomPromo && !slide.title ? (
                   /* Invisible placeholder agar posisi tombol sejajar persis dengan tombol di banner default */
                   <div className="invisible select-none pointer-events-none" aria-hidden="true">
@@ -407,9 +411,9 @@ export default function HomeClient() {
               </div>
 
               {isWhiteDefault && directorInfo.foto && (
-                <div className="hidden md:flex items-center justify-center self-center h-full shrink-0 pb-6 lg:pb-10 relative">
+                <div className="flex items-center justify-center self-center shrink-0 md:h-full pb-0 md:pb-6 lg:pb-10 relative">
                   {/* Backdrop Organic Blob Ungu Muda Polos + Kontur Minimalis */}
-                  <div className="relative flex items-end justify-center w-[390px] lg:w-[490px] xl:w-[540px] h-[380px] lg:h-[475px] xl:h-[520px]">
+                  <div className="relative flex items-end justify-center w-[220px] h-[210px] sm:w-[260px] sm:h-[250px] md:w-[390px] md:h-[380px] lg:w-[490px] lg:h-[475px] xl:w-[540px] xl:h-[520px]">
                     <svg
                       viewBox="0 0 440 420"
                       fill="none"
