@@ -430,6 +430,7 @@ export class PsikotesBookingRepository {
         client: {
           select: {
             id: true,
+            id_biro: true,
             nama: true,
             no_telepon: true,
           },
@@ -449,6 +450,7 @@ export class PsikotesBookingRepository {
             kode_transaksi: true,
             status_pembayaran: true,
             tanggal_bayar: true,
+            id_biro_tenant: true,
           },
         },
       },
@@ -459,6 +461,32 @@ export class PsikotesBookingRepository {
         new Error(`Kode akses '${rawKode}' tidak ditemukan. Mohon periksa kembali kode tiket pada bukti pembayaran Anda.`),
         { statusCode: 404 }
       )
+    }
+
+    // Validasi isolasi tenant Biro:
+    // - Web utama Empathika (tanpa id_biro / biro_slug) boleh mengakses semua tiket.
+    // - Web Biro hanya boleh memverifikasi tiket yang berasal dari Biro tersebut.
+    let requestBiroId = (input.id_biro || '').trim()
+    if (!requestBiroId && input.biro_slug?.trim()) {
+      const targetBiro = await this.prisma.biro.findUnique({
+        where: { slug: input.biro_slug.trim() },
+        select: { id: true },
+      })
+      if (targetBiro?.id) {
+        requestBiroId = targetBiro.id
+      }
+    }
+
+    if (requestBiroId) {
+      const ticketBiroId = booking.transaksi?.id_biro_tenant || booking.client?.id_biro || null
+      if (ticketBiroId !== requestBiroId) {
+        throw Object.assign(
+          new Error(
+            'Kode tiket ini tidak terdaftar pada website biro ini. Silakan periksa melalui website biro asal atau website utama Empathika.'
+          ),
+          { statusCode: 403 }
+        )
+      }
     }
 
     // Validasi apakah tiket ini sesuai dengan paket tes yang sedang diakses

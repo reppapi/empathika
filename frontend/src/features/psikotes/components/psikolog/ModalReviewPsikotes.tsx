@@ -485,12 +485,7 @@ export default function ModalReviewPsikotes({
             </button>
           )}
 
-          {isSudahReview ? (
-            <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-emerald-50 text-emerald-800 border border-emerald-200 text-xs font-bold shadow-2xs">
-              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
-              <span>Laporan Resmi Diterbitkan</span>
-            </span>
-          ) : isLockedByOther ? (
+          {!isSudahReview && (isLockedByOther ? (
             <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-amber-50 text-amber-800 border border-amber-200 text-xs font-bold shadow-2xs">
               <Lock className="w-3.5 h-3.5 text-amber-700" />
               <span>Ditugaskan ke: {item?.psikolog?.nama || "Psikolog Lain"}</span>
@@ -541,7 +536,7 @@ export default function ModalReviewPsikotes({
                 )}
               </button>
             </>
-          )}
+          ))}
 
           {!isStandalonePage && (
             <button

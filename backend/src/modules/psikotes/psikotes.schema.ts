@@ -160,6 +160,8 @@ export const verifyTicketSchema = z.object({
   kode_akses: z.string().min(3, 'Kode akses atau nomor transaksi wajib diisi'),
   no_telepon: z.string().min(6, 'Nomor WhatsApp pembeli wajib diisi'),
   id_paket: z.string().optional(),
+  id_biro: z.string().optional(),
+  biro_slug: z.string().optional(),
 })
 
 export type VerifyTicketInput = z.infer<typeof verifyTicketSchema>
