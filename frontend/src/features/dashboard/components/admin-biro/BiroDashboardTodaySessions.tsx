@@ -1,21 +1,26 @@
 "use client"
 
 import React from "react"
-import { Video, MapPin, UserCheck } from "lucide-react"
+import Link from "next/link"
+import { ArrowRight, Video, MapPin, UserCheck } from "lucide-react"
 import { TodaySessionItem } from "../../types"
-import { BiroClientProfile } from "../../data/biroDashboardData"
+import { AdminStatusBadge } from "@/components/shared/AdminStatusBadge"
 
 interface BiroDashboardTodaySessionsProps {
   sessions: TodaySessionItem[]
+  totalCount?: number
   biroName: string
   onSelectClientByName: (clientName: string) => void
 }
 
 export default function BiroDashboardTodaySessions({
   sessions,
+  totalCount = 0,
   biroName,
   onSelectClientByName,
 }: BiroDashboardTodaySessionsProps) {
+  const displayCount = totalCount > 0 ? totalCount : sessions.length
+
   return (
     <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 flex flex-col justify-between">
       <div>
@@ -31,6 +36,14 @@ export default function BiroDashboardTodaySessions({
               Jadwal konsultasi klien di bawah naungan {biroName}
             </p>
           </div>
+
+          <Link
+            href={"/admin-biro/jadwal" as any}
+            className="text-xs font-bold text-[#5D205E] hover:underline flex items-center gap-1 shrink-0"
+          >
+            {displayCount > 0 ? `Kelola (${displayCount})` : "Kelola"}
+            <ArrowRight className="w-3 h-3" />
+          </Link>
         </div>
 
         <div className="flex flex-col gap-3 max-h-[320px] overflow-y-auto pr-1.5 admin-table-scrollbar">
@@ -65,17 +78,22 @@ export default function BiroDashboardTodaySessions({
 
                 <div className="flex sm:flex-col items-center sm:items-end justify-between w-full sm:w-auto gap-1">
                   <span className="text-xs font-semibold text-gray-800">{session.waktu}</span>
-                  <span
-                    className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
+                  <AdminStatusBadge
+                    className="w-36"
+                    variant={
                       session.status === "Selesai"
-                        ? "bg-emerald-100 text-emerald-800"
-                        : session.status === "Sedang Berjalan"
-                        ? "bg-blue-100 text-blue-800"
-                        : "bg-amber-100 text-amber-800"
-                    }`}
+                        ? "success"
+                        : session.status === "Sedang Berjalan" || session.status === "Sedang Berlangsung"
+                        ? "danger"
+                        : session.status === "Segera Dimulai"
+                        ? "info"
+                        : session.status === "Dibatalkan"
+                        ? "neutral"
+                        : "warning"
+                    }
                   >
                     {session.status}
-                  </span>
+                  </AdminStatusBadge>
                 </div>
               </div>
             ))
@@ -86,8 +104,19 @@ export default function BiroDashboardTodaySessions({
       <div className="mt-4 pt-3 border-t border-gray-100 flex items-center justify-between text-xs text-gray-400">
         <span className="flex items-center gap-1 text-[11px]">
           <UserCheck className="w-3.5 h-3.5 text-emerald-600" />
-          Hanya menampilkan klien naungan biro ini
+          {displayCount > sessions.length
+            ? `Menampilkan ${sessions.length} dari ${displayCount} sesi hari ini`
+            : "Hanya menampilkan klien naungan biro ini"}
         </span>
+        {displayCount > sessions.length && (
+          <Link
+            href={"/admin-biro/jadwal" as any}
+            className="text-[11px] font-semibold text-[#5D205E] hover:underline flex items-center gap-1"
+          >
+            Lihat Semua ({displayCount})
+            <ArrowRight className="w-3 h-3" />
+          </Link>
+        )}
       </div>
     </div>
   )

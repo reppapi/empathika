@@ -99,6 +99,7 @@ export default function AdminBiroDashboardClient() {
     const cachedName = typeof window !== "undefined" ? localStorage.getItem("biro_name") : null
     return getCleanInitialTenant(user?.id, cachedName || user?.name || "Biro Mitra", cachedColor || "#561269")
   })
+  const [todaySessionsTotal, setTodaySessionsTotal] = useState<number>(0)
 
   useEffect(() => {
     let isMounted = true
@@ -161,6 +162,7 @@ export default function AdminBiroDashboardClient() {
         .getDashboardTodaySessions({ limit: 5, ...(targetBiroId ? { biroId: targetBiroId } : {}) })
         .then((res: any) => {
           if (!isMounted || !Array.isArray(res?.sessions)) return
+          setTodaySessionsTotal(typeof res.totalCount === "number" ? res.totalCount : res.sessions.length)
           setActiveTenant((prev) => ({
             ...prev,
             todaySessions: res.sessions,
@@ -357,6 +359,7 @@ export default function AdminBiroDashboardClient() {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <BiroDashboardTodaySessions
           sessions={sessions}
+          totalCount={todaySessionsTotal}
           biroName={currentTenant.biroName}
           onSelectClientByName={handleSelectClientByName}
         />
