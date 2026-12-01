@@ -3,7 +3,14 @@
 import { useState, useEffect } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
+import { Plus_Jakarta_Sans } from 'next/font/google'
 import { Loader2 } from 'lucide-react'
+
+const heroHeadingFont = Plus_Jakarta_Sans({
+  subsets: ['latin'],
+  weight: ['700', '800'],
+  display: 'swap',
+})
 
 import { PsikologCard } from '@/features/psikolog/components/client/PsikologCard'
 import {
@@ -336,12 +343,15 @@ export default function HomeClient() {
             </div>
 
             {/* Konten Hero: Terpusat Rapi di Tengah (Kiri Teks + CTA, Kanan Foto Direktur) */}
-            <div className="relative z-20 w-full h-full max-w-6xl mx-auto px-6 sm:px-10 md:px-14 lg:px-16 flex items-center justify-center gap-8 lg:gap-12 pt-14 lg:pt-16">
+            <div className="relative z-20 w-full h-full max-w-6xl mx-auto px-6 sm:px-10 md:px-14 lg:px-16 flex items-center justify-between gap-8 lg:gap-12 pt-14 lg:pt-16">
               <div className="flex flex-col justify-center items-start min-w-0 flex-1 max-w-xl">
                 {slide.isCustomPromo && !slide.title ? (
                   /* Invisible placeholder agar posisi tombol sejajar persis dengan tombol di banner default */
                   <div className="invisible select-none pointer-events-none" aria-hidden="true">
-                    <h1 className="text-2xl sm:text-3xl md:text-4xl lg:text-[2.65rem] xl:text-[2.85rem] font-bold mb-4 lg:mb-5 max-w-2xl leading-[1.2]">
+                    <h1
+                      style={{ lineHeight: 1.36 }}
+                      className={`${heroHeadingFont.className} text-2xl sm:text-3xl md:text-4xl lg:text-[2.65rem] xl:text-[2.85rem] font-extrabold tracking-tight mb-4 lg:mb-5 max-w-2xl`}
+                    >
                       {heroDefaultSlide.title || "Mulai dari Diri, Tumbuh Lebih Baik!"}
                     </h1>
                     <p className="text-sm sm:text-base md:text-[17px] lg:text-lg mb-6 lg:mb-7 max-w-xl font-light leading-relaxed">
@@ -352,7 +362,8 @@ export default function HomeClient() {
                   slide.title && (
                     <>
                       <h1
-                        className={`text-2xl sm:text-3xl md:text-4xl lg:text-[2.65rem] xl:text-[2.85rem] font-bold mb-4 lg:mb-5 max-w-2xl leading-[1.2] ${
+                        style={{ lineHeight: 1.36 }}
+                        className={`${heroHeadingFont.className} text-2xl sm:text-3xl md:text-4xl lg:text-[2.65rem] xl:text-[2.85rem] font-extrabold tracking-tight mb-4 lg:mb-5 max-w-2xl ${
                           isWhiteDefault
                             ? "text-[#2a0835]"
                             : "text-white drop-shadow-md"
@@ -440,6 +451,26 @@ export default function HomeClient() {
                         <circle cx="32" cy="154" r="1.75" />
                         <circle cx="46" cy="154" r="1.75" />
                       </g>
+
+                      {/* Aksen Tambahan Halus: Lengkung Kiri Bawah, Micro-Grid Kanan Bawah & Lingkaran Tipis */}
+                      <path
+                        d="M 20 278 C 8 320, 40 370, 96 386"
+                        stroke="#561269"
+                        strokeOpacity="0.14"
+                        strokeWidth="1.25"
+                        strokeLinecap="round"
+                      />
+                      <g fill="#561269" fillOpacity="0.16">
+                        <circle cx="394" cy="348" r="1.75" />
+                        <circle cx="408" cy="348" r="1.75" />
+                        <circle cx="422" cy="348" r="1.75" />
+                        <circle cx="394" cy="362" r="1.75" />
+                        <circle cx="408" cy="362" r="1.75" />
+                        <circle cx="422" cy="362" r="1.75" />
+                      </g>
+                      <circle cx="396" cy="46" r="5" stroke="#EAB308" strokeOpacity="0.45" strokeWidth="1.25" />
+                      <circle cx="412" cy="60" r="2.5" fill="#561269" fillOpacity="0.22" />
+                      <circle cx="44" cy="376" r="4" stroke="#561269" strokeOpacity="0.22" strokeWidth="1.25" />
 
                       {/* Foto Direktur Diperbesar & Ter-clip Mulus di Bawah Blob */}
                       <image
