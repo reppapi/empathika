@@ -35,7 +35,7 @@ describe('Hero Banner Service Unit Tests', () => {
     const res = await service.getHeroBannersPublic()
     expect(res.activeBanners).toEqual([])
     expect(res.defaultSlide.title).toBe(
-      'Ruang Aman untuk Pulih Bersama Psikolog Profesional & Terpercaya'
+      'Mulai dari Diri, Tumbuh Lebih Baik!'
     )
   })
 
