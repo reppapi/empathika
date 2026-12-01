@@ -24,14 +24,6 @@ export default function BiroDashboardRecentTransactions({
               Pantau pembayaran layanan klien yang terhubung ke {biroName}
             </p>
           </div>
-
-          <Link
-            href={"/admin-biro/transaksi" as any}
-            className="text-xs font-bold text-[#561269] hover:underline flex items-center gap-1"
-          >
-            Lihat Semua
-            <ArrowRight className="w-3 h-3" />
-          </Link>
         </div>
 
         <div className="flex flex-col gap-3 max-h-[320px] overflow-y-auto pr-1.5 admin-table-scrollbar">

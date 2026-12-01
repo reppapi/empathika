@@ -33,15 +33,6 @@ export default function BiroDashboardTodaySessions({
               Jadwal konsultasi klien di bawah naungan {biroName}
             </p>
           </div>
-
-          <Link
-            href={"/admin-biro/jadwal" as any}
-            style={{ color: themeColor }}
-            className="text-xs font-bold hover:underline flex items-center gap-1 shrink-0"
-          >
-            {displayCount > 0 ? `Kelola (${displayCount})` : "Kelola"}
-            <ArrowRight className="w-3 h-3" />
-          </Link>
         </div>
 
         <div className="flex flex-col gap-3 max-h-[320px] overflow-y-auto pr-1.5 admin-table-scrollbar">
@@ -113,16 +104,14 @@ export default function BiroDashboardTodaySessions({
             ? `Menampilkan ${sessions.length} dari ${displayCount} sesi hari ini`
             : "Hanya menampilkan klien naungan biro ini"}
         </span>
-        {displayCount > sessions.length && (
-          <Link
-            href={"/admin-biro/jadwal" as any}
-            style={{ color: themeColor }}
-            className="text-[11px] font-semibold hover:underline flex items-center gap-1"
-          >
-            Lihat Semua ({displayCount})
-            <ArrowRight className="w-3 h-3" />
-          </Link>
-        )}
+        <Link
+          href={"/admin-biro/jadwal" as any}
+          style={{ color: themeColor }}
+          className="text-[11px] font-bold hover:underline flex items-center gap-1 shrink-0"
+        >
+          {displayCount > 0 ? `Kelola (${displayCount})` : "Kelola"}
+          <ArrowRight className="w-3 h-3" />
+        </Link>
       </div>
     </div>
   )
