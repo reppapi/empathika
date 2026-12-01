@@ -42,7 +42,11 @@ export default function BlogDetailClient({ slug }: Props) {
         }
 
         if (listRes?.success && Array.isArray(listRes.data)) {
-          setRecentPosts(listRes.data.filter((p: BackendBlogItem) => p.id !== slug).slice(0, 3));
+          setRecentPosts(
+            listRes.data
+              .filter((p: BackendBlogItem) => p.id !== slug && (p as any).slug !== slug)
+              .slice(0, 3)
+          );
         }
       })
       .finally(() => {
@@ -168,7 +172,7 @@ export default function BlogDetailClient({ slug }: Props) {
             </div>
             <div className={styles.recentGrid}>
               {recentPosts.map((p) => (
-                <Link key={p.id} href={`/blog/${p.id}`} className={styles.recentCard}>
+                <Link key={p.id} href={`/blog/${(p as any).slug || p.id}`} className={styles.recentCard}>
                   {p.banner_url && (
                     <div className={styles.recentCardImg}>
                       <Image src={p.banner_url} alt={p.judul} className={styles.recentThumb} width={200} height={120} style={{ width: '100%', height: 'auto' }} />

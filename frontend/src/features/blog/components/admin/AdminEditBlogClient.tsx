@@ -19,7 +19,10 @@ export default function AdminEditBlogClient({ slug }: Props) {
   // Form states
   const [title, setTitle] = useState("")
   const [date, setDate] = useState("")
+  const [kategori, setKategori] = useState("")
+  const [status, setStatus] = useState<"PUBLISHED" | "DRAFT">("PUBLISHED")
   const [content, setContent] = useState("")
+  const [errors, setErrors] = useState<{ [key: string]: string }>({})
 
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [notFound, setNotFound] = useState(false)
@@ -43,6 +46,8 @@ export default function AdminEditBlogClient({ slug }: Props) {
           const item = res.data
           setTitle(item.judul)
           setContent(item.isi)
+          setKategori((item as any).kategori || "")
+          setStatus(((item as any).status as "PUBLISHED" | "DRAFT") || "PUBLISHED")
           setExistingBannerUrl(item.banner_url || null)
           setImagePreviewUrl(item.banner_url || "")
           setDate(item.tanggal_terbit?.split("T")[0] || "")
@@ -54,9 +59,35 @@ export default function AdminEditBlogClient({ slug }: Props) {
       .finally(() => setLoading(false))
   }, [slug, setExistingBannerUrl, setImagePreviewUrl])
 
+  const validate = (): boolean => {
+    const newErrors: { [key: string]: string } = {}
+    if (!title.trim() || title.trim().length < 5) {
+      newErrors.title = "Judul blog wajib diisi (minimal 5 karakter)."
+    }
+    if (!content.trim() || content.trim().length < 20) {
+      newErrors.content = "Isi blog wajib diisi (minimal 20 karakter)."
+    }
+    setErrors(newErrors)
+
+    const errorKeys = Object.keys(newErrors)
+    if (errorKeys.length > 0) {
+      const firstId = errorKeys[0]
+      setTimeout(() => {
+        const el = document.getElementById(firstId)
+        if (el) {
+          el.scrollIntoView({ behavior: "smooth", block: "center" })
+          el.focus({ preventScroll: true })
+        }
+      }, 50)
+      return false
+    }
+    return true
+  }
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     if (isSubmitting) return
+    if (!validate()) return
     setIsSubmitting(true)
 
     try {
@@ -66,6 +97,8 @@ export default function AdminEditBlogClient({ slug }: Props) {
         judul: title.trim(),
         isi: content.trim(),
         banner_url: finalBannerUrl,
+        kategori: kategori.trim() || null,
+        status,
         ...(date ? { tanggal_terbit: new Date(date).toISOString() } : {}),
       })
 
@@ -134,6 +167,7 @@ export default function AdminEditBlogClient({ slug }: Props) {
                 className={BLOG_FORM_STYLES.input}
               />
               <span className={BLOG_FORM_STYLES.helper}>Perbarui judul artikel blog</span>
+              {errors.title && <p className="mt-1 text-xs font-medium text-red-600">{errors.title}</p>}
             </div>
 
             <div>
@@ -181,6 +215,39 @@ export default function AdminEditBlogClient({ slug }: Props) {
             </div>
           </div>
 
+          {/* Baris 1b: Kategori & Status */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-5 sm:gap-6">
+            <div>
+              <label htmlFor="kategori-edit" className={BLOG_FORM_STYLES.label}>
+                Kategori
+              </label>
+              <input
+                id="kategori-edit"
+                type="text"
+                placeholder="Contoh: Kesehatan Mental, Parenting, Karir"
+                value={kategori}
+                onChange={(e) => setKategori(e.target.value)}
+                className={BLOG_FORM_STYLES.input}
+              />
+              <span className={BLOG_FORM_STYLES.helper}>Opsional — untuk mengelompokkan topik artikel</span>
+            </div>
+            <div>
+              <label htmlFor="status-edit" className={BLOG_FORM_STYLES.label}>
+                Status Publikasi
+              </label>
+              <select
+                id="status-edit"
+                value={status}
+                onChange={(e) => setStatus(e.target.value as "PUBLISHED" | "DRAFT")}
+                className={BLOG_FORM_STYLES.input}
+              >
+                <option value="PUBLISHED">Published</option>
+                <option value="DRAFT">Draft</option>
+              </select>
+              <span className={BLOG_FORM_STYLES.helper}>Pilih Draft jika belum siap tayang</span>
+            </div>
+          </div>
+
           {/* Baris 2: Isi Blog */}
           <div>
             <label htmlFor="content" className={BLOG_FORM_STYLES.label}>
@@ -189,11 +256,14 @@ export default function AdminEditBlogClient({ slug }: Props) {
             <textarea
               id="content"
               rows={8}
-              required
               value={content}
-              onChange={(e) => setContent(e.target.value)}
+              onChange={(e) => {
+                setContent(e.target.value)
+                if (errors.content) setErrors((prev) => ({ ...prev, content: "" }))
+              }}
               className={`${BLOG_FORM_STYLES.input} resize-y leading-relaxed font-normal`}
             />
+            {errors.content && <p className="mt-1 text-xs font-medium text-red-600">{errors.content}</p>}
             <span className={BLOG_FORM_STYLES.helper}>Perbarui isi konten artikel blog</span>
           </div>
 

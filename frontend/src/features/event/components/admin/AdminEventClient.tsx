@@ -135,6 +135,12 @@ export default function AdminEventClient() {
         return <AdminStatusBadge variant="danger" className="w-32">Selesai</AdminStatusBadge>
       case "Draft":
         return <AdminStatusBadge variant="warning" className="w-32">Draft</AdminStatusBadge>
+      case "Dibatalkan" as any:
+        return (
+          <span className="inline-flex items-center justify-center w-32 px-3 py-1 rounded-full text-xs font-bold bg-gray-200 text-gray-700 border border-gray-300">
+            Dibatalkan
+          </span>
+        )
     }
   }
 
@@ -334,7 +340,11 @@ export default function AdminEventClient() {
                     filteredEvents.map((item) => (
                       <tr
                         key={item.id}
-                        className="hover:bg-purple-50/20 transition-colors group cursor-pointer"
+                        className={`transition-colors group cursor-pointer ${
+                          (item.status as string) === "Dibatalkan"
+                            ? "bg-gray-100/90 text-gray-500 opacity-75 grayscale hover:bg-gray-100"
+                            : "hover:bg-purple-50/20"
+                        }`}
                         onClick={() => setSelectedEventForModal(item)}
                       >
                         {/* Event Title + Banner */}
