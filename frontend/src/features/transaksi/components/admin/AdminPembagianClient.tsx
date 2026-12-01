@@ -221,7 +221,11 @@ export default function AdminPembagianClient() {
 
         if (!biroId) continue
 
-        const createdAt = raw.waktu_pembayaran ? new Date(raw.waktu_pembayaran) : new Date(raw.createdAt)
+        const createdAt = raw.tanggal_bayar
+          ? new Date(raw.tanggal_bayar)
+          : raw.waktu_pembayaran
+          ? new Date(raw.waktu_pembayaran)
+          : new Date(raw.createdAt)
         if (isNaN(createdAt.getTime())) continue
 
         if (selectedDate) {
@@ -246,7 +250,7 @@ export default function AdminPembagianClient() {
           raw.tipe_transaksi ||
           "Layanan Biro"
 
-        const totalTransaksi = Number(raw.harga_dasar || raw.subtotal || raw.total || 0)
+        const totalTransaksi = Number(raw.total || raw.subtotal || raw.harga_dasar || 0)
         const komisiBiro = Number(raw.komisi_biro || 0)
 
         if (!biroMap.has(biroId)) {
