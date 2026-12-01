@@ -361,6 +361,7 @@ export default function AdminBiroDashboardClient() {
           sessions={sessions}
           totalCount={todaySessionsTotal}
           biroName={currentTenant.biroName}
+          themeColor={currentTenant.color}
           onSelectClientByName={handleSelectClientByName}
         />
         <BiroDashboardRecentTransactions

@@ -10,6 +10,7 @@ interface BiroDashboardTodaySessionsProps {
   sessions: TodaySessionItem[]
   totalCount?: number
   biroName: string
+  themeColor?: string
   onSelectClientByName: (clientName: string) => void
 }
 
@@ -17,6 +18,7 @@ export default function BiroDashboardTodaySessions({
   sessions,
   totalCount = 0,
   biroName,
+  themeColor = "#561269",
   onSelectClientByName,
 }: BiroDashboardTodaySessionsProps) {
   const displayCount = totalCount > 0 ? totalCount : sessions.length
@@ -26,12 +28,7 @@ export default function BiroDashboardTodaySessions({
       <div>
         <div className="flex items-center justify-between mb-5">
           <div>
-            <div className="flex items-center gap-2">
-              <h3 className="font-bold text-gray-900 text-base">Sesi Konseling Hari Ini</h3>
-              <span className="text-[10px] font-bold bg-[#561269]/10 text-[#561269] px-2 py-0.5 rounded-full">
-                Klien Biro
-              </span>
-            </div>
+            <h3 className="font-bold text-gray-900 text-base">Sesi Konseling Hari Ini</h3>
             <p className="text-xs text-gray-500 mt-0.5">
               Jadwal konsultasi klien di bawah naungan {biroName}
             </p>
@@ -39,7 +36,8 @@ export default function BiroDashboardTodaySessions({
 
           <Link
             href={"/admin-biro/jadwal" as any}
-            className="text-xs font-bold text-[#5D205E] hover:underline flex items-center gap-1 shrink-0"
+            style={{ color: themeColor }}
+            className="text-xs font-bold hover:underline flex items-center gap-1 shrink-0"
           >
             {displayCount > 0 ? `Kelola (${displayCount})` : "Kelola"}
             <ArrowRight className="w-3 h-3" />
@@ -118,7 +116,8 @@ export default function BiroDashboardTodaySessions({
         {displayCount > sessions.length && (
           <Link
             href={"/admin-biro/jadwal" as any}
-            className="text-[11px] font-semibold text-[#5D205E] hover:underline flex items-center gap-1"
+            style={{ color: themeColor }}
+            className="text-[11px] font-semibold hover:underline flex items-center gap-1"
           >
             Lihat Semua ({displayCount})
             <ArrowRight className="w-3 h-3" />
