@@ -409,6 +409,8 @@ export const psikotesService = {
             kategori?: string
             spesialisasi?: string | null
             foto?: string | null
+            no_telepon?: string | null
+            email?: string | null
           }
         }
       }>(`/psikotes/booking/${bookingId}/assign`, { id_psikolog })

@@ -114,7 +114,7 @@ export const DEFAULT_TENTANG_KAMI: TentangKamiContent = {
   layananSection: {
     judul: "Ada untuk Setiap Langkahmu",
     deskripsi:
-      "Kami menyediakan beragam layanan psikologi untuk menemani setiap fase kehidupan dan membantu memenuhi kebutuhanmu.",
+      "Empathika menyediakan beragam layanan psikologi untuk menemani setiap fase kehidupan dan membantu memenuhi kebutuhanmu.",
   },
   pemimpinSection: {
     judulSection: "Berawal dari Mereka",

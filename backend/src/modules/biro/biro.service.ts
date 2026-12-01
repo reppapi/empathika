@@ -14,6 +14,7 @@ import type {
   GetPublicBiroJadwalQuery,
   CreatePublicBiroBookingInput,
   SendPublicBiroContactInput,
+  UpdateBiroGalleryInput,
 } from "./biro.schema"
 
 export class BiroService {
@@ -200,6 +201,206 @@ export class BiroService {
       biroId,
       id_biro: biroId,
     })
+  }
+
+  /**
+   * Mengambil daftar klien naungan biro yang login (mencakup Konseling, Psikotes, dan Event).
+   * Terisolasi ketat berdasarkan id_biro dan transaksi.id_biro_tenant.
+   */
+  async getBiroClients(accountId: string) {
+    const biro = await this.resolveBiroForAccount(accountId)
+
+    const clients = await this.prisma.client.findMany({
+      where: {
+        OR: [
+          { id_biro: biro.id },
+          { transaksi: { some: { id_biro_tenant: biro.id } } },
+        ],
+      },
+      include: {
+        booking_konsultasi: {
+          where: {
+            OR: [
+              { transaksi: { id_biro_tenant: biro.id } },
+              { AND: [{ transaksi: null }, { client: { id_biro: biro.id } }] },
+            ],
+          },
+          include: {
+            layanan: { select: { nama: true } },
+            jadwal: {
+              select: {
+                tanggal: true,
+                jam_mulai: true,
+                psikolog: { select: { nama_gelar: true } },
+              },
+            },
+            transaksi: { select: { status_pembayaran: true, id_biro_tenant: true } },
+          },
+          orderBy: { createdAt: "desc" },
+        },
+        booking_psikotes: {
+          where: {
+            OR: [
+              { transaksi: { id_biro_tenant: biro.id } },
+              { AND: [{ transaksi: null }, { client: { id_biro: biro.id } }] },
+            ],
+          },
+          include: {
+            paket: {
+              select: {
+                judul: true,
+                alat_ukur: { select: { nama: true, kode: true } },
+              },
+            },
+            psikolog: { select: { nama_gelar: true } },
+            peserta_psikotes: {
+              select: {
+                nama_lengkap: true,
+                no_telepon: true,
+                usia: true,
+              },
+            },
+            transaksi: { select: { status_pembayaran: true, id_biro_tenant: true } },
+          },
+          orderBy: { createdAt: "desc" },
+        },
+        booking_event: {
+          where: {
+            transaksi: { id_biro_tenant: biro.id },
+          },
+          include: {
+            event: { select: { judul: true, tanggal: true } },
+            transaksi: { select: { status_pembayaran: true, id_biro_tenant: true } },
+          },
+          orderBy: { createdAt: "desc" },
+        },
+        transaksi: {
+          where: {
+            OR: [
+              { id_biro_tenant: biro.id },
+              { client: { id_biro: biro.id } },
+            ],
+          },
+          orderBy: { createdAt: "desc" },
+          take: 5,
+        },
+      },
+      orderBy: { createdAt: "desc" },
+    })
+
+    const formatTanggal = (date?: Date | string | null) => {
+      if (!date) return "-"
+      return new Intl.DateTimeFormat("id-ID", {
+        day: "numeric",
+        month: "short",
+        year: "numeric",
+      }).format(new Date(date))
+    }
+
+    const mappedClients = clients.map((client) => {
+      const latestKonsultasi = client.booking_konsultasi[0]
+      const latestPsikotes = client.booking_psikotes[0]
+      const latestEvent = client.booking_event[0]
+
+      const candidates: Array<{ type: "konsultasi" | "psikotes" | "event"; date: number }> = []
+      if (latestKonsultasi) {
+        candidates.push({ type: "konsultasi", date: new Date(latestKonsultasi.createdAt).getTime() })
+      }
+      if (latestPsikotes) {
+        candidates.push({ type: "psikotes", date: new Date(latestPsikotes.createdAt).getTime() })
+      }
+      if (latestEvent) {
+        candidates.push({ type: "event", date: new Date(latestEvent.createdAt).getTime() })
+      }
+      candidates.sort((a, b) => b.date - a.date)
+      const latestType = candidates[0]?.type
+
+      const hasPendingPayment =
+        client.transaksi.some((t) => t.status_pembayaran === "PENDING") ||
+        client.booking_konsultasi.some((b) => b.status === "PENDING") ||
+        client.booking_event.some((b) => b.status === "PENDING")
+
+      const totalBookings =
+        client.booking_konsultasi.length +
+        client.booking_psikotes.length +
+        client.booking_event.length
+
+      const allCompleted =
+        totalBookings > 0 &&
+        client.booking_konsultasi.every((b) => b.status === "COMPLETED" || b.status === "CANCELLED") &&
+        client.booking_psikotes.every((b) => b.status_pengerjaan === "SELESAI") &&
+        client.booking_event.every((b) => b.status === "COMPLETED" || b.status === "CANCELLED")
+
+      const status: "Aktif" | "Menunggu Pembayaran" | "Selesai" = hasPendingPayment
+        ? "Menunggu Pembayaran"
+        : allCompleted
+          ? "Selesai"
+          : "Aktif"
+
+      let layanan = "Klien Terdaftar"
+      let fokusKonseling = "Belum ada riwayat layanan"
+      let psikologPendamping = "-"
+      let metode: "Online" | "Offline" = "Online"
+      let sesiTerakhir = formatTanggal(client.createdAt)
+      let catatanKhusus: string | undefined
+
+      if (latestType === "psikotes" && latestPsikotes) {
+        layanan = `Psikotes: ${latestPsikotes.paket?.judul || "Asesmen Psikotes"}`
+        fokusKonseling = latestPsikotes.paket?.alat_ukur?.nama
+          ? `Tes ${latestPsikotes.paket.alat_ukur.nama}`
+          : "Asesmen Psikotes Online"
+        psikologPendamping =
+          latestPsikotes.psikolog?.nama_gelar ||
+          (latestPsikotes.status_pengerjaan === "MENUNGGU_REVIEW"
+            ? "Menunggu Review Psikolog"
+            : "Sistem Otomatis")
+        metode = "Online"
+        sesiTerakhir = formatTanggal(latestPsikotes.createdAt)
+        catatanKhusus = `Status Psikotes: ${latestPsikotes.status_pengerjaan.replace(/_/g, " ")}`
+      } else if (latestType === "konsultasi" && latestKonsultasi) {
+        layanan = latestKonsultasi.layanan?.nama || "Konseling"
+        fokusKonseling =
+          latestKonsultasi.deskripsi_trauma || latestKonsultasi.layanan?.nama || "Konseling Psikologi"
+        psikologPendamping = latestKonsultasi.jadwal?.psikolog?.nama_gelar || "-"
+        metode = latestKonsultasi.metode === "OFFLINE" ? "Offline" : "Online"
+        sesiTerakhir = formatTanggal(latestKonsultasi.jadwal?.tanggal || latestKonsultasi.createdAt)
+        if (latestKonsultasi.deskripsi_trauma) {
+          catatanKhusus = latestKonsultasi.deskripsi_trauma
+        }
+      } else if (latestType === "event" && latestEvent) {
+        layanan = `Event: ${latestEvent.event?.judul || "Workshop / Event"}`
+        fokusKonseling = "Peserta Event / Workshop"
+        psikologPendamping = "-"
+        metode = "Online"
+        sesiTerakhir = formatTanggal(latestEvent.event?.tanggal || latestEvent.createdAt)
+      }
+
+      return {
+        id: client.id,
+        biroId: biro.id,
+        biroName: biro.nama_biro,
+        clientCode: `KLN-${client.id.slice(0, 6).toUpperCase()}`,
+        nama: latestPsikotes?.peserta_psikotes?.nama_lengkap || client.nama,
+        email: "-",
+        telepon: client.no_telepon || latestPsikotes?.peserta_psikotes?.no_telepon || "-",
+        usia: client.usia ?? latestPsikotes?.peserta_psikotes?.usia ?? 0,
+        status,
+        fokusKonseling,
+        totalSesi: totalBookings,
+        sesiTerakhir,
+        psikologPendamping,
+        layanan,
+        jenisLayanan: latestType || "konsultasi",
+        metode,
+        tanggalBergabung: formatTanggal(client.createdAt),
+        catatanKhusus,
+      }
+    })
+
+    return {
+      success: true,
+      data: mappedClients,
+    }
   }
 
   async getAllBiroAccounts() {
@@ -1237,6 +1438,111 @@ export class BiroService {
         subjek: input.subjek || "Konsultasi Awal Klien",
         dikirimPada: new Date().toISOString(),
       },
+    }
+  }
+
+  // ==========================================
+  // 3. GALERI FOTO KEGIATAN BIRO (6 SLOT)
+  // ==========================================
+
+  private async resolveBiroForAccount(accountId: string) {
+    const account = await this.prisma.account.findUnique({
+      where: { id: accountId },
+      include: {
+        owned_biro: { take: 1 },
+        biro: true,
+      },
+    } as any)
+
+    if (!account) {
+      throw Object.assign(new Error("Akun tidak ditemukan"), { statusCode: 404 })
+    }
+
+    if ((account as any).role !== "BIRO") {
+      throw Object.assign(new Error("Akses ditolak: hanya akun Biro yang diizinkan"), { statusCode: 403 })
+    }
+
+    const biro = (account as any).owned_biro?.[0] || (account as any).biro
+    if (!biro) {
+      throw Object.assign(new Error("Data Biro untuk akun ini tidak ditemukan"), { statusCode: 404 })
+    }
+
+    return biro as { id: string; nama_biro: string; slug: string }
+  }
+
+  private sanitizeGalleryUrl(url: unknown): string {
+    if (typeof url !== "string") return ""
+    const trimmed = url.trim()
+    if (!trimmed) return ""
+    return /^(https?:\/\/|\/uploads\/|\/images\/|\/)/i.test(trimmed) ? trimmed : ""
+  }
+
+  private normalizeGalleryData(raw: any) {
+    let val: any = raw || {}
+    if (typeof raw === "string") {
+      try {
+        val = JSON.parse(raw)
+      } catch {
+        val = {}
+      }
+    }
+    const arr = Array.isArray(val.gallery) ? val.gallery : Array.isArray(val) ? val : []
+    return {
+      gallery: Array.from({ length: 6 }, (_, i) => this.sanitizeGalleryUrl(arr[i])),
+      mengenalParagraf1: typeof val.mengenalParagraf1 === "string" ? val.mengenalParagraf1 : "",
+      mengenalParagraf2: typeof val.mengenalParagraf2 === "string" ? val.mengenalParagraf2 : "",
+    }
+  }
+
+  async getMyBiroGallery(accountId: string) {
+    const biro = await this.resolveBiroForAccount(accountId)
+    const setting = await (this.prisma as any).siteSetting.findUnique({
+      where: { key: `galeri_biro:${biro.id}` },
+    })
+
+    return {
+      success: true,
+      data: setting?.value
+        ? this.normalizeGalleryData(setting.value)
+        : { gallery: Array(6).fill(""), mengenalParagraf1: "", mengenalParagraf2: "" },
+    }
+  }
+
+  async updateMyBiroGallery(accountId: string, input: UpdateBiroGalleryInput) {
+    const biro = await this.resolveBiroForAccount(accountId)
+    const normalized = this.normalizeGalleryData(input)
+
+    await (this.prisma as any).siteSetting.upsert({
+      where: { key: `galeri_biro:${biro.id}` },
+      update: { value: normalized },
+      create: { key: `galeri_biro:${biro.id}`, value: normalized },
+    })
+
+    return {
+      success: true,
+      message: "Konten Tentang Kami Biro berhasil disimpan",
+      data: normalized,
+    }
+  }
+
+  async getPublicBiroGallery(slug: string) {
+    const biro = await this.findBiroBySlugFlexible(slug, {
+      select: { id: true, status: true },
+    })
+
+    if (!biro || biro.status === "INACTIVE" || biro.status === "SUSPENDED") {
+      throw Object.assign(new Error("Biro tidak ditemukan atau tidak aktif"), { statusCode: 404 })
+    }
+
+    const setting = await (this.prisma as any).siteSetting.findUnique({
+      where: { key: `galeri_biro:${biro.id}` },
+    })
+
+    return {
+      success: true,
+      data: setting?.value
+        ? this.normalizeGalleryData(setting.value)
+        : { gallery: Array(6).fill(""), mengenalParagraf1: "", mengenalParagraf2: "" },
     }
   }
 }

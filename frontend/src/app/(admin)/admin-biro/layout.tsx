@@ -69,6 +69,11 @@ export default function AdminBiroLayout({ children }: { children: React.ReactNod
             if (typeof window !== "undefined") {
               localStorage.setItem("biro_logo", beBiro.logoURI)
             }
+          } else if (beBiro) {
+            setBiroLogo(null)
+            if (typeof window !== "undefined") {
+              localStorage.removeItem("biro_logo")
+            }
           }
         })
         .catch((err) => {
@@ -135,16 +140,16 @@ export default function AdminBiroLayout({ children }: { children: React.ReactNod
           <AdminNavbar
             title={pageTitle}
             adminName="Admin Biro"
-            subtitle="Mitra Biro (Read-Only)"
+            subtitle="Mitra Biro"
             onToggleSidebar={() => setIsSidebarOpen((prev) => !prev)}
           />
 
-          {/* Banner Keterangan Read-Only / Naungan Biro */}
+          {/* Banner Keterangan Naungan Biro */}
           <div className="bg-amber-50/80 border-b border-amber-200/60 px-4 sm:px-8 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
             <div className="flex items-center gap-2 text-amber-900">
               <span className="flex h-2 w-2 rounded-full bg-amber-500 animate-pulse" />
               <p>
-                Mode <strong>Akses Admin Biro (Read-Only)</strong> — Terintegrasi dengan sistem pusat Empathika
+                Mode <strong>Akses Admin Biro</strong> — Terintegrasi dengan sistem pusat Empathika
               </p>
             </div>
             <span className="px-2 py-0.5 rounded-full bg-amber-100 text-[11px] font-semibold text-amber-800">

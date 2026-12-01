@@ -12,7 +12,6 @@
 import React, { useState, useEffect, useMemo, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import {
-  Clock,
   CheckCircle2,
   AlertCircle,
   Search,
@@ -256,7 +255,7 @@ export default function PsikologReviewAsesmenClient() {
               Wewenang Reviewer Asesmen Belum Aktif
             </h3>
             <p className="text-xs sm:text-sm text-gray-600 mt-2 leading-relaxed">
-              Akun Anda saat ini berstatus <strong>Psikolog Konseling</strong> dan belum memiliki hak klinis untuk mengambil antrean telaah atau menerbitkan laporan asesmen psikotes.
+              Akun Anda saat ini berstatus <strong>Psikolog Konseling</strong> dan belum memiliki hak klinis untuk mengambil antrean review atau menerbitkan laporan asesmen psikotes.
             </p>
             <p className="text-xs text-gray-500 mt-2">
               Silakan hubungi Administrator Empathika untuk mengaktifkan sakelar <strong>&ldquo;Reviewer Asesmen Psikotes&rdquo;</strong> di menu Manajemen Psikolog.
@@ -279,17 +278,14 @@ export default function PsikologReviewAsesmenClient() {
               <div className="relative z-10">
                 <div className="flex items-center gap-1.5">
                   <p className="text-xs font-bold text-amber-900 uppercase tracking-wider">
-                    Perlu Ditelaah
+                    Perlu Direview
                   </p>
-                  {myCounts.perlu_ditelaah > 0 && (
-                    <span className="w-2 h-2 rounded-full bg-amber-500 animate-ping" />
-                  )}
                 </div>
                 <h3 className="text-2xl sm:text-3xl font-extrabold text-amber-950 mt-1">
                   {isLoading ? "..." : myCounts.perlu_ditelaah}
                 </h3>
                 <p className="text-[11px] text-gray-500 mt-1 font-medium">
-                  Menunggu telaah &amp; upload PDF
+                  Menunggu review &amp; upload PDF
                 </p>
               </div>
               <div className="w-12 h-12 rounded-2xl bg-amber-100/80 text-amber-700 flex items-center justify-center relative z-10">
@@ -329,7 +325,7 @@ export default function PsikologReviewAsesmenClient() {
         <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-3.5">
           {/* Filter Tabs (2 Tab Sejajar: Perlu Ditelaah, Selesai) */}
           <div className="flex items-center gap-1 sm:gap-1.5 p-1.5 bg-gray-100/90 rounded-2xl w-fit border border-gray-200/80 shadow-inner overflow-x-auto max-w-full shrink-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-            {/* 1. Perlu Ditelaah */}
+            {/* 1. Perlu Direview */}
             <button
               type="button"
               onClick={() => setActiveTab("PERLU_DITELAAH")}
@@ -339,10 +335,14 @@ export default function PsikologReviewAsesmenClient() {
                   : "text-gray-700 hover:bg-gray-200/70"
               }`}
             >
-              {myCounts.perlu_ditelaah > 0 && (
-                <span className={`w-1.5 h-1.5 rounded-full ${activeTab === "PERLU_DITELAAH" ? "bg-gray-950" : "bg-[#D97706]"} animate-pulse`} />
+              <span>Perlu Direview</span>
+              {myCounts.perlu_ditelaah > 0 ? (
+                <span className="inline-flex items-center justify-center px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-rose-500 text-white shadow-xs animate-pulse shrink-0">
+                  {myCounts.perlu_ditelaah > 99 ? "99+" : myCounts.perlu_ditelaah}
+                </span>
+              ) : (
+                <span className="opacity-70">(0)</span>
               )}
-              Perlu Ditelaah ({myCounts.perlu_ditelaah})
             </button>
 
             {/* 3. Selesai */}
@@ -435,7 +435,7 @@ export default function PsikologReviewAsesmenClient() {
                         {searchQuery
                           ? `Tidak ditemukan asesmen dengan kata kunci "${searchQuery}".`
                           : activeTab === "PERLU_DITELAAH"
-                          ? "Hebat! Belum ada tugas asesmen baru yang perlu ditelaah saat ini."
+                          ? "Hebat! Belum ada tugas asesmen baru yang perlu direview saat ini."
                           : activeTab === "SELESAI"
                           ? "Belum ada laporan asesmen yang diterbitkan."
                           : "Belum ada tugas asesmen yang ditugaskan Admin kepada Anda."}
@@ -532,11 +532,11 @@ export default function PsikologReviewAsesmenClient() {
                           {isMenunggu ? (
                             !item.id_psikolog ? (
                               <AdminStatusBadge variant="warning" className="w-36">
-                                Menunggu Tinjau
+                                Menunggu Review
                               </AdminStatusBadge>
                             ) : (
                               <AdminStatusBadge variant="info" className="w-36">
-                                Sedang Ditinjau
+                                Sedang Direview
                               </AdminStatusBadge>
                             )
                           ) : isSelesai ? (
@@ -563,7 +563,7 @@ export default function PsikologReviewAsesmenClient() {
                             </p>
                             {item.status_pengerjaan === "SELESAI" && item.tanggal_review ? (
                               <p className="text-[10px] text-gray-400">
-                                Ditelaah:{" "}
+                                Direview:{" "}
                                 {new Date(item.tanggal_review).toLocaleDateString("id-ID", {
                                   day: "numeric",
                                   month: "short",
@@ -582,7 +582,7 @@ export default function PsikologReviewAsesmenClient() {
                           </div>
                         ) : (
                           <span className="text-gray-400 italic text-[11px]">
-                            Belum ada penelaah
+                            Belum ada reviewer
                           </span>
                         )}
                       </td>
@@ -596,7 +596,7 @@ export default function PsikologReviewAsesmenClient() {
                               onClick={() => handleOpenReview(item)}
                               className="inline-flex items-center justify-center px-4 py-1.5 rounded-full bg-[#EAB308] hover:bg-[#CA8A04] text-gray-950 text-xs font-bold shadow-xs hover:shadow transition-all active:scale-95 cursor-pointer"
                             >
-                              <span>Telaah &amp; Upload PDF</span>
+                              <span>Review &amp; Upload PDF</span>
                             </button>
                           ) : (
                             <button

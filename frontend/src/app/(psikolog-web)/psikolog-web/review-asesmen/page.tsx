@@ -3,7 +3,7 @@ import PsikologReviewAsesmenClient from "@/features/psikotes/components/psikolog
 
 export const metadata = {
   title: "Review Psikotes - Portal Psikolog Empathika",
-  description: "Tinjau dan berikan telaah klinis hasil pengerjaan asesmen psikotes.",
+  description: "Review hasil pengerjaan asesmen psikotes.",
 };
 
 export default function ReviewAsesmenPage() {

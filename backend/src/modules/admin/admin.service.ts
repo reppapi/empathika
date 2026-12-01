@@ -79,7 +79,7 @@ const DEFAULT_TENTANG_KAMI: UpdateTentangKamiInput = {
   layananSection: {
     judul: 'Ada untuk Setiap Langkahmu',
     deskripsi:
-      'Kami menyediakan beragam layanan psikologi untuk menemani setiap fase kehidupan dan membantu memenuhi kebutuhanmu.',
+      'Empathika menyediakan beragam layanan psikologi untuk menemani setiap fase kehidupan dan membantu memenuhi kebutuhanmu.',
   },
   pemimpinSection: {
     judulSection: 'Berawal dari Mereka',
@@ -898,9 +898,9 @@ export class AdminService {
   // ── Manajemen Banner Hero Promosi & Slide Utama (Database Murni) ─────
 
   private readonly DEFAULT_HERO_SLIDE: DefaultSlideConfigInput = {
-    title: 'Ruang Aman untuk Pulih Bersama Psikolog Profesional & Terpercaya',
+    title: 'Mulai dari Diri, Tumbuh Lebih Baik!',
     subtitle:
-      'Kamu tidak harus memikul semuanya sendirian. Ceritakan apa yang kamu rasakan, mari temukan jalan keluar dan bertumbuh bersama Empathika.',
+      'Temukan ruang aman untuk memahami diri, berkonsultasi dengan psikolog profesional, dan menjaga kesehatan mentalmu.',
     link: '/konseling',
   }
 

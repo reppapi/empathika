@@ -73,28 +73,20 @@ export function SidebarBiro({
               style={{ color: biroColor || "#561269" }}
             >
               {isMounted && biroLogo ? (
-                <img src={biroLogo} alt="Logo" className="w-full h-full object-cover" />
+                <img src={biroLogo} alt={`Logo ${biroName}`} className="w-full h-full object-cover" />
               ) : (
-                (biroName?.[0] || "B").toUpperCase()
+                ((isMounted ? biroName : "")?.[0] || "B").toUpperCase()
               )}
             </div>
             <div className="flex flex-col min-w-0">
-              <span className="text-[20px] font-extrabold tracking-wide text-white uppercase truncate">
-                EMPATHIKA
+              <span className="text-[18px] font-extrabold tracking-wide text-white uppercase truncate">
+                {isMounted && biroName ? biroName : "Biro Mitra"}
               </span>
-              <span className="text-[11px] font-medium text-white/70 -mt-1 truncate">
+              <span className="text-[11px] font-medium text-white/70 -mt-0.5 truncate">
                 Portal Admin Biro
               </span>
             </div>
           </Link>
-
-          {/* Chip Indikator Read-only Mitra */}
-          <div className="mt-4 flex items-center justify-between rounded-xl bg-white/10 px-3 py-2 text-[11px] text-white/90 border border-white/10">
-            <span className="truncate font-semibold">{biroName}</span>
-            <span className="shrink-0 rounded-md bg-white/20 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-purple-100">
-              Read-Only
-            </span>
-          </div>
 
           <div className="mt-5 h-[1.5px] w-full bg-white/20" />
         </div>

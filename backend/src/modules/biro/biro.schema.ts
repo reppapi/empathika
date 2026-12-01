@@ -131,3 +131,24 @@ export const sendPublicBiroContactSchema = z.object({
 })
 
 export type SendPublicBiroContactInput = z.infer<typeof sendPublicBiroContactSchema>
+
+// ── 7. Galeri Foto Kegiatan & Mengenal Biro ──────────────────────────────────
+const safeGalleryUrlSchema = z
+  .string()
+  .max(1000)
+  .refine(
+    (val) => {
+      const trimmed = val.trim()
+      if (!trimmed) return true
+      return /^(https?:\/\/|\/uploads\/|\/images\/|\/)/i.test(trimmed)
+    },
+    { message: "Format URL foto galeri tidak valid" }
+  )
+
+export const updateBiroGallerySchema = z.object({
+  gallery: z.array(safeGalleryUrlSchema).max(6).default([]),
+  mengenalParagraf1: z.string().max(2000).optional().default(""),
+  mengenalParagraf2: z.string().max(2000).optional().default(""),
+})
+
+export type UpdateBiroGalleryInput = z.infer<typeof updateBiroGallerySchema>
