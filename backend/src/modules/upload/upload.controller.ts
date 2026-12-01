@@ -1,18 +1,11 @@
 import type { FastifyRequest, FastifyReply } from 'fastify'
 import '@fastify/multipart' // augment FastifyRequest with .file() method
-import { createWriteStream, mkdirSync, existsSync } from 'node:fs'
-import { join, extname } from 'node:path'
+import { extname } from 'node:path'
 import { randomUUID } from 'node:crypto'
-import { env } from '../../config/env'
+import { uploadToStorage } from '../../lib/r2-storage'
 
-const UPLOADS_DIR = join(process.cwd(), 'public', 'uploads')
 const ALLOWED_MIME = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp', 'image/gif']
 const MAX_SIZE_BYTES = 5 * 1024 * 1024 // 5MB
-
-// Pastikan direktori uploads ada
-if (!existsSync(UPLOADS_DIR)) {
-  mkdirSync(UPLOADS_DIR, { recursive: true })
-}
 
 export async function uploadImage(request: FastifyRequest, reply: FastifyReply) {
   try {
@@ -51,20 +44,14 @@ export async function uploadImage(request: FastifyRequest, reply: FastifyReply) 
     // Generate nama file unik
     const ext = extname(data.filename) || '.jpg'
     const filename = `${randomUUID()}${ext}`
-    const filepath = join(UPLOADS_DIR, filename)
 
-    // Tulis file ke disk
-    const writeStream = createWriteStream(filepath)
-    writeStream.write(Buffer.concat(chunks))
-    writeStream.end()
-    await new Promise<void>((resolve, reject) => {
-      writeStream.on('finish', resolve)
-      writeStream.on('error', reject)
+    const { url } = await uploadToStorage({
+      buffer: Buffer.concat(chunks),
+      key: `images/${filename}`,
+      contentType: data.mimetype,
+      visibility: 'public',
+      filename,
     })
-
-    // Susun URL publik
-    const baseUrl = env.BASE_URL ?? `http://localhost:${env.PORT}`
-    const url = `${baseUrl}/uploads/${filename}`
 
     return reply.code(200).send({
       success: true,

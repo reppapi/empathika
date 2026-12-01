@@ -1,30 +1,16 @@
 import type { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify'
 import '@fastify/multipart'
-import { createWriteStream, mkdirSync, existsSync } from 'node:fs'
-import { join, extname } from 'node:path'
+import { extname } from 'node:path'
 import { randomUUID } from 'node:crypto'
 import { authGuard } from '../../middlewares/auth-guard'
-import { env } from '../../config/env'
+import { uploadToStorage, getSignedR2Url, isR2Configured } from '../../lib/r2-storage'
 
-const UPLOADS_DIR = join(process.cwd(), 'public', 'uploads')
-const UPLOADS_VIDEO_DIR = join(process.cwd(), 'public', 'uploads', 'videos')
-const UPLOADS_PDF_DIR = join(process.cwd(), 'public', 'uploads', 'laporan-psikotes')
 const ALLOWED_MIME = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp', 'image/gif']
 const ALLOWED_VIDEO_MIME = ['video/mp4']
 const ALLOWED_PDF_MIME = ['application/pdf']
 const MAX_SIZE_BYTES = 5 * 1024 * 1024 // 5MB
 const MAX_VIDEO_SIZE_BYTES = 100 * 1024 * 1024 // 100MB
 const MAX_PDF_SIZE_BYTES = 10 * 1024 * 1024 // 10MB
-
-if (!existsSync(UPLOADS_DIR)) {
-  mkdirSync(UPLOADS_DIR, { recursive: true })
-}
-if (!existsSync(UPLOADS_VIDEO_DIR)) {
-  mkdirSync(UPLOADS_VIDEO_DIR, { recursive: true })
-}
-if (!existsSync(UPLOADS_PDF_DIR)) {
-  mkdirSync(UPLOADS_PDF_DIR, { recursive: true })
-}
 
 async function uploadImageHandler(request: FastifyRequest, reply: FastifyReply) {
   try {
@@ -60,18 +46,14 @@ async function uploadImageHandler(request: FastifyRequest, reply: FastifyReply) 
 
     const ext = extname(data.filename) || '.jpg'
     const filename = `${randomUUID()}${ext}`
-    const filepath = join(UPLOADS_DIR, filename)
 
-    const writeStream = createWriteStream(filepath)
-    writeStream.write(Buffer.concat(chunks))
-    writeStream.end()
-    await new Promise<void>((resolve, reject) => {
-      writeStream.on('finish', resolve)
-      writeStream.on('error', reject)
+    const { url } = await uploadToStorage({
+      buffer: Buffer.concat(chunks),
+      key: `images/${filename}`,
+      contentType: data.mimetype,
+      visibility: 'public',
+      filename,
     })
-
-    const baseUrl = env.BASE_URL ?? `http://localhost:${env.PORT}`
-    const url = `${baseUrl}/uploads/${filename}`
 
     return reply.code(200).send({
       success: true,
@@ -121,18 +103,15 @@ async function uploadVideoHandler(request: FastifyRequest, reply: FastifyReply) 
 
     const ext = extname(data.filename) || '.mp4'
     const filename = `${randomUUID()}${ext}`
-    const filepath = join(UPLOADS_VIDEO_DIR, filename)
 
-    const writeStream = createWriteStream(filepath)
-    writeStream.write(Buffer.concat(chunks))
-    writeStream.end()
-    await new Promise<void>((resolve, reject) => {
-      writeStream.on('finish', resolve)
-      writeStream.on('error', reject)
+    const { url } = await uploadToStorage({
+      buffer: Buffer.concat(chunks),
+      key: `videos/${filename}`,
+      contentType: data.mimetype,
+      visibility: 'public',
+      localSubdir: 'videos',
+      filename,
     })
-
-    const baseUrl = env.BASE_URL ?? `http://localhost:${env.PORT}`
-    const url = `${baseUrl}/uploads/videos/${filename}`
 
     return reply.code(200).send({
       success: true,
@@ -191,18 +170,15 @@ async function uploadPdfHandler(request: FastifyRequest, reply: FastifyReply) {
     }
 
     const filename = `${randomUUID()}.pdf`
-    const filepath = join(UPLOADS_PDF_DIR, filename)
 
-    const writeStream = createWriteStream(filepath)
-    writeStream.write(fileBuffer)
-    writeStream.end()
-    await new Promise<void>((resolve, reject) => {
-      writeStream.on('finish', resolve)
-      writeStream.on('error', reject)
+    const { url } = await uploadToStorage({
+      buffer: fileBuffer,
+      key: `laporan-psikotes/${filename}`,
+      contentType: 'application/pdf',
+      visibility: 'private',
+      localSubdir: 'laporan-psikotes',
+      filename,
     })
-
-    const baseUrl = env.BASE_URL ?? `http://localhost:${env.PORT}`
-    const url = `${baseUrl}/uploads/laporan-psikotes/${filename}`
 
     return reply.code(200).send({
       success: true,
@@ -218,6 +194,42 @@ async function uploadPdfHandler(request: FastifyRequest, reply: FastifyReply) {
   }
 }
 
+async function getPrivateDokumenHandler(
+  request: FastifyRequest<{ Params: { '*': string } }>,
+  reply: FastifyReply
+) {
+  const key = request.params['*']
+  if (!key || key.includes('..') || !isR2Configured()) {
+    return reply.code(404).send({ success: false, message: 'Dokumen tidak ditemukan' })
+  }
+
+  try {
+    const signedUrl = await getSignedR2Url(key, 'private', 300)
+    return reply.redirect(signedUrl)
+  } catch (err) {
+    request.log.error(err)
+    return reply.code(404).send({ success: false, message: 'Dokumen tidak ditemukan' })
+  }
+}
+
+async function getPublicMediaFallbackHandler(
+  request: FastifyRequest<{ Params: { '*': string } }>,
+  reply: FastifyReply
+) {
+  const key = request.params['*']
+  if (!key || key.includes('..') || !isR2Configured()) {
+    return reply.code(404).send({ success: false, message: 'Media tidak ditemukan' })
+  }
+
+  try {
+    const signedUrl = await getSignedR2Url(key, 'public', 3600)
+    return reply.redirect(signedUrl)
+  } catch (err) {
+    request.log.error(err)
+    return reply.code(404).send({ success: false, message: 'Media tidak ditemukan' })
+  }
+}
+
 export default async function uploadRoutes(fastify: FastifyInstance) {
   // Protected: Upload gambar (harus login)
   fastify.post('/image', {
@@ -229,7 +241,6 @@ export default async function uploadRoutes(fastify: FastifyInstance) {
       consumes: ['multipart/form-data'],
       hide: false,
     },
-    // Bypass Zod schema validation untuk route ini (multipart tidak kompatibel dengan Zod)
     validatorCompiler: () => () => true,
     serializerCompiler: () => (data) => JSON.stringify(data),
     handler: uploadImageHandler,
@@ -264,5 +275,16 @@ export default async function uploadRoutes(fastify: FastifyInstance) {
     serializerCompiler: () => (data) => JSON.stringify(data),
     handler: uploadPdfHandler,
   })
-}
 
+  // Akses file dari bucket private R2 via presigned URL sementara
+  fastify.get('/dokumen/*', {
+    schema: { hide: true },
+    handler: getPrivateDokumenHandler,
+  })
+
+  // Fallback akses file bucket public R2 jika R2_PUBLIC_URL belum di-set
+  fastify.get('/media/*', {
+    schema: { hide: true },
+    handler: getPublicMediaFallbackHandler,
+  })
+}

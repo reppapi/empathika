@@ -1,7 +1,6 @@
 import type { FastifyRequest, FastifyReply, FastifyInstance } from 'fastify'
-import { createWriteStream, mkdirSync, existsSync } from 'node:fs'
-import { join, extname } from 'node:path'
-import { env } from '../../config/env'
+import { extname } from 'node:path'
+import { uploadToStorage } from '../../lib/r2-storage'
 import { AdminService } from './admin.service'
 import type {
   GetAdminJadwalQuery,
@@ -800,11 +799,6 @@ export class AdminController {
         chunks.push(chunk)
       }
 
-      const dir = join(process.cwd(), 'public', 'uploads', 'internship')
-      if (!existsSync(dir)) {
-        mkdirSync(dir, { recursive: true })
-      }
-
       const originalName = data.filename || 'cv.pdf'
       const ext = extname(originalName) || '.pdf'
       const cleanBaseName = originalName
@@ -812,18 +806,15 @@ export class AdminController {
         .replace(/[^a-zA-Z0-9_-]/g, '_')
         .slice(0, 40)
       const filename = `${Date.now()}_${cleanBaseName}${ext}`
-      const filepath = join(dir, filename)
 
-      const writeStream = createWriteStream(filepath)
-      writeStream.write(Buffer.concat(chunks))
-      writeStream.end()
-      await new Promise<void>((resolve, reject) => {
-        writeStream.on('finish', () => resolve())
-        writeStream.on('error', (err) => reject(err))
+      const { url } = await uploadToStorage({
+        buffer: Buffer.concat(chunks),
+        key: `internship/${filename}`,
+        contentType: data.mimetype || 'application/pdf',
+        visibility: 'private',
+        localSubdir: 'internship',
+        filename,
       })
-
-      const baseUrl = env.BASE_URL ?? `http://localhost:${env.PORT ?? 3001}`
-      const url = `${baseUrl}/uploads/internship/${filename}`
 
       return reply.code(200).send({
         success: true,
