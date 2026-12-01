@@ -14,6 +14,7 @@ import type {
   GetPublicBiroJadwalQuery,
   CreatePublicBiroBookingInput,
   SendPublicBiroContactInput,
+  UpdateBiroGalleryInput,
 } from "./biro.schema"
 
 export class BiroService {
@@ -1237,6 +1238,93 @@ export class BiroService {
         subjek: input.subjek || "Konsultasi Awal Klien",
         dikirimPada: new Date().toISOString(),
       },
+    }
+  }
+
+  // ==========================================
+  // 3. GALERI FOTO KEGIATAN BIRO (6 SLOT)
+  // ==========================================
+
+  private async resolveBiroForAccount(accountId: string) {
+    const account = await this.prisma.account.findUnique({
+      where: { id: accountId },
+      include: {
+        owned_biro: { take: 1 },
+        biro: true,
+      },
+    } as any)
+
+    if (!account) {
+      throw Object.assign(new Error("Akun tidak ditemukan"), { statusCode: 404 })
+    }
+
+    const biro = (account as any).owned_biro?.[0] || (account as any).biro
+    if (!biro) {
+      throw Object.assign(new Error("Data Biro untuk akun ini tidak ditemukan"), { statusCode: 404 })
+    }
+
+    return biro as { id: string; nama_biro: string; slug: string }
+  }
+
+  private normalizeGalleryData(raw: any) {
+    const val = typeof raw === "string" ? JSON.parse(raw) : raw || {}
+    const arr = Array.isArray(val.gallery) ? val.gallery : Array.isArray(val) ? val : []
+    return {
+      gallery: Array.from({ length: 6 }, (_, i) => (typeof arr[i] === "string" ? arr[i].trim() : "")),
+      mengenalParagraf1: typeof val.mengenalParagraf1 === "string" ? val.mengenalParagraf1 : "",
+      mengenalParagraf2: typeof val.mengenalParagraf2 === "string" ? val.mengenalParagraf2 : "",
+    }
+  }
+
+  async getMyBiroGallery(accountId: string) {
+    const biro = await this.resolveBiroForAccount(accountId)
+    const setting = await (this.prisma as any).siteSetting.findUnique({
+      where: { key: `galeri_biro:${biro.id}` },
+    })
+
+    return {
+      success: true,
+      data: setting?.value
+        ? this.normalizeGalleryData(setting.value)
+        : { gallery: Array(6).fill(""), mengenalParagraf1: "", mengenalParagraf2: "" },
+    }
+  }
+
+  async updateMyBiroGallery(accountId: string, input: UpdateBiroGalleryInput) {
+    const biro = await this.resolveBiroForAccount(accountId)
+    const normalized = this.normalizeGalleryData(input)
+
+    await (this.prisma as any).siteSetting.upsert({
+      where: { key: `galeri_biro:${biro.id}` },
+      update: { value: normalized },
+      create: { key: `galeri_biro:${biro.id}`, value: normalized },
+    })
+
+    return {
+      success: true,
+      message: "Konten Tentang Kami Biro berhasil disimpan",
+      data: normalized,
+    }
+  }
+
+  async getPublicBiroGallery(slug: string) {
+    const biro = await this.findBiroBySlugFlexible(slug, {
+      select: { id: true, status: true },
+    })
+
+    if (!biro || biro.status === "INACTIVE" || biro.status === "SUSPENDED") {
+      throw Object.assign(new Error("Biro tidak ditemukan atau tidak aktif"), { statusCode: 404 })
+    }
+
+    const setting = await (this.prisma as any).siteSetting.findUnique({
+      where: { key: `galeri_biro:${biro.id}` },
+    })
+
+    return {
+      success: true,
+      data: setting?.value
+        ? this.normalizeGalleryData(setting.value)
+        : { gallery: Array(6).fill(""), mengenalParagraf1: "", mengenalParagraf2: "" },
     }
   }
 }

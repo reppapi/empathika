@@ -52,6 +52,14 @@ export const biroPublicService = {
     return res.data
   },
 
+  getGallery: async (slug: string) => {
+    const res = await api.get<{
+      success: boolean
+      data: { gallery: string[]; mengenalParagraf1?: string; mengenalParagraf2?: string }
+    }>(`/biro/public/${slug}/gallery`)
+    return res.data
+  },
+
   getPsikolog: async (slug: string, params?: { search?: string; kategori?: string; spesialisasi?: string }) => {
     const res = await api.get<{ success: boolean; data: PublicBiroPsikolog[] }>(`/biro/public/${slug}/psikolog`, {
       params,
@@ -186,4 +194,27 @@ export const biroAdminService = {
   /** Mengambil data sesi hari ini dan grid jadwal khusus biro yang sedang login */
   getJadwal: (params?: { date?: string; layanan?: string; status?: string }) =>
     api.get("/biro/jadwal", { params }).then((r) => r.data),
+
+  /** Mengambil 6 slot galeri foto kegiatan & teks Mengenal Biro */
+  getMyGallery: () =>
+    api
+      .get<{
+        success: boolean
+        data: { gallery: string[]; mengenalParagraf1?: string; mengenalParagraf2?: string }
+      }>("/biro/gallery")
+      .then((r) => r.data),
+
+  /** Memperbarui 6 slot galeri foto kegiatan & teks Mengenal Biro */
+  updateMyGallery: (payload: {
+    gallery: string[]
+    mengenalParagraf1?: string
+    mengenalParagraf2?: string
+  }) =>
+    api
+      .put<{
+        success: boolean
+        message: string
+        data: { gallery: string[]; mengenalParagraf1?: string; mengenalParagraf2?: string }
+      }>("/biro/gallery", payload)
+      .then((r) => r.data),
 }

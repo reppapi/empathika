@@ -16,6 +16,7 @@ import {
   Save,
   Undo,
   CheckCircle2,
+  Images,
 } from "lucide-react"
 import { getBiroWebsiteUrl } from "@/lib/utils"
 import { FormGantiEmail } from "@/features/profile/components/psikolog/FormGantiEmail"
@@ -23,6 +24,15 @@ import { FormGantiPassword } from "@/features/profile/components/psikolog/FormGa
 import { useAuthStore } from "@/store/authStore"
 import { biroAdminService, UpdateBiroPayload } from "@/services/biro.service"
 import { processAndUploadImage } from "@/lib/imageCompressor"
+
+const GALLERY_SLOT_RATIOS = [
+  "Rasio 4:3 (Landscape)",
+  "Rasio 1:1 (Kotak)",
+  "Rasio 3:4 (Portrait)",
+  "Rasio 3:4 (Portrait)",
+  "Rasio 1:1 (Kotak)",
+  "Rasio 16:9 (Landscape)",
+]
 
 const PRESET_COLORS = [
   { name: "Ungu Empathika", hex: "#561269" },
@@ -40,6 +50,11 @@ export default function ProfilBiroClient() {
   const [isLoading, setIsLoading] = useState(true)
   const [isSaving, setIsSaving] = useState(false)
   const [isUploadingLogo, setIsUploadingLogo] = useState(false)
+  const [gallerySlots, setGallerySlots] = useState<string[]>(Array(6).fill(""))
+  const [mengenalParagraf1, setMengenalParagraf1] = useState("")
+  const [mengenalParagraf2, setMengenalParagraf2] = useState("")
+  const [uploadingGalleryIdx, setUploadingGalleryIdx] = useState<number | null>(null)
+  const [isSavingGallery, setIsSavingGallery] = useState(false)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
 
   // State toast notifikasi
@@ -98,7 +113,19 @@ export default function ProfilBiroClient() {
     setErrorMessage(null)
 
     try {
-      const res = await biroAdminService.getMyAccount()
+      const [res, galRes] = await Promise.all([
+        biroAdminService.getMyAccount(),
+        biroAdminService.getMyGallery().catch(() => null),
+      ])
+      if (galRes?.data?.gallery) {
+        setGallerySlots(
+          Array.from({ length: 6 }, (_, i) => galRes.data.gallery[i] || "")
+        )
+      }
+      if (galRes?.data) {
+        setMengenalParagraf1(galRes.data.mengenalParagraf1 || "")
+        setMengenalParagraf2(galRes.data.mengenalParagraf2 || "")
+      }
       if (res?.data) {
         const beBiro = (res.data as any).owned_biro?.[0] || res.data.biro
         if (beBiro) {
@@ -705,6 +732,152 @@ export default function ProfilBiroClient() {
               </button>
             </div>
           </form>
+
+          {/* ── 2.5. Konten Halaman Tentang Kami (Website Biro) ── */}
+          <div className="bg-white rounded-3xl border border-gray-200/90 p-6 sm:p-8 shadow-[0_2px_15px_rgba(0,0,0,0.03)] flex flex-col gap-6">
+            <div className="flex items-center justify-between pb-3 border-b border-gray-100">
+              <div className="flex items-center gap-2.5">
+                <div className="w-8 h-8 rounded-xl bg-purple-50 text-[#561269] flex items-center justify-center shrink-0">
+                  <Images className="w-4 h-4" />
+                </div>
+                <div>
+                  <h3 className="text-base font-bold text-gray-900">
+                    Konten Halaman Tentang Kami (Website Biro)
+                  </h3>
+                  <p className="text-xs text-gray-400">
+                    Atur teks perkenalan &ldquo;Mengenal Biro&rdquo; dan hingga 6 foto kegiatan untuk halaman Tentang Kami website biro Anda
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <div className="space-y-3">
+              <div className="text-xs font-semibold text-gray-700">
+                Galeri Foto Kegiatan (Maksimal 6 Foto — galeri tampil di website jika minimal 1 foto diunggah)
+              </div>
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
+              {gallerySlots.map((slotUrl, idx) => (
+                <div
+                  key={idx}
+                  className="rounded-xl border border-gray-200/90 bg-gray-50/60 p-3 flex flex-col gap-2.5"
+                >
+                  <div className="flex items-center justify-between gap-2 text-[11px]">
+                    <div className="min-w-0">
+                      <span className="font-bold text-gray-700 block">Foto {idx + 1}</span>
+                      <span className="text-[10px] font-medium text-gray-500 block truncate">
+                        {GALLERY_SLOT_RATIOS[idx]}
+                      </span>
+                    </div>
+                    {slotUrl && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setGallerySlots((prev) => prev.map((v, i) => (i === idx ? "" : v)))
+                        }
+                        className="text-rose-600 hover:text-rose-700 inline-flex items-center gap-1 cursor-pointer shrink-0 font-semibold"
+                        title="Hapus foto slot ini"
+                      >
+                        <Trash2 className="w-3 h-3" />
+                        <span>Hapus</span>
+                      </button>
+                    )}
+                  </div>
+
+                  <div className="aspect-[4/3] w-full rounded-lg overflow-hidden bg-white border border-dashed border-gray-300 flex items-center justify-center">
+                    {slotUrl ? (
+                      <img src={slotUrl} alt={`Kegiatan ${idx + 1}`} className="w-full h-full object-cover" />
+                    ) : (
+                      <span className="text-[11px] text-gray-400">Belum ada foto</span>
+                    )}
+                  </div>
+
+                  <label className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg bg-white border border-gray-300 hover:bg-gray-100 text-[11px] font-semibold text-gray-700 cursor-pointer transition">
+                    <Camera className="w-3.5 h-3.5" />
+                    <span>{uploadingGalleryIdx === idx ? "Mengunggah..." : slotUrl ? "Ganti Foto" : "Unggah Foto"}</span>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      className="hidden"
+                      disabled={uploadingGalleryIdx !== null}
+                      onChange={async (e) => {
+                        const file = e.target.files?.[0]
+                        if (!file) return
+                        setUploadingGalleryIdx(idx)
+                        try {
+                          const { url } = await processAndUploadImage(file, "biro")
+                          setGallerySlots((prev) => prev.map((v, i) => (i === idx ? url : v)))
+                          showNotification(`Foto ${idx + 1} berhasil diunggah, klik Simpan Tentang Kami untuk menyimpan`, "success")
+                        } catch (err: any) {
+                          showNotification(err?.message || "Gagal mengunggah foto", "error")
+                        } finally {
+                          setUploadingGalleryIdx(null)
+                          e.target.value = ""
+                        }
+                      }}
+                    />
+                  </label>
+                </div>
+              ))}
+              </div>
+            </div>
+
+            {/* Teks Mengenal Biro (2 Kolom) */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2 border-t border-gray-100">
+              <div>
+                <label className="text-xs font-semibold text-gray-700 block mb-1.5">
+                  Mengenal {biro.nama || "Biro"} — Paragraf 1
+                </label>
+                <textarea
+                  rows={4}
+                  value={mengenalParagraf1}
+                  onChange={(e) => setMengenalParagraf1(e.target.value)}
+                  placeholder="Contoh: Biro kami hadir sebagai mitra layanan psikologi profesional yang menyediakan pendampingan, konsultasi, serta asesmen yang aman dan terarah."
+                  maxLength={2000}
+                  className="w-full p-3 bg-gray-50/70 rounded-xl border border-gray-200 text-xs sm:text-sm text-gray-900 focus:bg-white focus:border-[#561269] focus:outline-none transition leading-relaxed"
+                />
+              </div>
+
+              <div>
+                <label className="text-xs font-semibold text-gray-700 block mb-1.5">
+                  Mengenal {biro.nama || "Biro"} — Paragraf 2
+                </label>
+                <textarea
+                  rows={4}
+                  value={mengenalParagraf2}
+                  onChange={(e) => setMengenalParagraf2(e.target.value)}
+                  placeholder="Contoh: Bersama Empathika sebagai mitra platform dan dukungan sistem klinis, kami menghadirkan layanan psikologis yang modern dan mudah diakses."
+                  maxLength={2000}
+                  className="w-full p-3 bg-gray-50/70 rounded-xl border border-gray-200 text-xs sm:text-sm text-gray-900 focus:bg-white focus:border-[#561269] focus:outline-none transition leading-relaxed"
+                />
+              </div>
+            </div>
+
+            <div className="flex items-center justify-end pt-4 border-t border-gray-100">
+              <button
+                type="button"
+                disabled={isSavingGallery || uploadingGalleryIdx !== null}
+                onClick={async () => {
+                  setIsSavingGallery(true)
+                  try {
+                    await biroAdminService.updateMyGallery({
+                      gallery: gallerySlots,
+                      mengenalParagraf1,
+                      mengenalParagraf2,
+                    })
+                    showNotification("Konten Tentang Kami Biro berhasil disimpan!", "success")
+                  } catch (err: any) {
+                    showNotification(err?.response?.data?.message || "Gagal menyimpan konten Tentang Kami", "error")
+                  } finally {
+                    setIsSavingGallery(false)
+                  }
+                }}
+                className="inline-flex items-center justify-center gap-2 px-7 py-2.5 rounded-full bg-[#EAB308] hover:bg-[#CA8A04] text-gray-950 text-xs font-bold shadow-sm hover:shadow-md transition-all active:scale-95 disabled:opacity-50 cursor-pointer"
+              >
+                <Save className="w-4 h-4 text-gray-950" />
+                <span>{isSavingGallery ? "Menyimpan..." : "Simpan Tentang Kami"}</span>
+              </button>
+            </div>
+          </div>
 
           {/* ── 3. Bagian Keamanan Akun & Kredensial Login ── */}
           <div className="space-y-4">
