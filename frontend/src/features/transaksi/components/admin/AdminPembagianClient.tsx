@@ -778,25 +778,16 @@ export default function AdminPembagianClient() {
                           <p className="text-[11px] text-gray-500 mt-0.5 truncate">
                             {b.jumlahKlien} klien • {b.jumlahTransaksi} transaksi
                           </p>
-                          <p className="text-[11px] text-gray-400 mt-0.5">
-                            Total Harga Layanan: {formatRupiah(b.totalPendapatan)}
-                          </p>
                         </div>
                       </div>
 
                       <div className="flex sm:flex-col items-end justify-between sm:justify-center gap-1 shrink-0">
                         <span className="text-xs sm:text-sm font-extrabold text-[#561269]">
-                          {formatRupiah(b.totalKomisiBiro)}
+                          {formatRupiah(b.totalPendapatan)}
                         </span>
-                        {b.totalBelumDibayarkan > 0 ? (
-                          <span className="text-[10px] font-bold text-amber-700 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-full">
-                            Komisi: {formatRupiah(b.totalBelumDibayarkan)}
-                          </span>
-                        ) : (
-                          <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">
-                            Lunas Dibayarkan
-                          </span>
-                        )}
+                        <span className="text-[10px] font-semibold text-purple-700 bg-purple-50 border border-purple-200 px-2 py-0.5 rounded-full">
+                          Total Nilai Layanan
+                        </span>
                       </div>
                     </div>
                   )
@@ -824,11 +815,11 @@ export default function AdminPembagianClient() {
                   <div className="flex items-center justify-between">
                     <h4 className="text-sm font-bold text-gray-900">{selectedBiro.namaBiro}</h4>
                     <span className="text-xs font-extrabold text-[#561269]">
-                      Total Komisi: {formatRupiah(selectedBiro.totalKomisiBiro)}
+                      Total Layanan: {formatRupiah(selectedBiro.totalPendapatan)}
                     </span>
                   </div>
                   <p className="text-xs text-gray-500">
-                    Akumulasi {selectedBiro.jumlahKlien} klien • Total Nilai Layanan {formatRupiah(selectedBiro.totalPendapatan)}
+                    Akumulasi {selectedBiro.jumlahKlien} klien • {selectedBiro.jumlahTransaksi} transaksi
                   </p>
                 </div>
 
@@ -854,16 +845,15 @@ export default function AdminPembagianClient() {
                               day: "numeric",
                               month: "short",
                               year: "numeric",
-                            })}{" "}
-                            • Harga: {formatRupiah(it.totalTransaksi)}
+                            })}
                           </p>
                         </div>
 
                         <div className="flex flex-col items-end gap-0.5 shrink-0">
                           <span className="font-extrabold text-[#561269] text-xs">
-                            {formatRupiah(it.komisiBiro)}
+                            {formatRupiah(it.totalTransaksi)}
                           </span>
-                          <span className="text-[10px] text-gray-400">Komisi Biro</span>
+                          <span className="text-[10px] text-gray-400">Harga Layanan</span>
                         </div>
                       </div>
                     ))
