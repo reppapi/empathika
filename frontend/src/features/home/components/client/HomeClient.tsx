@@ -335,9 +335,9 @@ export default function HomeClient() {
               )}
             </div>
 
-            {/* Konten Hero: Kiri Teks + CTA, Kanan Foto Direktur (untuk Default Putih) */}
-            <div className="relative z-20 w-full h-full max-w-7xl mx-auto px-10 sm:px-12 md:px-16 lg:px-24 flex items-center justify-between gap-8 pt-16 lg:pt-20">
-              <div className="flex flex-col justify-center items-start min-w-0 flex-1">
+            {/* Konten Hero: Terpusat Rapi di Tengah (Kiri Teks + CTA, Kanan Foto Direktur) */}
+            <div className="relative z-20 w-full h-full max-w-6xl mx-auto px-6 sm:px-10 md:px-14 lg:px-16 flex items-center justify-center gap-8 lg:gap-12 pt-14 lg:pt-16">
+              <div className="flex flex-col justify-center items-start min-w-0 flex-1 max-w-xl">
                 {slide.isCustomPromo && !slide.title ? (
                   /* Invisible placeholder agar posisi tombol sejajar persis dengan tombol di banner default */
                   <div className="invisible select-none pointer-events-none" aria-hidden="true">
@@ -396,9 +396,9 @@ export default function HomeClient() {
               </div>
 
               {isWhiteDefault && directorInfo.foto && (
-                <div className="hidden md:flex items-center justify-center self-center h-full shrink-0 pr-0 lg:pr-2 pb-2 lg:pb-6 relative">
+                <div className="hidden md:flex items-center justify-center self-center h-full shrink-0 pb-6 lg:pb-10 relative">
                   {/* Backdrop Organic Blob Ungu Muda Polos + Kontur Minimalis */}
-                  <div className="relative flex items-end justify-center w-[360px] lg:w-[450px] xl:w-[500px] h-[365px] lg:h-[455px] xl:h-[500px]">
+                  <div className="relative flex items-end justify-center w-[390px] lg:w-[490px] xl:w-[540px] h-[380px] lg:h-[475px] xl:h-[520px]">
                     <svg
                       viewBox="0 0 440 420"
                       fill="none"
@@ -409,45 +409,45 @@ export default function HomeClient() {
                       <defs>
                         {/* Clip memakai kurva bawah blob yang persis sama agar potongan bawah foto menyatu mulus */}
                         <clipPath id="directorPortraitClip">
-                          <path d="M 0 0 H 440 V 255 H 388 C 371 335, 285 392, 175 368 C 65 344, 28 275, 62 205 H 0 Z" />
+                          <path d="M 0 0 H 440 V 260 H 412 C 392 352, 294 412, 168 386 C 42 360, -2 282, 38 200 H 0 Z" />
                         </clipPath>
                       </defs>
 
                       {/* Garis Kontur Tipis Elegan Mengikuti Lengkung Blob */}
                       <path
-                        d="M 322 58 C 394 74, 418 166, 400 250 C 384 326, 308 386, 200 378"
+                        d="M 336 34 C 418 52, 442 158, 424 256 C 406 342, 320 406, 202 396"
                         stroke="#561269"
                         strokeOpacity="0.16"
                         strokeWidth="1.25"
                         strokeLinecap="round"
                       />
 
-                      {/* Organic Blob Utama: Satu Warna Ungu Muda Polos */}
+                      {/* Organic Blob Utama: Satu Warna Ungu Muda Polos (Diperbesar) */}
                       <path
-                        d="M 315 72 C 385 86, 405 175, 388 255 C 371 335, 285 392, 175 368 C 65 344, 28 275, 62 205 C 96 135, 245 58, 315 72 Z"
+                        d="M 328 48 C 408 64, 432 168, 412 260 C 392 352, 294 412, 168 386 C 42 360, -2 282, 38 200 C 78 118, 248 32, 328 48 Z"
                         fill="#efe5f3"
                       />
 
                       {/* Aksen Micro-Grid Titik Halus (Minimalis & Profesional) */}
                       <g fill="#561269" fillOpacity="0.18">
-                        <circle cx="36" cy="144" r="1.75" />
-                        <circle cx="50" cy="144" r="1.75" />
-                        <circle cx="64" cy="144" r="1.75" />
-                        <circle cx="36" cy="158" r="1.75" />
-                        <circle cx="50" cy="158" r="1.75" />
-                        <circle cx="64" cy="158" r="1.75" />
-                        <circle cx="36" cy="172" r="1.75" />
-                        <circle cx="50" cy="172" r="1.75" />
-                        <circle cx="64" cy="172" r="1.75" />
+                        <circle cx="18" cy="126" r="1.75" />
+                        <circle cx="32" cy="126" r="1.75" />
+                        <circle cx="46" cy="126" r="1.75" />
+                        <circle cx="18" cy="140" r="1.75" />
+                        <circle cx="32" cy="140" r="1.75" />
+                        <circle cx="46" cy="140" r="1.75" />
+                        <circle cx="18" cy="154" r="1.75" />
+                        <circle cx="32" cy="154" r="1.75" />
+                        <circle cx="46" cy="154" r="1.75" />
                       </g>
 
                       {/* Foto Direktur Diperbesar & Ter-clip Mulus di Bawah Blob */}
                       <image
                         href={directorInfo.foto}
-                        x="38"
-                        y="4"
-                        width="364"
-                        height="384"
+                        x="34"
+                        y="6"
+                        width="372"
+                        height="398"
                         preserveAspectRatio="xMidYMax meet"
                         clipPath="url(#directorPortraitClip)"
                       />
