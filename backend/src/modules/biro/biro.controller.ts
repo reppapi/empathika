@@ -13,6 +13,7 @@ import type {
   CreatePublicBiroBookingInput,
   GetPublicBiroBookingStatusParams,
   SendPublicBiroContactInput,
+  UpdateBiroGalleryInput,
 } from "./biro.schema"
 
 export class BiroController {
@@ -125,6 +126,27 @@ export class BiroController {
       }
 
       const result = await this.service.getBiroJadwal(accountId, request.query)
+      return reply.code(200).send(result)
+    } catch (err: any) {
+      const statusCode = err.statusCode || 400
+      return reply.code(statusCode).send({ error: "Bad Request", message: err.message })
+    }
+  }
+
+  /**
+   * GET /biro/clients
+   * Mengambil daftar klien naungan biro yang sedang login (konseling, psikotes, event).
+   */
+  getBiroClients = async (request: FastifyRequest, reply: FastifyReply) => {
+    try {
+      const user = (request as any).user
+      const accountId = user?.id || (request.headers["x-account-id"] as string)
+
+      if (!accountId) {
+        return reply.code(401).send({ error: "Unauthorized", message: "ID akun tidak ditemukan" })
+      }
+
+      const result = await this.service.getBiroClients(accountId)
       return reply.code(200).send(result)
     } catch (err: any) {
       const statusCode = err.statusCode || 400
@@ -310,6 +332,53 @@ export class BiroController {
     } catch (err: any) {
       const statusCode = err.statusCode || 400
       return reply.code(statusCode).send({ error: "Bad Request", message: err.message })
+    }
+  }
+
+  getMyBiroGallery = async (request: FastifyRequest, reply: FastifyReply) => {
+    try {
+      const user = (request as any).user
+      const accountId = user?.id || (request.headers["x-account-id"] as string)
+      if (!accountId) {
+        return reply.code(401).send({ error: "Unauthorized", message: "ID akun tidak ditemukan" })
+      }
+      const result = await this.service.getMyBiroGallery(accountId)
+      return reply.code(200).send(result)
+    } catch (err: any) {
+      const statusCode = err.statusCode || 400
+      return reply.code(statusCode).send({ error: "Bad Request", message: err.message })
+    }
+  }
+
+  updateMyBiroGallery = async (
+    request: FastifyRequest<{ Body: UpdateBiroGalleryInput }>,
+    reply: FastifyReply
+  ) => {
+    try {
+      const user = (request as any).user
+      const accountId = user?.id || (request.headers["x-account-id"] as string)
+      if (!accountId) {
+        return reply.code(401).send({ error: "Unauthorized", message: "ID akun tidak ditemukan" })
+      }
+      const result = await this.service.updateMyBiroGallery(accountId, request.body)
+      return reply.code(200).send(result)
+    } catch (err: any) {
+      const statusCode = err.statusCode || 400
+      return reply.code(statusCode).send({ error: "Bad Request", message: err.message })
+    }
+  }
+
+  getPublicBiroGallery = async (
+    request: FastifyRequest<{ Params: GetPublicBiroParams }>,
+    reply: FastifyReply
+  ) => {
+    try {
+      const { slug } = request.params
+      const result = await this.service.getPublicBiroGallery(slug)
+      return reply.code(200).send(result)
+    } catch (err: any) {
+      const statusCode = err.statusCode || 404
+      return reply.code(statusCode).send({ error: "Not Found", message: err.message })
     }
   }
 }

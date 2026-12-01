@@ -14,7 +14,6 @@ import {
   Calendar,
   Clock,
   CheckCircle2,
-  ArrowRight,
 } from "lucide-react";
 import { formatToIndonesianPhone } from "@/components/shared/checkout/FormDataPeserta";
 import { calculateReviewSla } from "../../utils/reviewSla";
@@ -343,7 +342,7 @@ Terima kasih banyak atas bantuan dan dedikasinya! 🙏`;
         if (isMenungguReview) {
           const isSedangDitinjau = Boolean(peserta.id_psikolog || peserta.psikolog);
           const badgeVariant = isSedangDitinjau ? "info" : "warning";
-          const badgeText = isSedangDitinjau ? "Sedang Ditinjau" : "Menunggu Tinjau";
+          const badgeText = isSedangDitinjau ? "Sedang Direview" : "Menunggu Review";
 
           if (isBiroContext) {
             return (
@@ -375,12 +374,24 @@ Terima kasih banyak atas bantuan dan dedikasinya! 🙏`;
               </AdminStatusBadge>
 
               {isUnclaimedUrgent ? (
-                <span className="text-[11px] font-bold text-amber-700 mt-0.5 flex items-center gap-1.5 animate-pulse">
+                <span
+                  className={`text-[11px] font-bold mt-0.5 flex items-center gap-1.5 animate-pulse ${
+                    sla.isOverdue ? "text-rose-600" : "text-amber-700"
+                  }`}
+                >
                   <span className="relative flex h-2 w-2 shrink-0">
-                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75" />
-                    <span className="relative inline-flex rounded-full h-2 w-2 bg-amber-500" />
+                    <span
+                      className={`animate-ping absolute inline-flex h-full w-full rounded-full opacity-75 ${
+                        sla.isOverdue ? "bg-rose-400" : "bg-amber-400"
+                      }`}
+                    />
+                    <span
+                      className={`relative inline-flex rounded-full h-2 w-2 ${
+                        sla.isOverdue ? "bg-rose-500" : "bg-amber-500"
+                      }`}
+                    />
                   </span>
-                  <span>{sla.isOverdue ? "Lewat Batas SLA (Belum Diambil)" : "Belum Diambil (Sisa ≤ 24 Jam)"}</span>
+                  <span>{sla.isOverdue ? "Lewat Batas SLA (Belum Ditugaskan)" : "Belum Ditugaskan (Sisa ≤ 24 Jam)"}</span>
                 </span>
               ) : isBelumAdaYangAmbil ? (
                 <span className="text-[11px] font-bold text-amber-700 mt-0.5 flex items-center gap-1.5 animate-pulse">
@@ -388,15 +399,27 @@ Terima kasih banyak atas bantuan dan dedikasinya! 🙏`;
                     <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75" />
                     <span className="relative inline-flex rounded-full h-2 w-2 bg-amber-500" />
                   </span>
-                  <span>Belum Ada yang Ambil</span>
+                  <span>Belum Ditugaskan</span>
                 </span>
               ) : null}
 
               {isHampirHabisBatas && (
-                <span className="text-[11px] font-bold text-rose-600 mt-0.5 flex items-center gap-1.5 animate-pulse">
+                <span
+                  className={`text-[11px] font-bold mt-0.5 flex items-center gap-1.5 animate-pulse ${
+                    sla.isOverdue ? "text-rose-600" : "text-amber-700"
+                  }`}
+                >
                   <span className="relative flex h-2 w-2 shrink-0">
-                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-400 opacity-75" />
-                    <span className="relative inline-flex rounded-full h-2 w-2 bg-rose-500" />
+                    <span
+                      className={`animate-ping absolute inline-flex h-full w-full rounded-full opacity-75 ${
+                        sla.isOverdue ? "bg-rose-400" : "bg-amber-400"
+                      }`}
+                    />
+                    <span
+                      className={`relative inline-flex rounded-full h-2 w-2 ${
+                        sla.isOverdue ? "bg-rose-500" : "bg-amber-500"
+                      }`}
+                    />
                   </span>
                   <span>{sla.isOverdue ? "Lewat Batas SLA" : "Hampir Habis Batas"}</span>
                 </span>
@@ -649,11 +672,11 @@ Terima kasih banyak atas bantuan dan dedikasinya! 🙏`;
                 <span className="relative inline-flex rounded-full h-2 w-2 bg-amber-500" />
               </span>
               <h4 className="text-xs font-bold text-amber-900 tracking-tight">
-                Kolam Antrean: {unclaimedUrgentTickets.length} Asesmen Belum Diambil & Mendekati Batas SLA
+                Perlu Penugasan: {unclaimedUrgentTickets.length} Asesmen Belum Ditugaskan &amp; Mendekati Batas SLA
               </h4>
             </div>
             <p className="text-[11px] text-gray-500">
-              Asesmen ini belum diklaim oleh psikolog mana pun dalam H-1 deadline
+              Asesmen ini belum ditugaskan Admin ke psikolog mana pun dalam H-1 deadline
             </p>
           </div>
 
@@ -671,7 +694,7 @@ Terima kasih banyak atas bantuan dan dedikasinya! 🙏`;
                   <div className="min-w-0 space-y-0.5">
                     <div className="flex items-center gap-1.5">
                       <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 shrink-0">
-                        Belum Diklaim
+                        Belum Ditugaskan
                       </span>
                       <p className="text-xs font-bold text-gray-900 truncate">
                         {ticket.peserta?.nama_lengkap || ticket.nama}
@@ -703,37 +726,6 @@ Terima kasih banyak atas bantuan dan dedikasinya! 🙏`;
               );
             })}
           </div>
-        </div>
-      )}
-
-      {/* 2. Banner Pemberitahuan Asesmen Menunggu Tinjauan Psikolog (Hanya Admin Utama Empathika) */}
-      {!isBiroContext && isSelectedPaketNeedReview && statusStats.menungguTinjau > 0 && (
-        <div className="mb-5 p-3.5 sm:p-4 rounded-2xl bg-gradient-to-r from-purple-50/90 via-fuchsia-50/30 to-white border border-purple-200/80 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-3 animate-in fade-in duration-300">
-          <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-purple-100 text-[#561269] flex items-center justify-center shrink-0 border border-purple-200/60 shadow-2xs">
-              <Clock className="w-4 h-4 text-[#561269]" />
-            </div>
-            <div>
-              <p className="font-bold text-xs sm:text-sm text-gray-900 tracking-tight">
-                {statusStats.menungguTinjau} Asesmen Klinis Menunggu Tinjauan
-              </p>
-              <p className="text-[11px] sm:text-xs text-gray-500 mt-0.5">
-                Terdapat asesmen yang belum diambil oleh psikolog pemeriksa di ruang telaah.
-              </p>
-            </div>
-          </div>
-          <button
-            type="button"
-            onClick={() => setStatusFilter("MENUNGGU_TINJAU")}
-            className={`inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold transition-all shadow-2xs shrink-0 cursor-pointer active:scale-95 self-start sm:self-auto ${
-              statusFilter === "MENUNGGU_TINJAU"
-                ? "bg-[#EAB308]/20 text-yellow-900 border border-yellow-400 font-bold"
-                : "bg-[#EAB308] hover:bg-[#CA8A04] text-gray-950"
-            }`}
-          >
-            <span>{statusFilter === "MENUNGGU_TINJAU" ? "Sedang Difilter" : "Lihat Antrean"}</span>
-            <ArrowRight className="w-3.5 h-3.5" />
-          </button>
         </div>
       )}
 
@@ -810,14 +802,14 @@ Terima kasih banyak atas bantuan dan dedikasinya! 🙏`;
               onClick={() => setStatusFilter("ALL")}
               className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer ${
                 statusFilter === "ALL"
-                  ? "bg-[#561269] text-white shadow-sm"
+                  ? "bg-[#EAB308] text-gray-950 shadow-sm"
                   : "text-gray-700 hover:bg-gray-200/70"
               }`}
             >
               Semua ({statusStats.total})
             </button>
 
-            {/* 2. Menunggu Tinjau */}
+            {/* 2. Menunggu Review */}
             <button
               type="button"
               onClick={() => setStatusFilter("MENUNGGU_TINJAU")}
@@ -827,27 +819,38 @@ Terima kasih banyak atas bantuan dan dedikasinya! 🙏`;
                   : "text-gray-700 hover:bg-gray-200/70"
               }`}
             >
-              {statusStats.menungguTinjau > 0 && (
-                <span
-                  className={`w-1.5 h-1.5 rounded-full ${
-                    statusFilter === "MENUNGGU_TINJAU" ? "bg-gray-950" : "bg-[#D97706]"
-                  } animate-pulse`}
-                />
+              <span>Menunggu Review</span>
+              {isBiroContext ? (
+                <span>({statusStats.menungguTinjau})</span>
+              ) : statusStats.menungguTinjau > 0 ? (
+                <span className="inline-flex items-center justify-center px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-rose-500 text-white shadow-xs animate-pulse shrink-0">
+                  {statusStats.menungguTinjau > 99 ? "99+" : statusStats.menungguTinjau}
+                </span>
+              ) : (
+                <span className="opacity-70">(0)</span>
               )}
-              Menunggu Tinjau ({statusStats.menungguTinjau})
             </button>
 
-            {/* 3. Sedang Ditinjau */}
+            {/* 3. Sedang Direview */}
             <button
               type="button"
               onClick={() => setStatusFilter("SEDANG_DITINJAU")}
               className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer ${
                 statusFilter === "SEDANG_DITINJAU"
-                  ? "bg-[#561269] text-white shadow-sm"
+                  ? "bg-[#EAB308] text-gray-950 shadow-sm"
                   : "text-gray-700 hover:bg-gray-200/70"
               }`}
             >
-              Sedang Ditinjau ({statusStats.sedangDitinjau})
+              <span>Sedang Direview</span>
+              {isBiroContext ? (
+                <span>({statusStats.sedangDitinjau})</span>
+              ) : statusStats.sedangDitinjau > 0 ? (
+                <span className="inline-flex items-center justify-center px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-rose-500 text-white shadow-xs animate-pulse shrink-0">
+                  {statusStats.sedangDitinjau > 99 ? "99+" : statusStats.sedangDitinjau}
+                </span>
+              ) : (
+                <span className="opacity-70">(0)</span>
+              )}
             </button>
 
             {/* 4. Selesai */}

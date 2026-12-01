@@ -201,6 +201,20 @@ export default function AdminBiroDashboardClient() {
         .catch((err) => {
           console.error("AdminBiroDashboard: Gagal memuat chart reservasi:", err)
         })
+
+      // 6. Ambil Daftar Klien Naungan Biro (Konseling, Psikotes, Event)
+      biroAdminService
+        .getClients()
+        .then((res) => {
+          if (!isMounted || !Array.isArray(res?.data)) return
+          setActiveTenant((prev) => ({
+            ...prev,
+            clients: res.data,
+          }))
+        })
+        .catch((err) => {
+          console.error("AdminBiroDashboard: Gagal memuat daftar klien biro:", err)
+        })
     }
 
     // 1. Ambil akun dan profil biro yang sedang login dari backend
@@ -277,6 +291,7 @@ export default function AdminBiroDashboardClient() {
   const modalParam = searchParams ? searchParams.get("modal") : null
   const [isClientListOpen, setIsClientListOpen] = useState(modalParam === "clients")
   const [isClientDetailOpen, setIsClientDetailOpen] = useState(false)
+  const [returnToClientList, setReturnToClientList] = useState(false)
   const [selectedClient, setSelectedClient] = useState<BiroClientProfile | null>(null)
 
   // Sinkronkan modal saat query param URL berubah (misal tombol Back / Forward browser)
@@ -312,6 +327,7 @@ export default function AdminBiroDashboardClient() {
 
   // Buka detail klien berdasarkan nama dari daftar sesi hari ini
   const handleSelectClientByName = (clientName: string) => {
+    setReturnToClientList(false)
     const found = clients.find(
       (c) => c.nama.toLowerCase() === clientName.toLowerCase()
     )
@@ -351,12 +367,6 @@ export default function AdminBiroDashboardClient() {
             <h1 className="text-2xl sm:text-3xl font-extrabold text-gray-900 tracking-tight">
               Selamat Datang, Admin Biro!
             </h1>
-            <span className="hidden sm:inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800">
-              Operasional Aktif
-            </span>
-            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-purple-100 text-[#561269]">
-              {currentTenant.biroName}
-            </span>
           </div>
 
           <p className="text-gray-500 text-sm mt-1.5">
@@ -416,6 +426,7 @@ export default function AdminBiroDashboardClient() {
         clients={clients}
         biroName={currentTenant.biroName}
         onSelectClient={(client) => {
+          setReturnToClientList(true)
           setSelectedClient(client)
           setIsClientDetailOpen(true)
         }}
@@ -424,7 +435,13 @@ export default function AdminBiroDashboardClient() {
       {/* ── Modal Detail Profil Klien ── */}
       <BiroClientDetailModal
         isOpen={isClientDetailOpen}
-        onClose={() => setIsClientDetailOpen(false)}
+        onClose={() => {
+          setIsClientDetailOpen(false)
+          if (returnToClientList) {
+            setReturnToClientList(false)
+            handleOpenClientList()
+          }
+        }}
         client={selectedClient}
       />
     </div>

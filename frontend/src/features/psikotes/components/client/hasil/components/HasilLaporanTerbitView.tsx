@@ -22,6 +22,7 @@ export interface HasilLaporanTerbitViewProps {
   isDownloading: boolean;
   onDownloadPdf: () => void;
   getWhatsAppUrl: (msg: string) => string;
+  testDetailHref?: string;
 }
 
 export function HasilLaporanTerbitView({
@@ -31,6 +32,7 @@ export function HasilLaporanTerbitView({
   isDownloading,
   onDownloadPdf,
   getWhatsAppUrl,
+  testDetailHref = "/layanan/psikotes",
 }: HasilLaporanTerbitViewProps) {
   return (
     <div className="bg-white p-6 sm:p-10 rounded-2xl border border-gray-200/80 shadow-xs">
@@ -129,7 +131,7 @@ export function HasilLaporanTerbitView({
           </button>
 
           <Link
-            href="/layanan/psikotes"
+            href={testDetailHref}
             className="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-white hover:bg-gray-50 text-gray-700 border border-gray-300 text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 transition"
           >
             Kembali ke Katalog Tes

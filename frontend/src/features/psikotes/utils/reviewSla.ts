@@ -148,6 +148,6 @@ export function getEstimatedReviewClientText(tanggalPengerjaan: string | Date | 
 
   return {
     deadlineFormatted: deadlineFull,
-    description: `Proses telaah klinis dan verifikasi laporan resmi oleh Psikolog Empathika membutuhkan waktu maksimal 3 hari kerja (Senin–Sabtu, Minggu libur) sejak tes diselesaikan. Estimasi laporan terbit: paling lambat ${deadlineFull}.`,
+    description: `Proses review klinis dan verifikasi laporan resmi oleh Psikolog Empathika membutuhkan waktu maksimal 3 hari kerja (Senin–Sabtu, Minggu libur) sejak tes diselesaikan. Estimasi laporan terbit: paling lambat ${deadlineFull}.`,
   };
 }

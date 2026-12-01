@@ -23,6 +23,7 @@ export interface BiroClientProfile {
   sesiTerakhir: string
   psikologPendamping: string
   layanan: string
+  jenisLayanan?: "konsultasi" | "psikotes" | "event"
   metode: "Online" | "Offline"
   tanggalBergabung: string
   catatanKhusus?: string

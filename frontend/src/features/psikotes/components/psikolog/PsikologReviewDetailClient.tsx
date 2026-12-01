@@ -122,7 +122,7 @@ export default function PsikologReviewDetailClient({
           </span>
         </div>
         <Loader2 className="w-10 h-10 animate-spin text-[#561269] mb-4" />
-        <p className="text-sm text-gray-800 font-bold">Menyiapkan Ruang Kerja Telaah Klinis...</p>
+        <p className="text-sm text-gray-800 font-bold">Menyiapkan Ruang Kerja Review Klinis...</p>
         <p className="text-xs text-gray-400 mt-1">Mengambil rekap lembar jawaban dan kalkulasi skor psikometri pasien</p>
       </div>
     );
@@ -135,7 +135,7 @@ export default function PsikologReviewDetailClient({
           <div className="w-12 h-12 rounded-2xl bg-red-50 text-red-600 flex items-center justify-center mx-auto">
             <AlertCircle className="w-6 h-6" />
           </div>
-          <h2 className="text-lg font-bold text-gray-900">Gagal Membuka Lembar Telaah</h2>
+          <h2 className="text-lg font-bold text-gray-900">Gagal Membuka Lembar Review</h2>
           <p className="text-xs text-gray-500 leading-relaxed">
             {errorMessage || "Data asesmen tidak dapat diakses atau sudah dipindahkan."}
           </p>

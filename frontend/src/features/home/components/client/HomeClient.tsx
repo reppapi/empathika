@@ -3,7 +3,14 @@
 import { useState, useEffect } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
+import { Plus_Jakarta_Sans } from 'next/font/google'
 import { Loader2 } from 'lucide-react'
+
+const heroHeadingFont = Plus_Jakarta_Sans({
+  subsets: ['latin'],
+  weight: ['700', '800'],
+  display: 'swap',
+})
 
 import { PsikologCard } from '@/features/psikolog/components/client/PsikologCard'
 import {
@@ -24,6 +31,7 @@ import { mapDbPsikologToUI } from '@/features/psikolog/utils/mapPsikolog'
 import { PsikologUI } from '@/types/psikolog' 
 import { useTenantContext } from '@/context/TenantContext'
 import { biroPublicService } from '@/services/biro.service'
+import { tentangKamiService } from '@/services/tentang-kami.service'
 
 export default function HomeClient() {
   const { isBiro, slug, biroProfile, biroPrefix, withBiro } = useTenantContext()
@@ -36,6 +44,7 @@ export default function HomeClient() {
   const [loadingPsychologists, setLoadingPsychologists] = useState(true)
   const [promoBanners, setPromoBanners] = useState<BannerPromoItem[]>([])
   const [heroDefaultSlide, setHeroDefaultSlide] = useState<DefaultSlideConfig>(DEFAULT_HERO_SLIDE)
+  const [directorInfo, setDirectorInfo] = useState<{ foto: string; nama: string }>({ foto: "", nama: "" })
   const [adminProfile, setAdminProfile] = useState<{
     alamat: string
     linkMaps: string
@@ -216,6 +225,27 @@ export default function HomeClient() {
     }
   }, [])
 
+  useEffect(() => {
+    let isMounted = true
+    tentangKamiService
+      .getPublic()
+      .then((res) => {
+        const pendiri = res?.pemimpinSection?.pendiri
+        if (isMounted && pendiri?.foto) {
+          setDirectorInfo({
+            foto: pendiri.foto,
+            nama: pendiri.nama || "Direktur Empathika",
+          })
+        }
+      })
+      .catch((err) => {
+        console.warn("Gagal memuat foto direktur untuk hero default:", err)
+      })
+    return () => {
+      isMounted = false
+    }
+  }, [])
+
   const resolvePromoLink = (rawLink?: string) => {
     const trimmed = (rawLink || "").trim()
     if (!trimmed) return biroPrefix ? `${biroPrefix}/konseling` : "/konseling"
@@ -229,10 +259,10 @@ export default function HomeClient() {
   const defaultSlide = {
     id: "default-slide",
     image: "",
-    title: heroDefaultSlide.title || "Ruang Aman untuk Pulih Bersama Psikolog Profesional & Terpercaya",
+    title: heroDefaultSlide.title || "Mulai dari Diri, Tumbuh Lebih Baik!",
     subtitle:
       heroDefaultSlide.subtitle ||
-      "Kamu tidak harus memikul semuanya sendirian. Ceritakan apa yang kamu rasakan, mari temukan jalan keluar dan bertumbuh bersama Empathika.",
+      "Temukan ruang aman untuk memahami diri, berkonsultasi dengan psikolog profesional, dan menjaga kesehatan mentalmu.",
     link: resolvePromoLink(heroDefaultSlide.link || "/konseling"),
     isCustomPromo: false,
   }
@@ -271,6 +301,9 @@ export default function HomeClient() {
   } = usePsikologSlider(psychologists.length);
 
 
+  const isCurrentWhiteDefault =
+    activeSlides[currentSlide]?.id === "default-slide" && !activeSlides[currentSlide]?.image
+
   return (
     // Menghapus padding atas agar hero section menempel ke atas halaman dan berada di bawah navbar transparent
     <div className="w-full font-sans bg-[#f8f9fa] pb-16 lg:pb-24">
@@ -279,17 +312,21 @@ export default function HomeClient() {
       {/* FULL WIDTH HERO CAROUSEL TEXT OVERLAY */}
       {/* ======================================= */}
       <section
-        className="relative w-full h-[425px] md:h-[525px] lg:h-[610px] overflow-hidden bg-gray-900"
+        className={`relative w-full h-[425px] md:h-[525px] lg:h-[610px] overflow-hidden transition-colors duration-700 ${
+          isCurrentWhiteDefault ? "bg-white" : "bg-gray-900"
+        }`}
         onMouseEnter={() => setIsHovered(true)}
         onMouseLeave={() => setIsHovered(false)}
       >
-        {activeSlides.map((slide, idx) => (
+        {activeSlides.map((slide, idx) => {
+          const isWhiteDefault = !slide.isCustomPromo && !slide.image
+          return (
           <div
             key={slide.id}
             className={`absolute inset-0 w-full h-full transition-opacity duration-1000 ease-in-out ${idx === currentSlide ? 'opacity-100 z-10' : 'opacity-0 z-0 pointer-events-none'
               }`}
           >
-            {/* Background Image / Gradien */}
+            {/* Background Image / Putih Bersih untuk Default Slide */}
             <div className="absolute inset-0 w-full h-full">
               {slide.image ? (
                 /* eslint-disable-next-line @next/next/no-img-element */
@@ -299,68 +336,171 @@ export default function HomeClient() {
                   className="w-full h-full object-cover object-center pointer-events-none select-none"
                 />
               ) : (
-                /* Gradien Khas Empathika (#561269 ungu tegas ke biru gelap jernih) */
-                <div className="w-full h-full bg-gradient-to-br from-[#450a54] via-[#561269] to-[#250630]">
-                  <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(234,179,8,0.12),transparent_50%)]" />
+                <div className="w-full h-full bg-white">
+                  <div className="absolute inset-0 bg-[radial-gradient(circle_at_80%_60%,rgba(86,18,105,0.06),transparent_55%)]" />
                 </div>
               )}
             </div>
 
-            {/* Konten Text Overlay di Kiri */}
-            <div className="relative z-20 w-full h-full max-w-7xl mx-auto px-12 md:px-16 lg:px-24 flex flex-col justify-center items-start pt-16 lg:pt-20">
-              {slide.isCustomPromo && !slide.title ? (
-                /* Invisible placeholder agar posisi tombol sejajar persis dengan tombol di banner default */
-                <div className="invisible select-none pointer-events-none" aria-hidden="true">
-                  <h1 className="text-3xl md:text-4xl lg:text-5xl xl:text-[3.25rem] font-bold mb-4 lg:mb-6 max-w-3xl leading-[1.2]">
-                    {heroDefaultSlide.title || "Ruang Aman untuk Pulih Bersama Psikolog Profesional & Terpercaya"}
-                  </h1>
-                  <p className="text-base md:text-lg lg:text-xl mb-6 lg:mb-8 max-w-2xl font-light leading-relaxed">
-                    {heroDefaultSlide.subtitle || "Kamu tidak harus memikul semuanya sendirian. Ceritakan apa yang kamu rasakan, mari temukan jalan keluar dan bertumbuh bersama Empathika."}
-                  </p>
-                </div>
-              ) : (
-                slide.title && (
-                  <>
-                    <h1 className="text-3xl md:text-4xl lg:text-5xl xl:text-[3.25rem] font-bold text-white mb-4 lg:mb-6 max-w-3xl leading-[1.2] drop-shadow-md">
-                      {slide.title}
+            {/* Konten Hero: Terpusat Rapi di Tengah (Kiri Teks + CTA, Kanan Foto Direktur) */}
+            <div className="relative z-20 w-full h-full max-w-6xl mx-auto px-6 sm:px-10 md:px-14 lg:px-16 flex items-center justify-between gap-8 lg:gap-12 pt-14 lg:pt-16">
+              <div className="flex flex-col justify-center items-start min-w-0 flex-1 max-w-xl">
+                {slide.isCustomPromo && !slide.title ? (
+                  /* Invisible placeholder agar posisi tombol sejajar persis dengan tombol di banner default */
+                  <div className="invisible select-none pointer-events-none" aria-hidden="true">
+                    <h1
+                      style={{ lineHeight: 1.36 }}
+                      className={`${heroHeadingFont.className} text-2xl sm:text-3xl md:text-4xl lg:text-[2.65rem] xl:text-[2.85rem] font-extrabold tracking-tight mb-4 lg:mb-5 max-w-2xl`}
+                    >
+                      {heroDefaultSlide.title || "Mulai dari Diri, Tumbuh Lebih Baik!"}
                     </h1>
-                    <p className="text-base md:text-lg lg:text-xl text-white/90 mb-6 lg:mb-8 max-w-2xl font-light leading-relaxed drop-shadow-sm">
-                      {slide.subtitle}
+                    <p className="text-sm sm:text-base md:text-[17px] lg:text-lg mb-6 lg:mb-7 max-w-xl font-light leading-relaxed">
+                      {heroDefaultSlide.subtitle || "Temukan ruang aman untuk memahami diri, berkonsultasi dengan psikolog profesional, dan menjaga kesehatan mentalmu."}
                     </p>
-                  </>
-                )
-              )}
-
-              {/* Tombol Aksi */}
-              <div className="flex flex-wrap items-center gap-3 lg:gap-4 mt-2 sm:mt-4">
-                {/^(https?:\/\/|mailto:|tel:)/i.test(slide.link) ? (
-                  <a
-                    href={slide.link}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="bg-[#EAB308] hover:bg-[#CA8A04] text-gray-950 font-bold text-sm md:text-base py-3 px-8 rounded-full shadow-md hover:shadow-lg transition-all active:scale-95 cursor-pointer whitespace-nowrap"
-                  >
-                    {slide.isCustomPromo ? "Lihat Selengkapnya" : "Booking Sesi"}
-                  </a>
+                  </div>
                 ) : (
-                  <Link
-                    href={slide.link}
-                    className="bg-[#EAB308] hover:bg-[#CA8A04] text-gray-950 font-bold text-sm md:text-base py-3 px-8 rounded-full shadow-md hover:shadow-lg transition-all active:scale-95 cursor-pointer whitespace-nowrap"
-                  >
-                    {slide.isCustomPromo ? "Lihat Selengkapnya" : "Booking Sesi"}
-                  </Link>
+                  slide.title && (
+                    <>
+                      <h1
+                        style={{ lineHeight: 1.36 }}
+                        className={`${heroHeadingFont.className} text-2xl sm:text-3xl md:text-4xl lg:text-[2.65rem] xl:text-[2.85rem] font-extrabold tracking-tight mb-4 lg:mb-5 max-w-2xl ${
+                          isWhiteDefault
+                            ? "text-[#2a0835]"
+                            : "text-white drop-shadow-md"
+                        }`}
+                      >
+                        {slide.title}
+                      </h1>
+                      <p
+                        className={`text-sm sm:text-base md:text-[17px] lg:text-lg mb-6 lg:mb-7 max-w-xl font-light leading-relaxed ${
+                          isWhiteDefault
+                            ? "text-gray-600"
+                            : "text-white/90 drop-shadow-sm"
+                        }`}
+                      >
+                        {slide.subtitle}
+                      </p>
+                    </>
+                  )
                 )}
+
+                {/* Tombol Aksi */}
+                <div className="flex flex-wrap items-center gap-3 lg:gap-4 mt-2 sm:mt-4">
+                  {/^(https?:\/\/|mailto:|tel:)/i.test(slide.link) ? (
+                    <a
+                      href={slide.link}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="bg-[#EAB308] hover:bg-[#CA8A04] text-gray-950 font-bold text-sm md:text-base py-3 px-8 rounded-full shadow-md hover:shadow-lg transition-all active:scale-95 cursor-pointer whitespace-nowrap"
+                    >
+                      {slide.isCustomPromo ? "Lihat Selengkapnya" : "Booking Sesi"}
+                    </a>
+                  ) : (
+                    <Link
+                      href={slide.link}
+                      className="bg-[#EAB308] hover:bg-[#CA8A04] text-gray-950 font-bold text-sm md:text-base py-3 px-8 rounded-full shadow-md hover:shadow-lg transition-all active:scale-95 cursor-pointer whitespace-nowrap"
+                    >
+                      {slide.isCustomPromo ? "Lihat Selengkapnya" : "Booking Sesi"}
+                    </Link>
+                  )}
+                </div>
               </div>
+
+              {isWhiteDefault && directorInfo.foto && (
+                <div className="hidden md:flex items-center justify-center self-center h-full shrink-0 pb-6 lg:pb-10 relative">
+                  {/* Backdrop Organic Blob Ungu Muda Polos + Kontur Minimalis */}
+                  <div className="relative flex items-end justify-center w-[390px] lg:w-[490px] xl:w-[540px] h-[380px] lg:h-[475px] xl:h-[520px]">
+                    <svg
+                      viewBox="0 0 440 420"
+                      fill="none"
+                      xmlns="http://www.w3.org/2000/svg"
+                      className="w-full h-full pointer-events-none select-none"
+                      aria-hidden="true"
+                    >
+                      <defs>
+                        {/* Clip memakai kurva bawah blob yang persis sama agar potongan bawah foto menyatu mulus */}
+                        <clipPath id="directorPortraitClip">
+                          <path d="M 0 0 H 440 V 260 H 412 C 392 352, 294 412, 168 386 C 42 360, -2 282, 38 200 H 0 Z" />
+                        </clipPath>
+                      </defs>
+
+                      {/* Garis Kontur Tipis Elegan Mengikuti Lengkung Blob */}
+                      <path
+                        d="M 336 34 C 418 52, 442 158, 424 256 C 406 342, 320 406, 202 396"
+                        stroke="#561269"
+                        strokeOpacity="0.16"
+                        strokeWidth="1.25"
+                        strokeLinecap="round"
+                      />
+
+                      {/* Organic Blob Utama: Satu Warna Ungu Muda Polos (Diperbesar) */}
+                      <path
+                        d="M 328 48 C 408 64, 432 168, 412 260 C 392 352, 294 412, 168 386 C 42 360, -2 282, 38 200 C 78 118, 248 32, 328 48 Z"
+                        fill="#efe5f3"
+                      />
+
+                      {/* Aksen Micro-Grid Titik Halus (Minimalis & Profesional) */}
+                      <g fill="#561269" fillOpacity="0.18">
+                        <circle cx="18" cy="126" r="1.75" />
+                        <circle cx="32" cy="126" r="1.75" />
+                        <circle cx="46" cy="126" r="1.75" />
+                        <circle cx="18" cy="140" r="1.75" />
+                        <circle cx="32" cy="140" r="1.75" />
+                        <circle cx="46" cy="140" r="1.75" />
+                        <circle cx="18" cy="154" r="1.75" />
+                        <circle cx="32" cy="154" r="1.75" />
+                        <circle cx="46" cy="154" r="1.75" />
+                      </g>
+
+                      {/* Aksen Tambahan Halus: Lengkung Kiri Bawah, Micro-Grid Kanan Bawah & Lingkaran Tipis */}
+                      <path
+                        d="M 20 278 C 8 320, 40 370, 96 386"
+                        stroke="#561269"
+                        strokeOpacity="0.14"
+                        strokeWidth="1.25"
+                        strokeLinecap="round"
+                      />
+                      <g fill="#561269" fillOpacity="0.16">
+                        <circle cx="394" cy="348" r="1.75" />
+                        <circle cx="408" cy="348" r="1.75" />
+                        <circle cx="422" cy="348" r="1.75" />
+                        <circle cx="394" cy="362" r="1.75" />
+                        <circle cx="408" cy="362" r="1.75" />
+                        <circle cx="422" cy="362" r="1.75" />
+                      </g>
+                      <circle cx="396" cy="46" r="5" stroke="#EAB308" strokeOpacity="0.45" strokeWidth="1.25" />
+                      <circle cx="412" cy="60" r="2.5" fill="#561269" fillOpacity="0.22" />
+                      <circle cx="44" cy="376" r="4" stroke="#561269" strokeOpacity="0.22" strokeWidth="1.25" />
+
+                      {/* Foto Direktur Diperbesar & Ter-clip Mulus di Bawah Blob */}
+                      <image
+                        href={directorInfo.foto}
+                        x="34"
+                        y="6"
+                        width="372"
+                        height="398"
+                        preserveAspectRatio="xMidYMax meet"
+                        clipPath="url(#directorPortraitClip)"
+                      />
+                    </svg>
+                  </div>
+                </div>
+              )}
             </div>
           </div>
-        ))}
+          )
+        })}
 
           {/* Navigation Arrows di Kiri dan Kanan (Hanya tampil jika ada lebih dari 1 slide) */}
           {hasMultipleSlides && (
             <>
               <button
                 onClick={prevSlide}
-                className="absolute left-2 md:left-6 top-1/2 -translate-y-1/2 z-30 text-white/50 hover:text-white transition-colors p-2 cursor-pointer"
+                className={`absolute left-2 md:left-6 top-1/2 -translate-y-1/2 z-30 transition-colors p-2 cursor-pointer ${
+                  isCurrentWhiteDefault
+                    ? "text-gray-400 hover:text-gray-800"
+                    : "text-white/50 hover:text-white"
+                }`}
                 aria-label="Previous slide"
               >
                 <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
@@ -369,7 +509,11 @@ export default function HomeClient() {
               </button>
               <button
                 onClick={nextSlide}
-                className="absolute right-2 md:right-6 top-1/2 -translate-y-1/2 z-30 text-white/50 hover:text-white transition-colors p-2 cursor-pointer"
+                className={`absolute right-2 md:right-6 top-1/2 -translate-y-1/2 z-30 transition-colors p-2 cursor-pointer ${
+                  isCurrentWhiteDefault
+                    ? "text-gray-400 hover:text-gray-800"
+                    : "text-white/50 hover:text-white"
+                }`}
                 aria-label="Next slide"
               >
                 <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
@@ -385,8 +529,15 @@ export default function HomeClient() {
               {activeSlides.map((_, idx) => (
                 <button
                   key={idx}
-                  className={`transition-all duration-300 rounded-full h-1.5 ${idx === currentSlide ? 'w-8 bg-white' : 'w-4 bg-white/40 hover:bg-white/80'
-                    }`}
+                  className={`transition-all duration-300 rounded-full h-1.5 ${
+                    idx === currentSlide
+                      ? isCurrentWhiteDefault
+                        ? "w-8 bg-[#561269]"
+                        : "w-8 bg-white"
+                      : isCurrentWhiteDefault
+                      ? "w-4 bg-gray-300 hover:bg-gray-400"
+                      : "w-4 bg-white/40 hover:bg-white/80"
+                  }`}
                   onClick={() => setCurrentSlide(idx)}
                   aria-label={`Go to slide ${idx + 1}`}
                 />
@@ -849,12 +1000,7 @@ export default function HomeClient() {
           </div>
         ) : publishedPsikotes.length > 0 ? (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 lg:gap-6">
-            {publishedPsikotes.map((item, idx) => {
-              const bgColors = ["bg-[#f48520]", "bg-[#561269]", "bg-[#1c352d]", "bg-[#f0d164]", "bg-[#e31e3d]"]
-              const textColors = ["text-white", "text-white", "text-white", "text-gray-900", "text-white"]
-              const bgColor = bgColors[idx % bgColors.length]
-              const textColor = textColors[idx % textColors.length]
-
+            {publishedPsikotes.map((item) => {
               return (
                 <div
                   key={item.id}

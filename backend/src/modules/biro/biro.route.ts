@@ -15,6 +15,7 @@ import {
   createPublicBiroBookingSchema,
   getPublicBiroBookingStatusParamsSchema,
   sendPublicBiroContactSchema,
+  updateBiroGallerySchema,
 } from "./biro.schema"
 
 export default async function biroRoutes(fastify: FastifyInstance) {
@@ -99,6 +100,29 @@ export default async function biroRoutes(fastify: FastifyInstance) {
     handler: controller.updateMyBiroProfile,
   })
 
+  // GET /biro/gallery - Biro mengambil 6 slot galeri foto kegiatan
+  fastify.get("/gallery", {
+    preHandler: [authGuard],
+    schema: {
+      tags: ["Biro - Akun"],
+      summary: "Mendapatkan daftar 6 foto kegiatan Biro untuk halaman Tentang Kami",
+      security: [{ bearerAuth: [] }],
+    },
+    handler: controller.getMyBiroGallery,
+  })
+
+  // PUT /biro/gallery - Biro memperbarui 6 slot galeri foto kegiatan
+  fastify.put("/gallery", {
+    preHandler: [authGuard],
+    schema: {
+      tags: ["Biro - Akun"],
+      summary: "Memperbarui daftar 6 foto kegiatan Biro untuk halaman Tentang Kami",
+      security: [{ bearerAuth: [] }],
+      body: updateBiroGallerySchema,
+    },
+    handler: controller.updateMyBiroGallery,
+  })
+
   // GET /biro/jadwal - Mendapatkan sesi dan slot jadwal khusus biro yang sedang login
   fastify.get("/jadwal", {
     preHandler: [authGuard],
@@ -111,6 +135,17 @@ export default async function biroRoutes(fastify: FastifyInstance) {
     handler: controller.getBiroJadwal,
   })
 
+  // GET /biro/clients - Daftar klien naungan biro yang sedang login (konseling, psikotes, event)
+  fastify.get("/clients", {
+    preHandler: [authGuard],
+    schema: {
+      tags: ["Biro - Admin"],
+      summary: "Mendapatkan daftar klien naungan biro yang sedang login (konseling, psikotes, dan event)",
+      security: [{ bearerAuth: [] }],
+    },
+    handler: controller.getBiroClients,
+  })
+
 
 
   // GET /biro/public/:slug - Profil utama website biro
@@ -121,6 +156,16 @@ export default async function biroRoutes(fastify: FastifyInstance) {
       params: getPublicBiroParamsSchema,
     },
     handler: controller.getPublicBiro,
+  })
+
+  // GET /biro/public/:slug/gallery - Galeri foto kegiatan biro (6 slot)
+  fastify.get("/public/:slug/gallery", {
+    schema: {
+      tags: ["Biro - Website Publik (Client)"],
+      summary: "Mendapatkan galeri foto kegiatan biro berdasarkan slug",
+      params: getPublicBiroParamsSchema,
+    },
+    handler: controller.getPublicBiroGallery,
   })
 
   // GET /biro/public/:slug/psikolog - Daftar tenaga ahli & psikolog di biro

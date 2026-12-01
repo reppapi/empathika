@@ -9,6 +9,7 @@ import {
   Loader2,
   Image as ImageIcon,
   Trash2,
+  Camera,
 } from "lucide-react"
 import {
   tentangKamiService,
@@ -415,19 +416,17 @@ export default function AdminTentangKamiClient() {
               </p>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
               {formData.hero.gallery.map((imgUrl, idx) => (
                 <div
                   key={idx}
-                  className="rounded-2xl border border-gray-200/80 p-4 bg-gray-50/50 flex flex-col justify-between gap-4 transition hover:border-[#561269]/40"
+                  className="rounded-xl border border-gray-200/90 bg-gray-50/60 p-3 flex flex-col gap-2.5"
                 >
                   {/* Header Slot & Rasio */}
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-2">
-                      <span className="text-xs font-bold text-gray-800 bg-white px-2.5 py-1 rounded-lg border border-gray-200 shadow-2xs">
-                        Slot {idx + 1}
-                      </span>
-                      <span className="text-xs font-semibold text-gray-500">
+                  <div className="flex items-center justify-between gap-2 text-[11px]">
+                    <div className="min-w-0">
+                      <span className="font-bold text-gray-700 block">Foto {idx + 1}</span>
+                      <span className="text-[10px] font-medium text-gray-500 block truncate">
                         {GALLERY_SLOT_RATIOS[idx]}
                       </span>
                     </div>
@@ -441,105 +440,61 @@ export default function AdminTentangKamiClient() {
                             return { ...prev, hero: { ...prev.hero, gallery: nextG } }
                           })
                         }}
-                        className="text-[11px] text-rose-500 hover:text-rose-700 transition cursor-pointer font-medium"
+                        className="text-rose-600 hover:text-rose-700 inline-flex items-center gap-1 cursor-pointer shrink-0 font-semibold"
                         title="Kosongkan slot foto ini"
                       >
-                        Hapus
+                        <Trash2 className="w-3 h-3" />
+                        <span>Hapus</span>
                       </button>
                     )}
                   </div>
 
                   {/* Thumbnail Preview */}
-                  <div
-                    onClick={() => fileInputRefs.current[idx]?.click()}
-                    className="relative w-full h-40 rounded-xl overflow-hidden bg-gray-50 border-2 border-dashed border-gray-300 hover:border-[#561269] hover:bg-purple-50/20 group cursor-pointer flex items-center justify-center transition-all"
-                  >
+                  <div className="aspect-[4/3] w-full rounded-lg overflow-hidden bg-white border border-dashed border-gray-300 flex items-center justify-center">
                     {imgUrl ? (
                       /* eslint-disable-next-line @next/next/no-img-element */
                       <img
                         src={imgUrl}
                         alt={`Galeri ${idx + 1}`}
-                        className="w-full h-full object-cover group-hover:scale-105 transition duration-300"
+                        className="w-full h-full object-cover"
                         onError={(e) => {
                           e.currentTarget.style.display = "none"
                         }}
                       />
                     ) : (
-                      <div className="flex flex-col items-center justify-center text-gray-400 group-hover:text-[#561269] transition-colors p-4">
-                        <ImageIcon className="w-7 h-7 mb-1" />
-                        <span className="text-[11px] font-medium">Klik untuk unggah</span>
-                      </div>
+                      <span className="text-[11px] text-gray-400">Belum ada foto</span>
                     )}
-                    <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2">
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation()
-                          fileInputRefs.current[idx]?.click()
-                        }}
-                        disabled={uploadingSlot === idx}
-                        className="px-3 py-1.5 rounded-xl bg-white text-[#561269] text-xs font-bold shadow-md hover:bg-gray-100 transition flex items-center gap-1.5 cursor-pointer"
-                      >
-                        {uploadingSlot === idx ? (
-                          <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                        ) : (
-                          <Upload className="w-3.5 h-3.5" />
-                        )}
-                        <span>{imgUrl ? "Ganti Foto" : "Unggah Foto"}</span>
-                      </button>
-                    </div>
                   </div>
 
                   {/* Upload Action Button */}
-                  <div>
-                    <input
-                      type="file"
-                      ref={(el) => {
-                        fileInputRefs.current[idx] = el
-                      }}
-                      accept="image/*"
-                      className="hidden"
-                      onChange={(e) => {
-                        const file = e.target.files?.[0]
-                        if (file) handleUploadGalleryImage(idx, file)
-                        e.target.value = ""
-                      }}
-                    />
+                  <input
+                    type="file"
+                    ref={(el) => {
+                      fileInputRefs.current[idx] = el
+                    }}
+                    accept="image/*"
+                    className="hidden"
+                    onChange={(e) => {
+                      const file = e.target.files?.[0]
+                      if (file) handleUploadGalleryImage(idx, file)
+                      e.target.value = ""
+                    }}
+                  />
 
-                    <button
-                      type="button"
-                      onClick={() => fileInputRefs.current[idx]?.click()}
-                      disabled={uploadingSlot === idx}
-                      className="w-full py-2.5 px-3 rounded-xl bg-[#EAB308] hover:bg-[#CA8A04] text-gray-950 font-bold text-xs flex items-center justify-center gap-1.5 transition cursor-pointer shadow-xs disabled:opacity-60"
-                    >
-                      {uploadingSlot === idx ? (
-                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                      ) : (
-                        <Upload className="w-3.5 h-3.5" />
-                      )}
-                      <span>Ganti Foto Slot {idx + 1}</span>
-                    </button>
-                  </div>
+                  <button
+                    type="button"
+                    onClick={() => fileInputRefs.current[idx]?.click()}
+                    disabled={uploadingSlot === idx}
+                    className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg bg-white border border-gray-300 hover:bg-gray-100 text-[11px] font-semibold text-gray-700 cursor-pointer transition disabled:opacity-60"
+                  >
+                    <Camera className="w-3.5 h-3.5" />
+                    <span>{uploadingSlot === idx ? "Mengunggah..." : imgUrl ? "Ganti Foto" : "Unggah Foto"}</span>
+                  </button>
                 </div>
               ))}
             </div>
           </div>
 
-          {/* Bottom Save Bar inside Tab 5 */}
-          <div className="pt-4 border-t border-gray-100 flex items-center justify-between gap-4">
-            <span className="text-xs font-semibold text-gray-500">
-              {hasUnsavedChanges ? "Ada perubahan yang belum disimpan" : "Semua perubahan telah tersimpan"}
-            </span>
-            <button
-              type="button"
-              onClick={handleSave}
-              disabled={isSaving}
-              className="inline-flex items-center gap-2 px-6 py-2.5 rounded-2xl bg-[#EAB308] hover:bg-[#CA8A04] text-gray-950 text-xs sm:text-sm font-bold shadow-md hover:shadow-lg transition-all hover:scale-[1.02] active:scale-95 disabled:opacity-60 cursor-pointer"
-            >
-              {isSaving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
-              <span>{isSaving ? "Menyimpan..." : "Simpan Perubahan"}</span>
-            </button>
-          </div>
         </div>
       )}
 
@@ -613,21 +568,6 @@ export default function AdminTentangKamiClient() {
             </div>
           </div>
 
-          {/* Bottom Save Bar inside Tab 5 */}
-          <div className="pt-4 border-t border-gray-100 flex items-center justify-between gap-4">
-            <span className="text-xs font-semibold text-gray-500">
-              {hasUnsavedChanges ? "Ada perubahan yang belum disimpan" : "Semua perubahan telah tersimpan"}
-            </span>
-            <button
-              type="button"
-              onClick={handleSave}
-              disabled={isSaving}
-              className="inline-flex items-center gap-2 px-6 py-2.5 rounded-2xl bg-[#EAB308] hover:bg-[#CA8A04] text-gray-950 text-xs sm:text-sm font-bold shadow-md hover:shadow-lg transition-all hover:scale-[1.02] active:scale-95 disabled:opacity-60 cursor-pointer"
-            >
-              {isSaving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
-              <span>{isSaving ? "Menyimpan..." : "Simpan Perubahan"}</span>
-            </button>
-          </div>
         </div>
       )}
 
@@ -744,21 +684,6 @@ export default function AdminTentangKamiClient() {
             </div>
           </div>
 
-          {/* Bottom Save Bar inside Tab 5 */}
-          <div className="pt-4 border-t border-gray-100 flex items-center justify-between gap-4">
-            <span className="text-xs font-semibold text-gray-500">
-              {hasUnsavedChanges ? "Ada perubahan yang belum disimpan" : "Semua perubahan telah tersimpan"}
-            </span>
-            <button
-              type="button"
-              onClick={handleSave}
-              disabled={isSaving}
-              className="inline-flex items-center gap-2 px-6 py-2.5 rounded-2xl bg-[#EAB308] hover:bg-[#CA8A04] text-gray-950 text-xs sm:text-sm font-bold shadow-md hover:shadow-lg transition-all hover:scale-[1.02] active:scale-95 disabled:opacity-60 cursor-pointer"
-            >
-              {isSaving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
-              <span>{isSaving ? "Menyimpan..." : "Simpan Perubahan"}</span>
-            </button>
-          </div>
         </div>
       )}
 
@@ -776,77 +701,80 @@ export default function AdminTentangKamiClient() {
 
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
             {/* Foto Tim 3D */}
-            <div className="lg:col-span-5 space-y-4">
-              <div className="flex items-center justify-between">
-                <label className="block text-xs font-bold text-gray-700 uppercase tracking-wider">
-                  Foto Utama Tim (Frame 3D)
-                </label>
-                <span className="text-xs font-semibold text-gray-500">
-                  Rasio 4:3 (Landscape)
-                </span>
-              </div>
+            <div className="lg:col-span-5">
+              <div className="rounded-xl border border-gray-200/90 bg-gray-50/60 p-3 flex flex-col gap-2.5">
+                <div className="flex items-center justify-between gap-2 text-[11px]">
+                  <div className="min-w-0">
+                    <span className="font-bold text-gray-700 block">Foto Utama Tim</span>
+                    <span className="text-[10px] font-medium text-gray-500 block truncate">
+                      Rasio 4:3 (Landscape)
+                    </span>
+                  </div>
+                  {formData.kenapaHadir.fotoTim && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setFormData((prev) => ({
+                          ...prev,
+                          kenapaHadir: { ...prev.kenapaHadir, fotoTim: "" },
+                        }))
+                      }
+                      className="text-rose-600 hover:text-rose-700 inline-flex items-center gap-1 cursor-pointer shrink-0 font-semibold"
+                      title="Hapus foto tim"
+                    >
+                      <Trash2 className="w-3 h-3" />
+                      <span>Hapus</span>
+                    </button>
+                  )}
+                </div>
 
-              <div
-                onClick={() => teamPhotoInputRef.current?.click()}
-                className="relative w-full h-64 sm:h-72 rounded-3xl overflow-hidden bg-gray-100 border-4 border-white shadow-xl group cursor-pointer"
-              >
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={formData.kenapaHadir.fotoTim}
-                  alt="Foto Tim"
-                  className="w-full h-full object-cover group-hover:scale-105 transition duration-500"
-                  onError={(e) => {
-                    ;(e.target as HTMLElement).setAttribute(
-                      "src",
-                      "https://images.unsplash.com/photo-1522071820081-009f0129c71c?auto=format&fit=crop&w=1000&q=80"
-                    )
+                <div className="aspect-[4/3] w-full rounded-lg overflow-hidden bg-white border border-dashed border-gray-300 flex items-center justify-center">
+                  {formData.kenapaHadir.fotoTim ? (
+                    /* eslint-disable-next-line @next/next/no-img-element */
+                    <img
+                      src={formData.kenapaHadir.fotoTim}
+                      alt="Foto Tim"
+                      className="w-full h-full object-cover"
+                      onError={(e) => {
+                        ;(e.target as HTMLElement).setAttribute(
+                          "src",
+                          "https://images.unsplash.com/photo-1522071820081-009f0129c71c?auto=format&fit=crop&w=1000&q=80"
+                        )
+                      }}
+                    />
+                  ) : (
+                    <span className="text-[11px] text-gray-400">Belum ada foto</span>
+                  )}
+                </div>
+
+                <input
+                  type="file"
+                  ref={teamPhotoInputRef}
+                  accept="image/*"
+                  className="hidden"
+                  onChange={(e) => {
+                    const file = e.target.files?.[0]
+                    if (file) handleUploadTeamPhoto(file)
+                    e.target.value = ""
                   }}
                 />
-                <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation()
-                      teamPhotoInputRef.current?.click()
-                    }}
-                    disabled={isUploadingTeamPhoto}
-                    className="px-4 py-2 rounded-2xl bg-white text-[#561269] text-xs font-bold shadow-lg hover:bg-gray-100 transition flex items-center gap-2 cursor-pointer"
-                  >
-                    {isUploadingTeamPhoto ? (
-                      <Loader2 className="w-4 h-4 animate-spin" />
-                    ) : (
-                      <Upload className="w-4 h-4" />
-                    )}
-                    <span>Ganti Foto Tim</span>
-                  </button>
-                </div>
+
+                <button
+                  type="button"
+                  onClick={() => teamPhotoInputRef.current?.click()}
+                  disabled={isUploadingTeamPhoto}
+                  className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg bg-white border border-gray-300 hover:bg-gray-100 text-[11px] font-semibold text-gray-700 cursor-pointer transition disabled:opacity-60"
+                >
+                  <Camera className="w-3.5 h-3.5" />
+                  <span>
+                    {isUploadingTeamPhoto
+                      ? "Mengunggah..."
+                      : formData.kenapaHadir.fotoTim
+                      ? "Ganti Foto"
+                      : "Unggah Foto"}
+                  </span>
+                </button>
               </div>
-
-              <input
-                type="file"
-                ref={teamPhotoInputRef}
-                accept="image/*"
-                className="hidden"
-                onChange={(e) => {
-                  const file = e.target.files?.[0]
-                  if (file) handleUploadTeamPhoto(file)
-                  e.target.value = ""
-                }}
-              />
-
-              <button
-                type="button"
-                onClick={() => teamPhotoInputRef.current?.click()}
-                disabled={isUploadingTeamPhoto}
-                className="w-full py-2.5 px-4 rounded-xl bg-[#EAB308] hover:bg-[#CA8A04] text-gray-950 text-xs font-bold flex items-center justify-center gap-2 transition cursor-pointer shadow-xs disabled:opacity-60"
-              >
-                {isUploadingTeamPhoto ? (
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                ) : (
-                  <Upload className="w-4 h-4" />
-                )}
-                <span>Unggah / Ganti Foto Tim</span>
-              </button>
             </div>
 
             {/* Narasi 3 Paragraf */}
@@ -925,21 +853,6 @@ export default function AdminTentangKamiClient() {
             </div>
           </div>
 
-          {/* Bottom Save Bar inside Tab 5 */}
-          <div className="pt-4 border-t border-gray-100 flex items-center justify-between gap-4">
-            <span className="text-xs font-semibold text-gray-500">
-              {hasUnsavedChanges ? "Ada perubahan yang belum disimpan" : "Semua perubahan telah tersimpan"}
-            </span>
-            <button
-              type="button"
-              onClick={handleSave}
-              disabled={isSaving}
-              className="inline-flex items-center gap-2 px-6 py-2.5 rounded-2xl bg-[#EAB308] hover:bg-[#CA8A04] text-gray-950 text-xs sm:text-sm font-bold shadow-md hover:shadow-lg transition-all hover:scale-[1.02] active:scale-95 disabled:opacity-60 cursor-pointer"
-            >
-              {isSaving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
-              <span>{isSaving ? "Menyimpan..." : "Simpan Perubahan"}</span>
-            </button>
-          </div>
         </div>
       )}
 
@@ -997,60 +910,14 @@ export default function AdminTentangKamiClient() {
               </div>
 
               {/* Upload Foto Pendiri */}
-              <div className="space-y-2">
-                <div
-                  onClick={() => pendiriPhotoInputRef.current?.click()}
-                  className="relative aspect-[3/4] max-w-[180px] mx-auto rounded-2xl overflow-hidden bg-gray-50 border-2 border-dashed border-gray-300 hover:border-[#561269] hover:bg-purple-50/20 flex items-end justify-center group shadow-xs cursor-pointer transition-all"
-                >
-                  {formData.pemimpinSection?.pendiri?.foto ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src={formData.pemimpinSection.pendiri.foto}
-                      alt="Foto Pendiri"
-                      className="max-h-full max-w-full object-contain object-bottom drop-shadow-sm group-hover:scale-105 transition-transform duration-300"
-                    />
-                  ) : (
-                    <div className="text-center p-4 self-center">
-                      <ImageIcon className="w-8 h-8 text-gray-400 group-hover:text-[#561269] mx-auto mb-2 transition-colors" />
-                      <p className="text-xs text-gray-400 group-hover:text-gray-600 transition-colors">Klik untuk unggah</p>
-                    </div>
-                  )}
-                  {isUploadingPendiriPhoto && (
-                    <div className="absolute inset-0 bg-black/40 backdrop-blur-xs flex flex-col items-center justify-center text-white gap-2">
-                      <Loader2 className="w-6 h-6 animate-spin" />
-                      <span className="text-xs font-semibold">Mengunggah...</span>
-                    </div>
-                  )}
-                </div>
-
-                <input
-                  type="file"
-                  ref={pendiriPhotoInputRef}
-                  accept="image/*"
-                  className="hidden"
-                  onChange={(e) => {
-                    const file = e.target.files?.[0]
-                    if (file) handleUploadPendiriPhoto(file)
-                    e.target.value = ""
-                  }}
-                />
-
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => pendiriPhotoInputRef.current?.click()}
-                    disabled={isUploadingPendiriPhoto}
-                    className="flex-1 py-2 px-3 rounded-xl bg-[#EAB308] hover:bg-[#CA8A04] text-gray-950 text-xs font-bold flex items-center justify-center gap-1.5 transition cursor-pointer shadow-xs disabled:opacity-60"
-                  >
-                    {isUploadingPendiriPhoto ? (
-                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                    ) : (
-                      <Upload className="w-3.5 h-3.5" />
-                    )}
-                    <span>
-                      {formData.pemimpinSection?.pendiri?.foto ? "Ganti Foto Pendiri" : "Unggah Foto Pendiri"}
+              <div className="rounded-xl border border-gray-200/90 bg-gray-50/60 p-3 flex flex-col gap-2.5">
+                <div className="flex items-center justify-between gap-2 text-[11px]">
+                  <div className="min-w-0">
+                    <span className="font-bold text-gray-700 block">Foto Pendiri</span>
+                    <span className="text-[10px] font-medium text-gray-500 block truncate">
+                      PNG Transparan · 600 × 800 px
                     </span>
-                  </button>
+                  </div>
                   {formData.pemimpinSection?.pendiri?.foto && (
                     <button
                       type="button"
@@ -1072,18 +939,56 @@ export default function AdminTentangKamiClient() {
                           message: "Foto Pendiri dihapus dari form. Jangan lupa klik 'Simpan Perubahan' untuk menerapkan ke website.",
                         })
                       }}
-                      className="p-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200/60 transition cursor-pointer flex items-center justify-center shrink-0 shadow-2xs hover:scale-105 active:scale-95"
+                      className="text-rose-600 hover:text-rose-700 inline-flex items-center gap-1 cursor-pointer shrink-0 font-semibold"
                       title="Hapus Foto Pendiri"
                       aria-label="Hapus Foto Pendiri"
                     >
-                      <Trash2 className="w-4 h-4" />
+                      <Trash2 className="w-3 h-3" />
+                      <span>Hapus</span>
                     </button>
                   )}
                 </div>
 
-                <p className="text-[11px] text-gray-400 text-center">
-                  Format PNG transparan • Rekomendasi 600 × 800 px (Maks. 5MB)
-                </p>
+                <div className="aspect-[4/3] w-full rounded-lg overflow-hidden bg-white border border-dashed border-gray-300 flex items-center justify-center">
+                  {formData.pemimpinSection?.pendiri?.foto ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={formData.pemimpinSection.pendiri.foto}
+                      alt="Foto Pendiri"
+                      className="max-h-full max-w-full object-contain"
+                    />
+                  ) : (
+                    <span className="text-[11px] text-gray-400">Belum ada foto</span>
+                  )}
+                </div>
+
+                <input
+                  type="file"
+                  ref={pendiriPhotoInputRef}
+                  accept="image/*"
+                  className="hidden"
+                  onChange={(e) => {
+                    const file = e.target.files?.[0]
+                    if (file) handleUploadPendiriPhoto(file)
+                    e.target.value = ""
+                  }}
+                />
+
+                <button
+                  type="button"
+                  onClick={() => pendiriPhotoInputRef.current?.click()}
+                  disabled={isUploadingPendiriPhoto}
+                  className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg bg-white border border-gray-300 hover:bg-gray-100 text-[11px] font-semibold text-gray-700 cursor-pointer transition disabled:opacity-60"
+                >
+                  <Camera className="w-3.5 h-3.5" />
+                  <span>
+                    {isUploadingPendiriPhoto
+                      ? "Mengunggah..."
+                      : formData.pemimpinSection?.pendiri?.foto
+                      ? "Ganti Foto"
+                      : "Unggah Foto"}
+                  </span>
+                </button>
               </div>
 
               <div>
@@ -1173,60 +1078,14 @@ export default function AdminTentangKamiClient() {
               </div>
 
               {/* Upload Foto Manajer */}
-              <div className="space-y-2">
-                <div
-                  onClick={() => managerPhotoInputRef.current?.click()}
-                  className="relative aspect-[3/4] max-w-[180px] mx-auto rounded-2xl overflow-hidden bg-gray-50 border-2 border-dashed border-gray-300 hover:border-[#561269] hover:bg-purple-50/20 flex items-end justify-center group shadow-xs cursor-pointer transition-all"
-                >
-                  {formData.pemimpinSection?.manager?.foto ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src={formData.pemimpinSection.manager.foto}
-                      alt="Foto Manajer"
-                      className="max-h-full max-w-full object-contain object-bottom drop-shadow-sm group-hover:scale-105 transition-transform duration-300"
-                    />
-                  ) : (
-                    <div className="text-center p-4 self-center">
-                      <ImageIcon className="w-8 h-8 text-gray-400 group-hover:text-[#561269] mx-auto mb-2 transition-colors" />
-                      <p className="text-xs text-gray-400 group-hover:text-gray-600 transition-colors">Klik untuk unggah</p>
-                    </div>
-                  )}
-                  {isUploadingManagerPhoto && (
-                    <div className="absolute inset-0 bg-black/40 backdrop-blur-xs flex flex-col items-center justify-center text-white gap-2">
-                      <Loader2 className="w-6 h-6 animate-spin" />
-                      <span className="text-xs font-semibold">Mengunggah...</span>
-                    </div>
-                  )}
-                </div>
-
-                <input
-                  type="file"
-                  ref={managerPhotoInputRef}
-                  accept="image/*"
-                  className="hidden"
-                  onChange={(e) => {
-                    const file = e.target.files?.[0]
-                    if (file) handleUploadManagerPhoto(file)
-                    e.target.value = ""
-                  }}
-                />
-
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => managerPhotoInputRef.current?.click()}
-                    disabled={isUploadingManagerPhoto}
-                    className="flex-1 py-2 px-3 rounded-xl bg-[#EAB308] hover:bg-[#CA8A04] text-gray-950 text-xs font-bold flex items-center justify-center gap-1.5 transition cursor-pointer shadow-xs disabled:opacity-60"
-                  >
-                    {isUploadingManagerPhoto ? (
-                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                    ) : (
-                      <Upload className="w-3.5 h-3.5" />
-                    )}
-                    <span>
-                      {formData.pemimpinSection?.manager?.foto ? "Ganti Foto Manajer" : "Unggah Foto Manajer"}
+              <div className="rounded-xl border border-gray-200/90 bg-gray-50/60 p-3 flex flex-col gap-2.5">
+                <div className="flex items-center justify-between gap-2 text-[11px]">
+                  <div className="min-w-0">
+                    <span className="font-bold text-gray-700 block">Foto Manajer</span>
+                    <span className="text-[10px] font-medium text-gray-500 block truncate">
+                      PNG Transparan · 600 × 800 px
                     </span>
-                  </button>
+                  </div>
                   {formData.pemimpinSection?.manager?.foto && (
                     <button
                       type="button"
@@ -1248,18 +1107,56 @@ export default function AdminTentangKamiClient() {
                           message: "Foto Manajer dihapus dari form. Jangan lupa klik 'Simpan Perubahan' untuk menerapkan ke website.",
                         })
                       }}
-                      className="p-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200/60 transition cursor-pointer flex items-center justify-center shrink-0 shadow-2xs hover:scale-105 active:scale-95"
+                      className="text-rose-600 hover:text-rose-700 inline-flex items-center gap-1 cursor-pointer shrink-0 font-semibold"
                       title="Hapus Foto Manajer"
                       aria-label="Hapus Foto Manajer"
                     >
-                      <Trash2 className="w-4 h-4" />
+                      <Trash2 className="w-3 h-3" />
+                      <span>Hapus</span>
                     </button>
                   )}
                 </div>
 
-                <p className="text-[11px] text-gray-400 text-center">
-                  Format PNG transparan • Rekomendasi 600 × 800 px (Maks. 5MB)
-                </p>
+                <div className="aspect-[4/3] w-full rounded-lg overflow-hidden bg-white border border-dashed border-gray-300 flex items-center justify-center">
+                  {formData.pemimpinSection?.manager?.foto ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={formData.pemimpinSection.manager.foto}
+                      alt="Foto Manajer"
+                      className="max-h-full max-w-full object-contain"
+                    />
+                  ) : (
+                    <span className="text-[11px] text-gray-400">Belum ada foto</span>
+                  )}
+                </div>
+
+                <input
+                  type="file"
+                  ref={managerPhotoInputRef}
+                  accept="image/*"
+                  className="hidden"
+                  onChange={(e) => {
+                    const file = e.target.files?.[0]
+                    if (file) handleUploadManagerPhoto(file)
+                    e.target.value = ""
+                  }}
+                />
+
+                <button
+                  type="button"
+                  onClick={() => managerPhotoInputRef.current?.click()}
+                  disabled={isUploadingManagerPhoto}
+                  className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg bg-white border border-gray-300 hover:bg-gray-100 text-[11px] font-semibold text-gray-700 cursor-pointer transition disabled:opacity-60"
+                >
+                  <Camera className="w-3.5 h-3.5" />
+                  <span>
+                    {isUploadingManagerPhoto
+                      ? "Mengunggah..."
+                      : formData.pemimpinSection?.manager?.foto
+                      ? "Ganti Foto"
+                      : "Unggah Foto"}
+                  </span>
+                </button>
               </div>
 
               <div>
@@ -1342,23 +1239,24 @@ export default function AdminTentangKamiClient() {
             </div>
           </div>
 
-          {/* Bottom Save Bar inside Tab 5 */}
-          <div className="pt-4 border-t border-gray-100 flex items-center justify-between gap-4">
-            <span className="text-xs font-semibold text-gray-500">
-              {hasUnsavedChanges ? "Ada perubahan yang belum disimpan" : "Semua perubahan telah tersimpan"}
-            </span>
-            <button
-              type="button"
-              onClick={handleSave}
-              disabled={isSaving}
-              className="inline-flex items-center gap-2 px-6 py-2.5 rounded-2xl bg-[#EAB308] hover:bg-[#CA8A04] text-gray-950 text-xs sm:text-sm font-bold shadow-md hover:shadow-lg transition-all hover:scale-[1.02] active:scale-95 disabled:opacity-60 cursor-pointer"
-            >
-              {isSaving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
-              <span>{isSaving ? "Menyimpan..." : "Simpan Perubahan"}</span>
-            </button>
-          </div>
         </div>
       )}
+
+      {/* Bottom Save Bar (Seragam di luar card putih untuk semua tab) */}
+      <div className="hidden sm:flex items-center justify-between gap-4 pt-2">
+        <span className="text-xs font-semibold text-gray-500">
+          {hasUnsavedChanges ? "Ada perubahan yang belum disimpan" : "Semua perubahan telah tersimpan"}
+        </span>
+        <button
+          type="button"
+          onClick={handleSave}
+          disabled={isSaving}
+          className="inline-flex items-center gap-2 px-6 py-2.5 rounded-2xl bg-[#EAB308] hover:bg-[#CA8A04] text-gray-950 text-xs sm:text-sm font-bold shadow-md hover:shadow-lg transition-all hover:scale-[1.02] active:scale-95 disabled:opacity-60 cursor-pointer"
+        >
+          {isSaving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
+          <span>{isSaving ? "Menyimpan..." : "Simpan Perubahan"}</span>
+        </button>
+      </div>
 
       {/* Floating Save Bar on Mobile */}
       <div className="sm:hidden fixed bottom-4 left-4 right-4 z-40 bg-white/95 backdrop-blur-md rounded-2xl p-3 shadow-xl border border-gray-200 flex items-center justify-between gap-3">

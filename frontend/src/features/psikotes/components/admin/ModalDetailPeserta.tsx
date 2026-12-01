@@ -212,50 +212,26 @@ Silakan buka https://empathika.id untuk menyelesaikan asesmen Kakak ya. Terima k
 
   // Template Pesan WA Hasil PDF
   const targetOrangTuaPhone = waOrangTuaDigits || (isAnak ? waPesertaDigits || waPembeliDigits : "");
-  const templateDassOrangTua = `Halo Bapak/Ibu ${namaOrangTua || `Wali dari ${namaPeserta}`},
+  const templateHasilOrangTua = `Halo Bapak/Ibu ${namaOrangTua || `Wali dari ${namaPeserta}`},
 
-Terima kasih telah mempercayakan proses asesmen di Empathika.
-Melalui pesan ini, kami sampaikan dokumen hasil tes ${peserta.paket || "Skrining Kesehatan Mental (DASS)"} ananda ${namaPeserta}.
+Terima kasih telah mempercayakan proses asesmen psikologis ananda ${namaPeserta} kepada Empathika. Melalui pesan ini, kami sampaikan dokumen resmi hasil asesmen psikologis ananda.
 
-Lampiran: Dokumen Hasil Asesmen (${peserta.paket || "DASS"})
-
-Apabila ingin mendiskusikan hasil asesmen atau memerlukan sesi konsultasi/konseling psikologis lebih lanjut, silakan hubungi tim Empathika kembali ya. Terima kasih! 😊🙏`;
-
-  const templateNonDassOrangTua = `Halo Bapak/Ibu ${namaOrangTua || `Wali dari ${namaPeserta}`},
-
-Terima kasih telah mempercayakan proses asesmen psikologis ananda ${namaPeserta} kepada Empathika.
-Melalui pesan ini, kami sampaikan dokumen resmi hasil asesmen psikologis ananda.
-
-Apabila ingin mendiskusikan hasil asesmen bersama psikolog kami, silakan hubungi tim Empathika kembali. Terima kasih! 🙏`;
+Apabila ingin mendiskusikan hasil asesmen bersama psikolog kami, silakan hubungi tim Empathika kembali. Terima kasih!`;
 
   const waResultUrlOrangTua =
     isAnak && targetOrangTuaPhone
-      ? `https://wa.me/${targetOrangTuaPhone}?text=${encodeURIComponent(
-          isDass ? templateDassOrangTua : templateNonDassOrangTua
-        )}`
+      ? `https://wa.me/${targetOrangTuaPhone}?text=${encodeURIComponent(templateHasilOrangTua)}`
       : null;
 
   const targetPesertaPhone = waPesertaDigits || waPembeliDigits;
-  const templateDassPeserta = `Halo Kak ${namaPeserta},
+  const templateHasilPeserta = `Halo Kak ${namaPeserta},
 
-Terima kasih telah mengikuti asesmen di Empathika.
-Melalui pesan ini, kami sampaikan dokumen hasil tes ${peserta.paket || "Skrining Kesehatan Mental (DASS)"} Kakak.
+Terima kasih telah mempercayakan proses asesmen psikologis kepada Empathika. Melalui pesan ini, kami sampaikan dokumen resmi hasil asesmen psikologis Kakak.
 
-Lampiran: Dokumen Hasil Asesmen (${peserta.paket || "DASS"})
-
-Apabila Kakak memerlukan informasi lebih lanjut atau ingin mendiskusikan hasil tes bersama psikolog kami, silakan hubungi tim Empathika kembali ya. Semoga harimu menyenangkan! 😊🙏`;
-
-  const templateNonDassPeserta = `Halo Kak ${namaPeserta},
-
-Terima kasih telah mempercayakan proses asesmen psikologis kepada Empathika.
-Melalui pesan ini, kami sampaikan dokumen resmi hasil asesmen psikologis Kakak.
-
-Apabila ingin mendiskusikan hasil asesmen bersama psikolog kami, silakan hubungi tim Empathika kembali. Terima kasih! 🙏`;
+Apabila ingin mendiskusikan hasil asesmen bersama psikolog kami, silakan hubungi tim Empathika kembali. Terima kasih!`;
 
   const waResultUrlPeserta = targetPesertaPhone
-    ? `https://wa.me/${targetPesertaPhone}?text=${encodeURIComponent(
-        isDass ? templateDassPeserta : templateNonDassPeserta
-      )}`
+    ? `https://wa.me/${targetPesertaPhone}?text=${encodeURIComponent(templateHasilPeserta)}`
     : null;
 
   // Status Telaah & Psikolog
@@ -339,11 +315,11 @@ Kami dari Admin Empathika ingin menanyakan tindak lanjut hasil asesmen psikotes 
 • Nama: ${namaPeserta}
 • Paket: ${peserta.paket}
 • Kode Booking: ${kodeBooking || "—"}
-${keepDateFormatted ? `• Waktu Diambil: ${keepDateFormatted}` : ""}
-${deadlineFormatted ? `• Batas Telaah: ${deadlineFormatted}` : ""}
+${keepDateFormatted ? `• Waktu Ditugaskan: ${keepDateFormatted}` : ""}
+${deadlineFormatted ? `• Batas Review: ${deadlineFormatted}` : ""}
 • Status SLA: ${statusSlaUrgency}
 
-Mohon kesediaannya untuk menuntaskan telaah dan menerbitkan laporan resminya via portal psikolog ya Dok. Terima kasih banyak! 🙏`;
+Mohon kesediaannya untuk menuntaskan review dan menerbitkan laporan resminya via portal psikolog ya Dok. Terima kasih banyak! 🙏`;
 
   const waPsikologUrl = waPsikologDigits
     ? `https://wa.me/${waPsikologDigits}?text=${encodeURIComponent(waMsgToPsikolog)}`
@@ -398,7 +374,7 @@ Mohon kesediaannya untuk menuntaskan telaah dan menerbitkan laporan resminya via
           {/* ───────────────────────────────────────────────────────────── */}
           {/* A. STATUS TELAAH & REVIEWER (HERO BANNER RINGKAS & KONSISTEN) */}
           {/* ───────────────────────────────────────────────────────────── */}
-          {isMenungguReview ? (
+          {!isBiroContext && isMenungguReview ? (
             Boolean(peserta.id_psikolog || peserta.psikolog) ? (
               /* Sudah di-keep oleh psikolog */
               <div className="p-4 rounded-xl bg-purple-50/50 border border-purple-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -420,8 +396,8 @@ Mohon kesediaannya untuk menuntaskan telaah dan menerbitkan laporan resminya via
                   </p>
                   <p className="text-[11px] text-gray-500">
                     {isBiroContext
-                      ? "Sedang dalam proses telaah dan penyusunan laporan resmi psikotes"
-                      : `Ditugaskan pada ${keepDateFormatted || "—"}${deadlineFormatted ? ` • Batas telaah: ${deadlineFormatted}` : ""}`}
+                      ? "Sedang dalam proses review dan penyusunan laporan resmi psikotes"
+                      : `Ditugaskan pada ${keepDateFormatted || "—"}${deadlineFormatted ? ` • Batas review: ${deadlineFormatted}` : ""}`}
                   </p>
                 </div>
 
@@ -445,7 +421,7 @@ Mohon kesediaannya untuk menuntaskan telaah dan menerbitkan laporan resminya via
               <div className="p-4 rounded-xl bg-amber-50/60 border border-amber-100 space-y-3">
                 <div className="space-y-0.5">
                   <span className="text-[10px] uppercase font-bold tracking-wider text-amber-700 block">
-                    {isBiroContext ? "Status Telaah" : "Menunggu Penugasan Psikolog"}
+                    {isBiroContext ? "Status Review" : "Menunggu Penugasan Psikolog"}
                   </span>
                   <p className="font-semibold text-gray-900 text-sm">
                     {isBiroContext ? "Sedang Dalam Antrean Penugasan" : "Pilih Psikolog Pemeriksa"}
@@ -510,10 +486,10 @@ Mohon kesediaannya untuk menuntaskan telaah dan menerbitkan laporan resminya via
                   Laporan Resmi Diterbitkan
                 </span>
                 <p className="font-semibold text-gray-900 text-sm">
-                  Ditelaah oleh: <span className="text-emerald-950 font-bold">{namaPsikolog || "Psikolog Empathika"}</span>
+                  Direview oleh: <span className="text-emerald-950 font-bold">{namaPsikolog || "Psikolog Empathika"}</span>
                 </p>
                 <p className="text-[11px] text-gray-500">
-                  Selesai telaah {peserta.hasil?.tanggal_review ? new Date(peserta.hasil.tanggal_review).toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }) : keepDateFormatted || peserta.tanggal} • Dokumen resmi terbit
+                  Selesai review {peserta.hasil?.tanggal_review ? new Date(peserta.hasil.tanggal_review).toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }) : keepDateFormatted || peserta.tanggal} • Dokumen resmi terbit
                 </p>
               </div>
             </div>
@@ -668,7 +644,7 @@ Mohon kesediaannya untuk menuntaskan telaah dan menerbitkan laporan resminya via
                     ? "Laporan hasil tes DASS siap diunduh atau dikirimkan ke nomor WhatsApp peserta."
                     : "Laporan resmi PDF sudah diverifikasi dan siap diunduh atau dikirimkan ke peserta."
                   : isMenungguReview
-                  ? "Laporan PDF akan otomatis aktif setelah psikolog menuntaskan telaah."
+                  ? "Laporan PDF akan otomatis aktif setelah psikolog menuntaskan review."
                   : "Dokumen akan tersedia secara otomatis setelah peserta menyelesaikan tes."}
               </p>
             </div>
@@ -837,7 +813,7 @@ Mohon kesediaannya untuk menuntaskan telaah dan menerbitkan laporan resminya via
                 Batalkan Penugasan Psikolog?
               </h3>
               <p className="text-xs text-gray-500 mt-1.5 leading-relaxed">
-                Penugasan asesmen untuk <strong className="text-gray-800">{peserta.peserta?.nama_lengkap || peserta.nama}</strong> akan dicabut dari <strong className="text-gray-800">{namaPsikolog || "Psikolog Pemeriksa"}</strong> agar Anda dapat menugaskannya kembali ke psikolog lain. Draf telaah sementara akan dibersihkan.
+                Penugasan asesmen untuk <strong className="text-gray-800">{peserta.peserta?.nama_lengkap || peserta.nama}</strong> akan dicabut dari <strong className="text-gray-800">{namaPsikolog || "Psikolog Pemeriksa"}</strong> agar Anda dapat menugaskannya kembali ke psikolog lain. Draf review sementara akan dibersihkan.
               </p>
             </div>
             <div className="flex items-center justify-end gap-2 pt-2 border-t border-gray-100">

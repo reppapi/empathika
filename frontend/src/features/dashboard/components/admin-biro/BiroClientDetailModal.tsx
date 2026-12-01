@@ -14,6 +14,9 @@ interface BiroClientDetailModalProps {
 export default function BiroClientDetailModal({ isOpen, onClose, client }: BiroClientDetailModalProps) {
   if (!isOpen || !client) return null
 
+  const isPsikotes = client.jenisLayanan === "psikotes" || client.layanan.startsWith("Psikotes:")
+  const isEvent = client.jenisLayanan === "event" || client.layanan.startsWith("Event:")
+
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 font-poppins animate-fadeIn">
       <div className="bg-white rounded-3xl shadow-2xl border border-gray-100 w-full max-w-lg max-h-[92vh] overflow-y-auto p-6 sm:p-7 flex flex-col justify-between">
@@ -96,9 +99,13 @@ export default function BiroClientDetailModal({ isOpen, onClose, client }: BiroC
             <div className="p-3 bg-gray-50/80 rounded-xl border border-gray-100">
               <div className="flex items-center gap-2 text-gray-400 mb-1">
                 <Clock className="w-3.5 h-3.5" />
-                <span className="font-medium text-[11px]">Total Sesi Selesai</span>
+                <span className="font-medium text-[11px]">
+                  {isPsikotes ? "Total Tes Psikotes" : isEvent ? "Total Keikutsertaan" : "Total Sesi"}
+                </span>
               </div>
-              <p className="font-bold text-gray-800">{client.totalSesi} Sesi Konseling</p>
+              <p className="font-bold text-gray-800">
+                {client.totalSesi} {isPsikotes ? "Tes Psikotes" : isEvent ? "Event" : "Sesi Konseling"}
+              </p>
             </div>
           </div>
 
@@ -106,7 +113,11 @@ export default function BiroClientDetailModal({ isOpen, onClose, client }: BiroC
           <div className="flex flex-col gap-3 p-4 bg-purple-50/50 rounded-2xl border border-purple-100/70 mb-5 text-xs">
             <div>
               <span className="text-[11px] font-semibold text-purple-900 uppercase tracking-wider">
-                Fokus Keluhan / Pendampingan
+                {isPsikotes
+                  ? "Jenis Tes / Asesmen"
+                  : isEvent
+                  ? "Program / Event"
+                  : "Fokus Keluhan / Pendampingan"}
               </span>
               <p className="font-bold text-gray-900 text-sm mt-0.5">{client.fokusKonseling}</p>
             </div>
@@ -117,7 +128,9 @@ export default function BiroClientDetailModal({ isOpen, onClose, client }: BiroC
                 <p className="font-bold text-gray-800">{client.layanan}</p>
               </div>
               <div>
-                <span className="text-[11px] text-gray-500">Psikolog / Konselor:</span>
+                <span className="text-[11px] text-gray-500">
+                  {isPsikotes ? "Penanggung Jawab / Psikolog:" : "Psikolog / Konselor:"}
+                </span>
                 <p className="font-bold text-[#561269]">{client.psikologPendamping}</p>
               </div>
             </div>
@@ -126,10 +139,10 @@ export default function BiroClientDetailModal({ isOpen, onClose, client }: BiroC
               <div className="pt-2 border-t border-purple-100/60">
                 <span className="text-[11px] text-gray-500 flex items-center gap-1">
                   <FileText className="w-3 h-3 text-[#561269]" />
-                  Catatan Progres Biro:
+                  {isPsikotes ? "Status Pengerjaan Psikotes:" : "Catatan Progres Biro:"}
                 </span>
                 <p className="text-gray-700 mt-0.5 leading-relaxed italic bg-white p-2.5 rounded-xl border border-purple-100">
-                  &ldquo;{client.catatanKhusus}&rdquo;
+                  {isPsikotes ? client.catatanKhusus : <>&ldquo;{client.catatanKhusus}&rdquo;</>}
                 </p>
               </div>
             )}

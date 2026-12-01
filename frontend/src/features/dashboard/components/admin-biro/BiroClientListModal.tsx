@@ -52,9 +52,6 @@ export default function BiroClientListModal({
                 <h3 className="text-xl font-extrabold text-gray-900 tracking-tight">
                   Daftar Klien Naungan Biro
                 </h3>
-                <span className="text-xs font-bold bg-[#561269]/10 text-[#561269] px-2.5 py-0.5 rounded-full">
-                  Multi-Tenant
-                </span>
               </div>
               <p className="text-xs text-gray-500 mt-0.5">
                 Menampilkan seluruh klien terdaftar di bawah naungan{" "}
@@ -150,7 +147,12 @@ export default function BiroClientListModal({
                         <span className="font-semibold text-gray-700">{client.psikologPendamping}</span>
                       </p>
                       <p className="text-[11px] text-gray-400 mt-0.5">
-                        Fokus: <span className="text-gray-600">{client.fokusKonseling}</span>
+                        {client.jenisLayanan === "psikotes" || client.layanan.startsWith("Psikotes:")
+                          ? "Asesmen:"
+                          : client.jenisLayanan === "event" || client.layanan.startsWith("Event:")
+                          ? "Program:"
+                          : "Fokus:"}{" "}
+                        <span className="text-gray-600">{client.fokusKonseling}</span>
                       </p>
                     </div>
                   </div>
@@ -159,7 +161,14 @@ export default function BiroClientListModal({
                   <div className="flex items-center justify-between sm:justify-end gap-3 shrink-0 pt-2 sm:pt-0 border-t sm:border-t-0 border-gray-100">
                     <div className="text-right hidden md:block">
                       <p className="text-xs font-semibold text-gray-700">{client.telepon}</p>
-                      <p className="text-[11px] text-gray-400">{client.totalSesi} Sesi Konseling</p>
+                      <p className="text-[11px] text-gray-400">
+                        {client.totalSesi}{" "}
+                        {client.jenisLayanan === "psikotes" || client.layanan.startsWith("Psikotes:")
+                          ? "Tes Psikotes"
+                          : client.jenisLayanan === "event" || client.layanan.startsWith("Event:")
+                          ? "Event"
+                          : "Sesi Konseling"}
+                      </p>
                     </div>
 
                     <button
