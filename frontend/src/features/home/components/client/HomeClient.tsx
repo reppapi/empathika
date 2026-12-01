@@ -194,12 +194,7 @@ export default function HomeClient() {
 
   useEffect(() => {
     const loadBanners = async () => {
-      // 1. Cepat: muat dari storage lokal
-      const stored = getStoredBanners()
-      const active = getActiveBanners(stored)
-      setPromoBanners(active)
-
-      // 2. Sinkronkan dengan data backend publik
+      // Ambil data banner terbaru langsung dari backend publik (fallback localStorage ada di dalam bannerService)
       try {
         const res = await bannerService.getPublic()
         if (res && Array.isArray(res.activeBanners)) {
