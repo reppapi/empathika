@@ -287,7 +287,14 @@ export default function AdminPembagianClient() {
         })
       }
 
-      const list = Array.from(biroMap.values()).map((e) => e.rekap)
+      const list = Array.from(biroMap.values())
+        .map((e) => ({
+          ...e.rekap,
+          items: [...e.rekap.items].sort(
+            (a, b) => new Date(b.tanggal).getTime() - new Date(a.tanggal).getTime()
+          ),
+        }))
+        .sort((a, b) => a.namaBiro.localeCompare(b.namaBiro, "id-ID", { sensitivity: "base" }))
       setBiroData(list)
       if (list.length > 0) {
         if (!list.some((b) => b.idBiro === selectedBiroId)) {
