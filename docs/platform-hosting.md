@@ -4,30 +4,31 @@ Dokumen ini berisi daftar final arsitektur platform hosting untuk aplikasi **Emp
 
 ---
 
-## 1. Frontend: Railway *(Next.js Service — 1 Project dengan Backend & Database)*
+## 1. Frontend: Cloudflare Pages *(Rp 0, Legal untuk Bisnis)* — Cadangan: Railway
 
-**Estimasi Biaya:** Gabungan dalam **1 akun / 1 tagihan Railway** bersama Backend & Database (*Trial $5* selama 30 hari pertama, lalu **Hobby Plan** mulai **$5 / bulan (~Rp 80.000)**; estimasi total gabungan FE + BE + DB sekitar **$5 – $8 / bulan** atau **~Rp 80.000 – Rp 130.000 / bulan** tergantung trafik).
-
-**Catatan & Fasilitas:**
-* **100% Legal untuk Bisnis Komersial:** Dapat digunakan untuk operasional bisnis dan transaksi klien tanpa batasan non-komersial.
-* **Node.js Murni (Tanpa Adapter Tambahan):** Next.js 14 Empathika (`middleware.ts`, `rewrites`, rute dinamis `[slug]`, subdomain biro, dan `next/image`) berjalan native persis seperti di lokal tanpa perlu adapter `@opennextjs/cloudflare` atau penyesuaian Edge Runtime.
-* **Mesin Terpisah (*Isolated Container*):** Meskipun satu dashboard project dengan Backend & Database, Frontend berjalan di container/service sendiri. Jika Backend sedang restart atau update, Frontend tetap menyala normal (dan sebaliknya).
-* **Custom Domain & SSL HTTPS:** Gratis dipasang ke domain sendiri (diarahkan lewat Cloudflare DNS).
-* **Kapasitas Aplikasi (*Ephemeral Storage*):** Hingga **100 GB** di Hobby Plan untuk kode dan hasil build Next.js *(tidak dipakai untuk menyimpan file upload)*.
-* **Auto-Deploy dari GitHub:** Otomatis *build* dan *deploy* setiap kali ada `git push` ke branch target (misal `main`).
-* *(Cadangan Alternatif: **Cloudflare Pages** Rp 0 jika suatu saat ingin memisahkan Frontend dari tagihan Railway, dengan memasang adapter `@opennextjs/cloudflare` dan `images: { unoptimized: true }`).*
+**Catatan & Kuota:**
+* **Status Bisnis:** 100% legal untuk website bisnis/komersial.
+* **Estimasi Biaya:** **Rp 0 / bulan (Gratis Selamanya)** — tidak ada biaya RAM/CPU bulanan untuk Frontend *(sehingga tagihan Railway cukup untuk Backend & Database saja di kisaran ~$5 / bulan atau ~Rp 80.000/bulan)*.
+* **Custom Domain & SSL HTTPS:** Gratis pakai domain sendiri tanpa embel-embel `.pages.dev`, dengan sertifikat SSL otomatis.
+* **Bandwidth & File Statis (JS, CSS, HTML):** **Unlimited** (Gratis tanpa batas).
+* **Halaman Dinamis / SSR & `middleware.ts`:** Gratis **100.000 request PER HARI** *(reset setiap hari! Setara ~3 juta kali/bulan — sangat jauh lebih dari cukup untuk website klinik)*.
+* **Kecepatan & Keamanan:** Server *edge* cepat di Indonesia (bebas blokir ISP lokal) dan sudah termasuk proteksi Anti-DDoS bawaan.
+* **Auto-Deploy dari GitHub:** Gratis **500 kali build per bulan** *(sekitar 16 kali `git push` setiap hari)*.
+* **Catatan Teknis:** Next.js 14 Empathika dipasangkan adapter `@opennextjs/cloudflare` dan `images: { unoptimized: true }` di `next.config.js`. Jika saat build muncul kendala kompatibilitas Edge Runtime, cadangan tercepatnya adalah menaruh Frontend di **Railway**.
 
 ---
 
 ## 2. Backend & Database: Railway *(Fastify Service + PostgreSQL Service dalam 1 Project)*
 
+**Estimasi Biaya:** **Rp 0** saat masa *Trial* (saldo awal gratis **$5** selama 30 hari), lalu **Hobby Plan $5 / bulan (~Rp 80.000)** *(karena hanya menjalankan Backend + PostgreSQL, pemakaian umumnya masuk dalam kuota $5 tersebut)*.
+
 **Catatan & Fasilitas:**
-* **Arsitektur 3 Service dalam 1 Project:** Service **Frontend (Next.js)**, **Backend (Fastify)**, dan **Database (PostgreSQL)** dipisah mesinnya tapi berada dalam 1 atap & 1 tagihan. Saat kode backend/frontend di-update, database tetap menyala aman.
+* **Arsitektur 2 Service dalam 1 Project:** Service **Fastify (Backend)** dan Service **PostgreSQL (Database)** dipisah mesinnya tapi berada dalam 1 atap & 1 tagihan. Saat kode backend di-update, database tetap menyala aman.
 * **Server Aktif 24/7 Tanpa *Cold Start*:** Backend tidak pernah "tidur", sehingga *webhook* notifikasi pembayaran **Midtrans** selalu diterima instan tanpa *timeout*.
 * **Jaringan Privat Internal 0 ms:** Komunikasi antara Backend Fastify dan PostgreSQL melewati jaringan internal Railway (tidak lewat internet publik), sehingga query data sangat cepat dan aman.
 * **Kapasitas Penyimpanan Database & Backend:**
   * **Database PostgreSQL (*Volume Storage*):** Hingga **5 GB** di Hobby Plan (30 hari pertama Trial: 0,5 GB), dan bisa diperbesar jika perlu. Karena file berat masuk ke Cloudflare R2, 5 GB data teks/transaksi di PostgreSQL cukup untuk jutaan baris data (puluhan tahun operasional).
-  * **Backend Fastify (*Ephemeral Storage* & RAM):** Ruang aplikasi hingga **100 GB** di Hobby Plan; RAM sangat hemat (~150–300 MB saat berjalan, batas atas hingga 48 GB di Hobby Plan).
+  * **Backend Fastify (*Ephemeral Storage* & RAM):** Ruang aplikasi hingga **100 GB** di Hobby Plan; RAM sangat hemat (~150–250 MB saat berjalan, batas atas hingga 48 GB di Hobby Plan).
 * **Auto-Deploy dari GitHub:** Otomatis *build* dan *deploy* setiap kali ada `git push` ke branch target.
 
 ---
@@ -47,7 +48,7 @@ Dokumen ini berisi daftar final arsitektur platform hosting untuk aplikasi **Emp
   * 🔒 **Bucket Private (`empathika-dokumen`):** Khusus PDF rahasia (Laporan Psikotes/Asesmen, CV pelamar, Proposal) agar tidak bisa diakses sembarang orang.
 * **Catatan Teknis & Akun:**
   * Membutuhkan verifikasi kartu debit/kredit (Visa/Mastercard) atau PayPal saat aktivasi pertama (Rp 0 selama di bawah batas gratis).
-  * Di backend (`backend/src/modules/upload/upload.route.ts`), endpoint upload perlu disambungkan ke R2 agar file tidak hilang saat server Railway *restart*.
+  * Di backend (`backend/src/modules/upload/upload.route.ts`), endpoint upload sudah disiapkan terhubung ke R2 (`backend/src/lib/r2-storage.ts`) agar file tidak hilang saat server Railway *restart*.
   * **Export CSV Transaksi Admin:** Tetap **0 byte** di R2 karena diproses langsung oleh browser via `Blob` (`AdminPembagianClient.tsx`).
 
 ---
@@ -56,5 +57,5 @@ Dokumen ini berisi daftar final arsitektur platform hosting untuk aplikasi **Emp
 
 **Catatan & Fasilitas:**
 * Arahkan *Nameserver* dari penyedia domain ke Cloudflare.
-* Mengatur seluruh alamat subdomain dalam 1 dashboard (`empathika.id` $\rightarrow$ Railway Frontend, `api.empathika.id` $\rightarrow$ Railway Backend, `media.empathika.id` $\rightarrow$ Cloudflare R2 Public).
+* Mengatur seluruh alamat subdomain dalam 1 dashboard (`empathika.id` $\rightarrow$ Cloudflare Pages Frontend, `api.empathika.id` $\rightarrow$ Railway Backend, `media.empathika.id` $\rightarrow$ Cloudflare R2 Public).
 * SSL HTTPS otomatis, proteksi DDoS bawaan, dan akses lancar bebas blokir di seluruh jaringan internet Indonesia.
