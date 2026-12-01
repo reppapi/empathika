@@ -28,7 +28,7 @@ export const adminService = {
     metode?: "ONLINE" | "OFFLINE" | string
     layanan?: string
     force_release?: boolean
-  }) => apiClient.post("/admin/jadwal-slots", payload).then((r) => r.data),
+  }) => apiClient.post("/booking/admin/slots", payload).then((r) => r.data),
 
   deleteJadwalSlot: (slotId: string) =>
     apiClient.delete(`/booking/jadwal-slot/${slotId}`).then((r) => r.data),
@@ -47,10 +47,10 @@ export const adminService = {
       usia?: number
       jenis_kelamin?: string
     }
-  }) => apiClient.post("/admin/sesi-baru", payload).then((r) => r.data),
+  }) => apiClient.post("/booking/admin/sesi", payload).then((r) => r.data),
 
   updateBookingStatus: (id: string, status: "PENDING" | "CONFIRMED" | "COMPLETED" | "CANCELLED") =>
-    apiClient.patch(`/admin/booking/${id}/status`, { status }).then((r) => r.data),
+    apiClient.patch(`/booking/${id}/status`, { status }).then((r) => r.data),
 
   rescheduleBooking: (
     id: string,

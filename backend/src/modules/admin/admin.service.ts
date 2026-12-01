@@ -677,10 +677,9 @@ export class AdminService {
         id: s.id,
         waktu: waktuRange,
         klien: s.client.nama,
-        psikolog:
-          s.jadwal.psikolog?.nama_gelar ||
-          s.jadwal.psikolog?.account?.nama ||
-          (isAsesmen ? 'Asesor' : '-'),
+        psikolog: isAsesmen
+          ? ''
+          : (s.jadwal.psikolog?.nama_gelar || s.jadwal.psikolog?.account?.nama || '-'),
         layanan: s.layanan?.nama || '-',
         metode: (s.metode || 'ONLINE').toUpperCase() === 'OFFLINE' ? 'Offline' : 'Online',
         status: dynamicStatus,

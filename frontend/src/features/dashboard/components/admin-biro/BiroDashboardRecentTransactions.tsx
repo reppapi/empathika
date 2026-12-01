@@ -19,24 +19,11 @@ export default function BiroDashboardRecentTransactions({
       <div>
         <div className="flex items-center justify-between mb-5">
           <div>
-            <div className="flex items-center gap-2">
-              <h3 className="font-bold text-gray-900 text-base">Transaksi Pembayaran Terbaru</h3>
-              <span className="text-[10px] font-bold bg-purple-100 text-[#561269] px-2 py-0.5 rounded-full">
-                Keuangan Biro
-              </span>
-            </div>
+            <h3 className="font-bold text-gray-900 text-base">Transaksi Pembayaran Terbaru</h3>
             <p className="text-xs text-gray-500 mt-0.5">
               Pantau pembayaran layanan klien yang terhubung ke {biroName}
             </p>
           </div>
-
-          <Link
-            href={"/admin-biro/transaksi" as any}
-            className="text-xs font-bold text-[#561269] hover:underline flex items-center gap-1"
-          >
-            Lihat Semua
-            <ArrowRight className="w-3 h-3" />
-          </Link>
         </div>
 
         <div className="flex flex-col gap-3 max-h-[320px] overflow-y-auto pr-1.5 admin-table-scrollbar">

@@ -86,18 +86,28 @@ export default function JadwalHariIniSection({
       )
     })
   }, [nearestSessions, nearestSession])
+  const isToday = useMemo(() => {
+    const now = new Date()
+    const todayStr = `${now.getDate().toString().padStart(2, "0")}/${(now.getMonth() + 1).toString().padStart(2, "0")}/${now.getFullYear()}`
+    return formattedDate === todayStr
+  }, [formattedDate])
+
   return (
     <div className="mt-4 flex flex-col gap-4 font-poppins">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
         <div>
-          <h2 className="text-lg font-bold text-gray-900 mb-0.5">Sesi Klien Hari Ini</h2>
+          <h2 className="text-lg font-bold text-gray-900 mb-0.5">
+            {isToday ? "Sesi Klien Hari Ini" : `Sesi Klien (${formattedDate})`}
+          </h2>
           <p className="text-sm text-gray-500">
-            Jadwal sesi klien dalam satu hari, diutamakan waktu terdekat yang akan datang.
+            {isToday
+              ? "Jadwal sesi klien dalam satu hari, diutamakan waktu terdekat yang akan datang."
+              : `Jadwal sesi klien untuk tanggal terpilih (${formattedDate}).`}
           </p>
         </div>
         <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-purple-100 text-[#561269] text-xs font-semibold self-start sm:self-auto shadow-xs">
           <Clock className="w-3.5 h-3.5" />
-          Hari Ini • {formattedDate}
+          {isToday ? `Hari Ini • ${formattedDate}` : `Tanggal Terpilih • ${formattedDate}`}
         </span>
       </div>
 
@@ -329,7 +339,11 @@ export default function JadwalHariIniSection({
       ) : (
         <div className="bg-emerald-50/70 border border-emerald-200 rounded-2xl p-4 flex items-center gap-3 text-emerald-800 text-sm font-medium">
           <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0" />
-          <span>Semua sesi klien untuk hari ini telah selesai atau belum ada jadwal mendesak lainnya.</span>
+          <span>
+            {isToday
+              ? "Semua sesi klien untuk hari ini telah selesai atau belum ada jadwal mendesak lainnya."
+              : `Semua sesi klien untuk tanggal ${formattedDate} telah selesai atau belum ada jadwal mendesak lainnya.`}
+          </span>
         </div>
       )}
 
@@ -393,7 +407,9 @@ export default function JadwalHariIniSection({
                           {item.waktu}
                         </p>
                       </div>
-                      <p className="text-xs text-gray-500 mt-0.5">Hari Ini</p>
+                      <p className="text-xs text-gray-500 mt-0.5">
+                        {isToday ? "Hari Ini" : formattedDate}
+                      </p>
                     </td>
                     <td className="py-4 px-6 min-w-[130px]">
                       <p className="font-extrabold text-gray-900 whitespace-nowrap">{item.namaKlien}</p>

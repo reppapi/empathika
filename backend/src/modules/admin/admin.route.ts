@@ -444,9 +444,11 @@ export default async function adminRoutes(fastify: FastifyInstance) {
   // ── Kirim Ulang Tautan Aktivasi Tenaga Ahli / Biro ──────────────
   // Didaftarkan sebelum /:id agar tidak tertangkap rute dinamis
   fastify.post('/resend-activation', {
+    preHandler: [adminGuard],
     schema: {
       tags: ['Admin'],
       summary: 'Kirim ulang / generate ulang token aktivasi akun tenaga ahli atau biro',
+      security: [{ bearerAuth: [] }],
       body: resendActivationSchema,
     },
     handler: controller.resendActivation,

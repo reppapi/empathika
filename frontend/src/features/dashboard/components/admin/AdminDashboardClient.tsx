@@ -105,7 +105,7 @@ export default function AdminDashboardClient() {
     setSessionsLoading(true)
     setSessionsError(null)
     adminService
-      .getDashboardTodaySessions({ limit: 5 })
+      .getDashboardTodaySessions({ limit: 50 })
       .then((res: any) => {
         if (res && Array.isArray(res.sessions)) {
           setSessions(res.sessions)

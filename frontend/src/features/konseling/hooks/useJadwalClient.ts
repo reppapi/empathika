@@ -457,6 +457,15 @@ export function useJadwalClient(options?: UseJadwalClientOptions) {
       }
 
       const norm = matchedMetode.toLowerCase()
+      if (mode === "asesmen") {
+        setAllowedMethods({
+          online: false,
+          offline: true,
+        })
+        setMetode("Offline")
+        return
+      }
+
       const hasOnline = norm.includes("online") || norm === "keduanya" || norm === "semua"
       const hasOffline = norm.includes("offline") || norm === "keduanya" || norm === "semua"
 
@@ -573,6 +582,11 @@ export function useJadwalClient(options?: UseJadwalClientOptions) {
   }
 
   const handleSetMetode = (newMetode: string) => {
+    if (mode === "asesmen") {
+      setMetode("Offline")
+      options?.onMetodeChange?.("Offline")
+      return
+    }
     setMetode(newMetode)
     options?.onMetodeChange?.(newMetode)
   }
@@ -600,8 +614,13 @@ export function useJadwalClient(options?: UseJadwalClientOptions) {
   // Helper: Validasi apakah slot ketersediaan sah untuk layanan dan metode yang dipilih klien
   const isSlotApplicableToService = useCallback(
     (slot: any, service: any, chosenMetode: string): boolean => {
-      const defaultLayanan = mode === "asesmen" ? (options?.asesmenPackage?.title || "Asesmen Minat Bakat") : "Konsultasi Individu"
-      const defaultAllSlot = mode === "asesmen" ? "semua layanan asesmen" : "semua layanan konsultasi"
+      // Untuk sesi asesmen klinik, seluruh slot dengan tipe ASESMEN yang dibuka admin berlaku umum untuk seluruh layanan asesmen
+      if (mode === "asesmen") {
+        return true
+      }
+
+      const defaultLayanan = "Konsultasi Individu"
+      const defaultAllSlot = "semua layanan konsultasi"
 
       const slotLayanan = (slot.layanan || defaultAllSlot).trim()
       const serviceNameNorm = ((service?.nama || service?.layanan || serviceName || defaultLayanan) as string)
@@ -619,8 +638,7 @@ export function useJadwalClient(options?: UseJadwalClientOptions) {
         slotLayananNorm === "semua" ||
         slotLayananNorm === "semua layanan konsultasi" ||
         slotLayananNorm === "semua layanan asesmen" ||
-        (mode === "konseling" && slotLayananNorm === "konsultasi") ||
-        (mode === "asesmen" && slotLayananNorm === "asesmen")
+        (mode === "konseling" && slotLayananNorm === "konsultasi")
 
       if (!isGenericSlot) {
         const matchSpecific =
@@ -728,15 +746,10 @@ export function useJadwalClient(options?: UseJadwalClientOptions) {
       setDatesWithSlots(dateObjects)
       setEarliestAvailableDate(earliest)
 
-      // Jika tanggal belum ditentukan dari URL search param dan hari ini tidak memiliki slot,
-      // otomatis alihkan kalender ke tanggal terdekat yang memiliki slot
+      // Pertahankan tanggal hari ini sebagai tanggal default kalender, jangan melompat otomatis agar user tidak bingung
       if (!tanggalParam && !options?.initialDate) {
         setDate((currentDate) => {
-          if (!currentDate) return earliest || todayStart
-          const currentKey = formatDateToKey(currentDate)
-          if (!datesFound.has(currentKey) && earliest) {
-            return earliest
-          }
+          if (!currentDate) return todayStart
           return currentDate
         })
       }
@@ -783,7 +796,7 @@ export function useJadwalClient(options?: UseJadwalClientOptions) {
         if (slot.status && slot.status !== "TERSEDIA") return
 
         const timeKey = (slot.jam_mulai || "").trim().substring(0, 5)
-        const effectiveMetode = slot.metode || "Keduanya"
+        const effectiveMetode = slot.metode || (mode === "asesmen" ? "Offline" : "Keduanya")
         candidateSlotsMap.set(timeKey, {
           ...slot,
           jam_mulai: timeKey,

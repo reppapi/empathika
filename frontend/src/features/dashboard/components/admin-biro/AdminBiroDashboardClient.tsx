@@ -1,15 +1,13 @@
 "use client"
 
 import React, { useState, useEffect } from "react"
-import { useRouter, useSearchParams } from "next/navigation"
-import { Calendar, Users, Wallet, Users as UsersIcon, CheckCircle2 as CheckCircle2Icon, Sparkles, Clock } from "lucide-react"
+import { Calendar, Wallet, Users as UsersIcon, CheckCircle2 as CheckCircle2Icon, Sparkles, Clock } from "lucide-react"
 
 import DashboardStatCards from "../admin/DashboardStatCards"
 import BiroDashboardChart from "./BiroDashboardChart"
 import BiroDashboardTodaySessions from "./BiroDashboardTodaySessions"
 import BiroDashboardRecentTransactions from "./BiroDashboardRecentTransactions"
 import BiroClientDetailModal from "./BiroClientDetailModal"
-import BiroClientListModal from "./BiroClientListModal"
 
 import { TodaySessionItem, RecentTransactionItem } from "../../types"
 import { BiroClientProfile, BiroTenantData } from "../../data/biroDashboardData"
@@ -94,8 +92,6 @@ const getCleanInitialTenant = (
 })
 
 export default function AdminBiroDashboardClient() {
-  const router = useRouter()
-  const searchParams = useSearchParams()
   const { user } = useAuthStore()
 
   const [activeTenant, setActiveTenant] = useState<BiroTenantData>(() => {
@@ -103,6 +99,7 @@ export default function AdminBiroDashboardClient() {
     const cachedName = typeof window !== "undefined" ? localStorage.getItem("biro_name") : null
     return getCleanInitialTenant(user?.id, cachedName || user?.name || "Biro Mitra", cachedColor || "#561269")
   })
+  const [todaySessionsTotal, setTodaySessionsTotal] = useState<number>(0)
 
   useEffect(() => {
     let isMounted = true
@@ -162,9 +159,10 @@ export default function AdminBiroDashboardClient() {
 
       // 3. Ambil Sesi Konseling Hari Ini Biro (top 5 sesi terdekat)
       adminService
-        .getDashboardTodaySessions({ limit: 5, ...(targetBiroId ? { biroId: targetBiroId } : {}) })
+        .getDashboardTodaySessions({ limit: 50, ...(targetBiroId ? { biroId: targetBiroId } : {}) })
         .then((res: any) => {
           if (!isMounted || !Array.isArray(res?.sessions)) return
+          setTodaySessionsTotal(typeof res.totalCount === "number" ? res.totalCount : res.sessions.length)
           setActiveTenant((prev) => ({
             ...prev,
             todaySessions: res.sessions,
@@ -288,35 +286,8 @@ export default function AdminBiroDashboardClient() {
   const clients = currentTenant.clients
 
   // Modals state
-  const modalParam = searchParams ? searchParams.get("modal") : null
-  const [isClientListOpen, setIsClientListOpen] = useState(modalParam === "clients")
   const [isClientDetailOpen, setIsClientDetailOpen] = useState(false)
-  const [returnToClientList, setReturnToClientList] = useState(false)
   const [selectedClient, setSelectedClient] = useState<BiroClientProfile | null>(null)
-
-  // Sinkronkan modal saat query param URL berubah (misal tombol Back / Forward browser)
-  useEffect(() => {
-    const m = searchParams ? searchParams.get("modal") : null
-    setIsClientListOpen(m === "clients")
-  }, [searchParams])
-
-  const handleOpenClientList = () => {
-    setIsClientListOpen(true)
-    const params = new URLSearchParams(searchParams ? searchParams.toString() : "")
-    params.set("modal", "clients")
-    const qs = params.toString()
-    const targetUrl = qs ? `/admin-biro?${qs}` : "/admin-biro"
-    router.replace(targetUrl as any, { scroll: false })
-  }
-
-  const handleCloseClientList = () => {
-    setIsClientListOpen(false)
-    const params = new URLSearchParams(searchParams ? searchParams.toString() : "")
-    params.delete("modal")
-    const qs = params.toString()
-    const targetUrl = qs ? `/admin-biro?${qs}` : "/admin-biro"
-    router.replace(targetUrl as any, { scroll: false })
-  }
 
   const currentDate = new Intl.DateTimeFormat("id-ID", {
     weekday: "long",
@@ -327,7 +298,6 @@ export default function AdminBiroDashboardClient() {
 
   // Buka detail klien berdasarkan nama dari daftar sesi hari ini
   const handleSelectClientByName = (clientName: string) => {
-    setReturnToClientList(false)
     const found = clients.find(
       (c) => c.nama.toLowerCase() === clientName.toLowerCase()
     )
@@ -375,23 +345,12 @@ export default function AdminBiroDashboardClient() {
           </p>
         </div>
 
-        {/* Kolom Kanan: Tanggal & Tombol Lihat Daftar Klien Biro */}
-        <div className="flex flex-col items-start sm:items-end justify-center gap-2.5 shrink-0 w-full sm:w-auto">
-          {/* Atas: Tanggal Hari Ini */}
+        {/* Kolom Kanan: Tanggal Hari Ini */}
+        <div className="flex flex-col items-start sm:items-end justify-center shrink-0 w-full sm:w-auto">
           <div className="flex items-center gap-2 bg-gray-50 border border-gray-200/90 px-3.5 py-1.5 rounded-xl text-xs font-semibold text-gray-700 shadow-2xs">
             <Calendar className="w-3.5 h-3.5 text-[#8a720d]" />
             <span>{currentDate}</span>
           </div>
-
-          {/* Bawah: Tombol Direktori Klien Biro */}
-          <button
-            type="button"
-            onClick={handleOpenClientList}
-            className="w-full sm:w-auto flex items-center justify-center gap-2 bg-[#561269] hover:bg-[#430d52] text-white px-5 py-2.5 rounded-xl text-xs font-bold shadow-xs hover:shadow transition-all active:scale-98 cursor-pointer"
-          >
-            <Users className="w-4 h-4" />
-            <span>Daftar Klien Biro ({clients.length})</span>
-          </button>
         </div>
       </div>
 
@@ -408,9 +367,9 @@ export default function AdminBiroDashboardClient() {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <BiroDashboardTodaySessions
           sessions={sessions}
-          clients={clients}
+          totalCount={todaySessionsTotal}
           biroName={currentTenant.biroName}
-          onOpenClientList={handleOpenClientList}
+          themeColor={currentTenant.color}
           onSelectClientByName={handleSelectClientByName}
         />
         <BiroDashboardRecentTransactions
@@ -419,29 +378,10 @@ export default function AdminBiroDashboardClient() {
         />
       </div>
 
-      {/* ── Modal Direktori Roster Klien Biro ── */}
-      <BiroClientListModal
-        isOpen={isClientListOpen}
-        onClose={handleCloseClientList}
-        clients={clients}
-        biroName={currentTenant.biroName}
-        onSelectClient={(client) => {
-          setReturnToClientList(true)
-          setSelectedClient(client)
-          setIsClientDetailOpen(true)
-        }}
-      />
-
       {/* ── Modal Detail Profil Klien ── */}
       <BiroClientDetailModal
         isOpen={isClientDetailOpen}
-        onClose={() => {
-          setIsClientDetailOpen(false)
-          if (returnToClientList) {
-            setReturnToClientList(false)
-            handleOpenClientList()
-          }
-        }}
+        onClose={() => setIsClientDetailOpen(false)}
         client={selectedClient}
       />
     </div>

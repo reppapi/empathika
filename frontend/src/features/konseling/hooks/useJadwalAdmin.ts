@@ -1023,7 +1023,10 @@ export function useJadwalAdmin(options?: { isBiroContext?: boolean }) {
     })
 
     bookedSessions.forEach((bs) => {
-      // Di jadwal mingguan admin, hanya masukkan sesi yang sudah dibooking oleh klien
+      // Di jadwal mingguan admin, masukkan sesi yang sudah dibooking dan slot asesmen yang dibuka admin
+      const isAsesmen =
+        (bs.tipe_jadwal || "").toUpperCase() === "ASESMEN" ||
+        (bs.layanan || "").toLowerCase().includes("asesmen")
       const isUnbooked =
         bs.isAvailableSlot ||
         bs.status === "Tersedia" ||
@@ -1032,7 +1035,7 @@ export function useJadwalAdmin(options?: { isBiroContext?: boolean }) {
         bs.layanan === "Slot Tersedia" ||
         bs.layanan === "Slot Asesmen" ||
         bs.layanan === "Asesmen Tersedia"
-      if (isUnbooked) return
+      if (isUnbooked && !isAsesmen) return
 
       const existingIdx = combined.findIndex(
         (c) =>
@@ -1053,6 +1056,9 @@ export function useJadwalAdmin(options?: { isBiroContext?: boolean }) {
 
     const cancelledList = getCancelledSessions()
     return combined.filter((s) => {
+      const isAsesmen =
+        (s.tipe_jadwal || "").toUpperCase() === "ASESMEN" ||
+        (s.layanan || "").toLowerCase().includes("asesmen")
       const isUnbooked =
         s.isAvailableSlot ||
         s.status === "Tersedia" ||
@@ -1061,7 +1067,7 @@ export function useJadwalAdmin(options?: { isBiroContext?: boolean }) {
         s.layanan === "Slot Tersedia" ||
         s.layanan === "Slot Asesmen" ||
         s.layanan === "Asesmen Tersedia"
-      if (isUnbooked) return false
+      if (isUnbooked && !isAsesmen) return false
       if (s.status === "Dibatalkan" || isSessionCancelled(s, cancelledList)) return false
       return true
     })

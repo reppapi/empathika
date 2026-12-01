@@ -593,9 +593,10 @@ export class BookingService {
     }
     const slots = await this.repo.findJadwalTersedia(resolvedQuery)
 
-    const now = new Date()
-    const todayStr = formatDateToString(now)
-    const currentMinutes = now.getHours() * 60 + now.getMinutes()
+    // Pastikan perhitungan tanggal dan jam akurat sesuai zona waktu WIB (UTC+7)
+    const wibNow = new Date(Date.now() + 7 * 60 * 60 * 1000)
+    const todayStr = wibNow.toISOString().split('T')[0]
+    const currentMinutes = wibNow.getUTCHours() * 60 + wibNow.getUTCMinutes()
 
     // Filter slot yang jamnya sudah terlewat jika tanggalnya adalah hari ini atau lampau
     const upcomingSlots = slots.filter((slot) => {
@@ -624,7 +625,7 @@ export class BookingService {
       jam_mulai: formatTimeToString(slot.jam_mulai),
       jam_selesai: formatTimeToString(slot.jam_selesai),
       label_waktu: `${formatTimeToString(slot.jam_mulai)} - ${formatTimeToString(slot.jam_selesai)}`,
-      metode: (slot as any).metode || 'ONLINE',
+      metode: slot.tipe_jadwal === 'ASESMEN' ? 'OFFLINE' : ((slot as any).metode || 'ONLINE'),
       status: slot.status,
       tipe_jadwal: slot.tipe_jadwal,
     }))

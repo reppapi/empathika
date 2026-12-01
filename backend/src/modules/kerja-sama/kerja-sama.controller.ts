@@ -1,7 +1,6 @@
 import type { FastifyRequest, FastifyReply } from 'fastify'
-import { createWriteStream, mkdirSync, existsSync } from 'node:fs'
-import { join, extname } from 'node:path'
-import { env } from '../../config/env'
+import { extname } from 'node:path'
+import { uploadToStorage } from '../../lib/r2-storage'
 import { KerjaSamaService } from './kerja-sama.service'
 import type {
   CreatePengajuanInput,
@@ -237,11 +236,6 @@ export class KerjaSamaController {
         chunks.push(chunk)
       }
 
-      const dir = join(process.cwd(), 'public', 'uploads', 'proposals')
-      if (!existsSync(dir)) {
-        mkdirSync(dir, { recursive: true })
-      }
-
       const originalName = data.filename || 'proposal.pdf'
       const ext = extname(originalName) || '.pdf'
       const cleanBaseName = originalName
@@ -249,18 +243,15 @@ export class KerjaSamaController {
         .replace(/[^a-zA-Z0-9_-]/g, '_')
         .slice(0, 40)
       const filename = `${Date.now()}_${cleanBaseName}${ext}`
-      const filepath = join(dir, filename)
 
-      const writeStream = createWriteStream(filepath)
-      writeStream.write(Buffer.concat(chunks))
-      writeStream.end()
-      await new Promise<void>((resolve, reject) => {
-        writeStream.on('finish', () => resolve())
-        writeStream.on('error', (err) => reject(err))
+      const { url } = await uploadToStorage({
+        buffer: Buffer.concat(chunks),
+        key: `proposals/${filename}`,
+        contentType: data.mimetype || 'application/pdf',
+        visibility: 'private',
+        localSubdir: 'proposals',
+        filename,
       })
-
-      const baseUrl = env.BASE_URL ?? `http://localhost:${env.PORT ?? 5000}`
-      const url = `${baseUrl}/uploads/proposals/${filename}`
 
       return reply.code(200).send({
         success: true,

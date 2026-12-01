@@ -35,6 +35,13 @@ const envSchema = z.object({
   SMTP_PASS: z.string().optional(),
   EMAIL_FROM: z.string().optional(),
   GOOGLE_CLIENT_ID: z.string().optional(),
+  // Cloudflare R2 Object Storage (opsional di dev; wajib di production)
+  R2_ACCOUNT_ID: z.string().optional(),
+  R2_ACCESS_KEY_ID: z.string().optional(),
+  R2_SECRET_ACCESS_KEY: z.string().optional(),
+  R2_PUBLIC_BUCKET: z.string().optional().default("empathika-media"),
+  R2_PRIVATE_BUCKET: z.string().optional().default("empathika-dokumen"),
+  R2_PUBLIC_URL: z.string().optional(),
 })
 
 const parsed = envSchema.safeParse(process.env)

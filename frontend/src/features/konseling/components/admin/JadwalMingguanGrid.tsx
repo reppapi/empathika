@@ -123,6 +123,9 @@ export default function JadwalMingguanGrid({
             {weekDays.map((wd, i) => {
               const sessions = currentWeekAllSessions
                 .filter((s) => {
+                  const isAsesmen =
+                    (s.layanan && s.layanan.toLowerCase().includes("asesmen")) ||
+                    Boolean((s as any).tipe_jadwal && (s as any).tipe_jadwal.toUpperCase() === "ASESMEN")
                   const isUnbooked =
                     s.isAvailableSlot ||
                     s.status === "Tersedia" ||
@@ -133,7 +136,7 @@ export default function JadwalMingguanGrid({
                     s.layanan === "Asesmen Tersedia"
                   const isCancelled = !isUnbooked && (s.status === "Dibatalkan" || (s as any).isCancelled)
                   return (
-                    !isUnbooked &&
+                    (!isUnbooked || isAsesmen) &&
                     !isCancelled &&
                     s.date === wd.dateKey &&
                     matchLayanan(s.layanan, selectedLayanan)
@@ -450,11 +453,15 @@ export default function JadwalMingguanGrid({
           <span className="text-xs font-bold text-amber-800">Sesi Reschedule</span>
         </div>
         <div className="flex items-center gap-2">
+          <span className="w-2.5 h-2.5 rounded-full bg-[#561269]"></span>
+          <span className="text-xs font-bold text-[#561269]">Slot Asesmen Tersedia</span>
+        </div>
+        <div className="flex items-center gap-2">
           <span className="w-2.5 h-2.5 rounded-full bg-gray-400"></span>
           <span className="text-xs font-bold text-gray-500">Sesi Selesai / Lewat (Riwayat Masa Lalu)</span>
         </div>
         <span className="text-[11px] text-gray-400">
-          * Jadwal mingguan hanya menampilkan sesi konsultasi dan asesmen yang telah dibooking oleh klien.
+          * Jadwal mingguan menampilkan sesi konsultasi, asesmen yang dibooking, serta slot asesmen yang dibuka.
         </span>
       </div>
     </div>

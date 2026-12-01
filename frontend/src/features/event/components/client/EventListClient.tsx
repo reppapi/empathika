@@ -5,13 +5,13 @@ import { useSearchParams, useRouter, usePathname } from "next/navigation"
 import Image from "next/image"
 import Link from "next/link"
 import { eventService, EventItemApi, EventDokumentasiApi } from "@/services/event.service"
+import { layananService } from "@/services/layanan.service"
 import { useTenantContext } from "@/context/TenantContext"
 import { ImageIcon, ArrowRight, ChevronDown, Filter } from "lucide-react"
 import ClientDokumentasiDetailModal from "./ClientDokumentasiDetailModal"
 import {
   ARSIP_KATEGORI_TABS,
   ArsipKategoriTab,
-  DOKUMENTASI_WORKSHOP_PILLS,
 } from "@/features/event/constants/eventConstants"
 
 export function EventListClient() {
@@ -29,6 +29,7 @@ export function EventListClient() {
   const [selectedDokumentasi, setSelectedDokumentasi] = useState<EventDokumentasiApi | null>(null)
   const [selectedCategoryTab, setSelectedCategoryTab] = useState<ArsipKategoriTab>("SEMINAR")
   const [selectedWorkshopPill, setSelectedWorkshopPill] = useState<string>("Semua")
+  const [workshopPills, setWorkshopPills] = useState<string[]>(["Semua"])
   const [isWorkshopDropdownOpen, setIsWorkshopDropdownOpen] = useState<boolean>(false)
   const [showAllArsip, setShowAllArsip] = useState<boolean>(false)
 
@@ -60,13 +61,17 @@ export function EventListClient() {
     async function fetchData() {
       setLoading(true)
       try {
-        const [resEvents, resDokumentasi] = await Promise.all([
+        const [resEvents, resDokumentasi, resWorkshop] = await Promise.all([
           eventService.getList({ limit: 50 }).catch((e) => {
             console.error("Gagal memuat event:", e)
             return null
           }),
           eventService.getDokumentasiList({ limit: 50 }).catch((e) => {
             console.error("Gagal memuat dokumentasi:", e)
+            return null
+          }),
+          layananService.getList({ kategori: "WORKSHOP", aktif: true }).catch((e) => {
+            console.error("Gagal memuat layanan workshop:", e)
             return null
           }),
         ])
@@ -76,6 +81,25 @@ export function EventListClient() {
         }
         if (resDokumentasi?.data) {
           setDokumentasiList(resDokumentasi.data)
+        }
+        if (resWorkshop?.data && Array.isArray(resWorkshop.data)) {
+          const dbWorkshopNames = resWorkshop.data
+            .map((w) => w.nama?.trim())
+            .filter((name): name is string => Boolean(name && name.length > 0))
+
+          const list: string[] = ["Semua"]
+          const seen = new Set<string>(["semua"])
+
+          // Murni hanya mengambil nama layanan workshop dari database admin
+          for (const name of dbWorkshopNames) {
+            const key = name.toLowerCase()
+            if (!seen.has(key)) {
+              seen.add(key)
+              list.push(name)
+            }
+          }
+
+          setWorkshopPills(list)
         }
       } catch (err) {
         console.error("Gagal memuat data event/dokumentasi:", err)
@@ -385,12 +409,14 @@ export function EventListClient() {
               const katNorm = (dok.kategori || "").toLowerCase().replace(/\s+/g, "")
               const judulNorm = (dok.judul || "").toLowerCase().replace(/\s+/g, "")
               const deskNorm = (dok.deskripsi || "").toLowerCase().replace(/\s+/g, "")
+              const cleanPill = pillNorm.replace(/^(workshop|pelatihan)/, "")
 
               return (
                 katNorm === pillNorm ||
                 katNorm.includes(pillNorm) ||
                 judulNorm.includes(pillNorm) ||
-                deskNorm.includes(pillNorm)
+                deskNorm.includes(pillNorm) ||
+                (cleanPill.length >= 3 && (judulNorm.includes(cleanPill) || deskNorm.includes(cleanPill)))
               )
             })
 
@@ -473,7 +499,7 @@ export function EventListClient() {
                               Pilih Topik Workshop
                             </p>
                             <div className="max-h-60 overflow-y-auto space-y-0.5 pr-0.5 custom-scrollbar">
-                              {DOKUMENTASI_WORKSHOP_PILLS.map((pill) => {
+                              {workshopPills.map((pill) => {
                                 const isPillSelected = selectedWorkshopPill === pill
                                 return (
                                   <button
