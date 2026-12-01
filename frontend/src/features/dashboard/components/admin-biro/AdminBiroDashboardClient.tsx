@@ -159,7 +159,7 @@ export default function AdminBiroDashboardClient() {
 
       // 3. Ambil Sesi Konseling Hari Ini Biro (top 5 sesi terdekat)
       adminService
-        .getDashboardTodaySessions({ limit: 5, ...(targetBiroId ? { biroId: targetBiroId } : {}) })
+        .getDashboardTodaySessions({ limit: 50, ...(targetBiroId ? { biroId: targetBiroId } : {}) })
         .then((res: any) => {
           if (!isMounted || !Array.isArray(res?.sessions)) return
           setTodaySessionsTotal(typeof res.totalCount === "number" ? res.totalCount : res.sessions.length)

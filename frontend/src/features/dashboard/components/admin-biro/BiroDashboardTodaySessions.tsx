@@ -71,7 +71,14 @@ export default function BiroDashboardTodaySessions({
                       <span className="text-[10px] text-gray-400 font-medium">({session.metode})</span>
                     </div>
                     <p className="text-[11px] text-gray-500">
-                      {session.layanan} • <span className="font-semibold text-gray-700">{session.psikolog}</span>
+                      {session.layanan}
+                      {!(session.layanan || "").toLowerCase().includes("asesmen") &&
+                        session.psikolog &&
+                        session.psikolog.trim() !== "" && (
+                          <>
+                            {" "}• <span className="font-semibold text-gray-700">{session.psikolog}</span>
+                          </>
+                        )}
                     </p>
                   </div>
                 </div>

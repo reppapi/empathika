@@ -35,7 +35,7 @@ export default function DashboardTodaySessions({
         </Link>
       </div>
 
-      <div className="flex flex-col gap-3 max-h-[380px] overflow-y-auto pr-1">
+      <div className="flex flex-col gap-3 max-h-[340px] overflow-y-auto pr-1.5 admin-table-scrollbar">
         {isLoading ? (
           <div className="flex flex-col gap-3 animate-pulse">
             {[1, 2, 3].map((i) => (
@@ -72,7 +72,10 @@ export default function DashboardTodaySessions({
             Belum ada jadwal sesi konseling untuk hari ini.
           </div>
         ) : (
-          sessions.map((session, idx) => (
+          sessions.map((session, idx) => {
+            const isAsesmen = (session.layanan || "").toLowerCase().includes("asesmen")
+            const showPsikolog = !isAsesmen && Boolean(session.psikolog && session.psikolog.trim() !== "")
+            return (
             <div
               key={idx}
               className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 p-3.5 rounded-xl bg-gray-50/70 border border-gray-100 hover:bg-gray-50 transition-colors animate-fadeIn"
@@ -84,7 +87,12 @@ export default function DashboardTodaySessions({
                 <div>
                   <h4 className="text-xs font-bold text-gray-900">{session.klien}</h4>
                   <p className="text-[11px] text-gray-500">
-                    {session.layanan} • <span className="font-semibold text-gray-700">{session.psikolog}</span>
+                    {session.layanan}
+                    {showPsikolog && (
+                      <>
+                        {" "}• <span className="font-semibold text-gray-700">{session.psikolog}</span>
+                      </>
+                    )}
                   </p>
                 </div>
               </div>
@@ -109,7 +117,8 @@ export default function DashboardTodaySessions({
                 </AdminStatusBadge>
               </div>
             </div>
-          ))
+            )
+          })
         )}
       </div>
 
