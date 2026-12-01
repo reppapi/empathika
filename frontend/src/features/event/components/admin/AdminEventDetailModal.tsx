@@ -14,6 +14,7 @@ import {
   User,
   Edit,
   CheckCircle2,
+  XCircle,
   Ticket,
   Video,
   MessageCircle,
@@ -68,6 +69,12 @@ export default function AdminEventDetailModal({
 }: AdminEventDetailModalProps) {
   const [currentEvent, setCurrentEvent] = useState<AdminEventData | null>(event)
   const [updating, setUpdating] = useState(false)
+
+  // State modal konfirmasi pembatalan & refund massal
+  const [showCancelModal, setShowCancelModal] = useState(false)
+  const [cancelReason, setCancelReason] = useState("")
+  const [cancelError, setCancelError] = useState<string | null>(null)
+  const [cancelling, setCancelling] = useState(false)
 
   // State untuk daftar peserta di dalam modal
   const [showPeserta, setShowPeserta] = useState(false)
@@ -168,8 +175,26 @@ export default function AdminEventDetailModal({
 
         {/* Konten Modal (Scrollable) */}
         <div className="flex-1 overflow-y-auto px-6 sm:px-8 py-6 space-y-6 bg-[#FBFBFC]">
+          {(currentEvent.status as string) === "Dibatalkan" && (
+            <div className="flex items-center gap-2.5 rounded-2xl border border-gray-300 bg-gray-200/80 px-4 py-3 text-gray-700">
+              <XCircle className="w-5 h-5 text-gray-600 shrink-0" />
+              <div>
+                <p className="text-xs font-bold uppercase tracking-wide text-gray-800">Event Dibatalkan</p>
+                <p className="text-[11px] text-gray-600">
+                  Event ini telah dibatalkan.
+                </p>
+              </div>
+            </div>
+          )}
+
           {/* 1. Baris Utama Event Card */}
-          <div className="flex flex-col md:flex-row gap-5 p-5 rounded-3xl bg-white border border-gray-200/80 shadow-xs items-start">
+          <div
+            className={`flex flex-col md:flex-row gap-5 p-5 rounded-3xl border shadow-xs items-start ${
+              (currentEvent.status as string) === "Dibatalkan"
+                ? "bg-gray-100 border-gray-300 opacity-80 grayscale"
+                : "bg-white border-gray-200/80"
+            }`}
+          >
             {/* Banner Thumbnail */}
             <div className="w-full md:w-48 h-36 shrink-0 rounded-2xl bg-gray-100 flex items-center justify-center text-gray-400 overflow-hidden border border-gray-200">
               {currentEvent.bannerUrl ? (
@@ -493,6 +518,22 @@ export default function AdminEventDetailModal({
               {currentEvent.status === "Selesai" ? "Event Telah Selesai" : "Tandai Selesai"}
             </button>
 
+            {currentEvent.status !== "Selesai" && (currentEvent.status as string) !== "Dibatalkan" && (
+              <button
+                type="button"
+                disabled={updating}
+                onClick={() => {
+                  setCancelReason("")
+                  setCancelError(null)
+                  setShowCancelModal(true)
+                }}
+                className="inline-flex items-center gap-2 rounded-full bg-red-600 hover:bg-red-700 px-5 py-2.5 text-xs sm:text-sm font-bold text-white shadow-sm hover:shadow-md transition active:scale-95 cursor-pointer disabled:opacity-50"
+              >
+                <XCircle className="w-4 h-4" />
+                Batalkan & Refund 100%
+              </button>
+            )}
+
             <button
               type="button"
               onClick={() => {
@@ -507,6 +548,88 @@ export default function AdminEventDetailModal({
           </div>
         </div>
       </div>
+
+      {/* Modal Konfirmasi Pembatalan Event & Refund 100% */}
+      {showCancelModal && (
+        <div
+          className="fixed inset-0 z-[10000] flex items-center justify-center bg-black/60 backdrop-blur-xs p-4"
+          onClick={() => !cancelling && setShowCancelModal(false)}
+        >
+          <div
+            className="w-full max-w-md rounded-2xl bg-white shadow-2xl border border-gray-100 overflow-hidden font-poppins"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start gap-3 bg-red-50 px-6 py-4 border-b border-red-100">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-red-100 text-red-600">
+                <XCircle className="h-5 w-5" />
+              </div>
+              <div>
+                <h3 className="text-base font-bold text-gray-900">Batalkan Event & Refund 100%</h3>
+                <p className="text-xs text-gray-600 mt-0.5">
+                  Seluruh peserta yang sudah membayar akan otomatis menerima pengembalian dana 100%.
+                </p>
+              </div>
+            </div>
+
+            <div className="p-6 flex flex-col gap-4">
+              <div>
+                <label htmlFor="cancel-reason-modal" className="block text-xs font-semibold text-gray-700 mb-1.5">
+                  Alasan Pembatalan <span className="text-red-500">*</span>
+                </label>
+                <textarea
+                  id="cancel-reason-modal"
+                  rows={3}
+                  value={cancelReason}
+                  onChange={(e) => {
+                    setCancelReason(e.target.value)
+                    if (cancelError) setCancelError(null)
+                  }}
+                  className="w-full rounded-xl border border-gray-200 px-3.5 py-2.5 text-sm text-gray-800 focus:outline-none focus:ring-2 focus:ring-red-500/20 focus:border-red-500 resize-none"
+                />
+                {cancelError && (
+                  <p className="mt-1.5 text-xs font-medium text-red-600">{cancelError}</p>
+                )}
+              </div>
+
+              <div className="flex items-center justify-end gap-2.5 pt-2">
+                <button
+                  type="button"
+                  disabled={cancelling}
+                  onClick={() => setShowCancelModal(false)}
+                  className="rounded-full border border-gray-200 bg-white px-4 py-2 text-xs font-semibold text-gray-700 hover:bg-gray-50 transition cursor-pointer disabled:opacity-50"
+                >
+                  Kembali
+                </button>
+                <button
+                  type="button"
+                  disabled={cancelling}
+                  onClick={async () => {
+                    if (cancelReason.trim().length < 3) {
+                      setCancelError("Alasan pembatalan wajib diisi (minimal 3 karakter).")
+                      return
+                    }
+                    try {
+                      setCancelling(true)
+                      await eventService.cancelEvent(currentEvent.id, cancelReason.trim())
+                      setShowCancelModal(false)
+                      onClose()
+                      window.location.reload()
+                    } catch (err: any) {
+                      setCancelError(err.response?.data?.message || "Gagal membatalkan event.")
+                    } finally {
+                      setCancelling(false)
+                    }
+                  }}
+                  className="inline-flex items-center gap-2 rounded-full bg-red-600 hover:bg-red-700 px-5 py-2 text-xs font-bold text-white shadow-sm transition cursor-pointer disabled:opacity-50"
+                >
+                  {cancelling && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                  {cancelling ? "Memproses..." : "Ya, Batalkan & Refund"}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>,
     document.body
   )

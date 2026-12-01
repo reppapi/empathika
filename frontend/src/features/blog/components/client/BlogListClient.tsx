@@ -151,7 +151,7 @@ export default function BlogListClient() {
               return (
                 <Link
                   key={post.id}
-                  href={`/blog/${post.id}`}
+                  href={`/blog/${(post as any).slug || post.id}`}
                   className={styles.blogCardLink}
                 >
                   <div className={styles.blogCard}>

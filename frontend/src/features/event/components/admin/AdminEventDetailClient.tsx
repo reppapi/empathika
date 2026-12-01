@@ -161,6 +161,25 @@ export default function AdminEventDetailClient({ eventId }: Props) {
     }
   }
 
+  const handleCancelEvent = async () => {
+    if (!event) return
+    const alasan = window.prompt(
+      `Batalkan event "${event.judul}" dan kembalikan dana 100% ke seluruh peserta yang sudah membayar?\n\nMasukkan alasan pembatalan:`
+    )
+    if (!alasan || alasan.trim().length < 3) {
+      if (alasan !== null) alert("Alasan pembatalan minimal 3 karakter.")
+      return
+    }
+    try {
+      const res = await eventService.cancelEvent(event.id, alasan.trim())
+      alert(res.message || "Event dibatalkan dan seluruh peserta yang sudah membayar di-refund 100%.")
+      router.refresh()
+      window.location.reload()
+    } catch (err: any) {
+      alert(err.response?.data?.message || "Gagal membatalkan event")
+    }
+  }
+
   // Hitung ringkasan pembayaran
   const totalPeserta = bookings.reduce((acc, b) => acc + (b.jumlah_peserta || 1), 0)
   const totalLunas = bookings.filter((b) => b.transaksi?.status_pembayaran === "PAID").length
@@ -195,6 +214,17 @@ export default function AdminEventDetailClient({ eventId }: Props) {
             <CheckCheck className="h-4 w-4" />
             {event.status === "Selesai" ? "Sudah Selesai" : "Tandai Selesai"}
           </button>
+
+          {event.status !== "Selesai" && (event.status as string) !== "Dibatalkan" && (
+            <button
+              type="button"
+              onClick={handleCancelEvent}
+              className="inline-flex items-center gap-2 rounded-full bg-red-600 hover:bg-red-700 px-4 py-2 text-xs font-bold text-white shadow-sm hover:shadow-md transition-all active:scale-95 cursor-pointer"
+            >
+              <XCircle className="h-4 w-4" />
+              Batalkan & Refund 100%
+            </button>
+          )}
 
           <button
             type="button"

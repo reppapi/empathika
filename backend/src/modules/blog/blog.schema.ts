@@ -5,11 +5,13 @@ import { BLOG_CONSTANTS } from './blog.constants'
 // PARAMETERS & QUERY SCHEMAS
 // ==========================================
 export const blogIdParamSchema = z.object({
-  id: z.string().uuid({ message: 'Format ID blog harus berupa UUID valid' }),
+  id: z.string().trim().min(1, 'ID atau slug blog wajib diisi'),
 })
 
 export const blogQuerySchema = z.object({
   search: z.string().trim().optional(),
+  kategori: z.string().trim().optional(),
+  status: z.enum(['DRAFT', 'PUBLISHED', 'ALL']).optional(),
   page: z.coerce.number().int().min(1, 'Halaman minimal 1').default(BLOG_CONSTANTS.DEFAULT_PAGE),
   limit: z.coerce
     .number()
@@ -40,6 +42,9 @@ export const createBlogSchema = z.object({
       { message: 'URL banner tidak valid (harus diawali http(s):// atau /)' }
     )
     .nullish(),
+  slug: z.string().trim().nullish(),
+  kategori: z.string().trim().max(100).nullish(),
+  status: z.enum(['DRAFT', 'PUBLISHED']).default('PUBLISHED'),
   tanggal_terbit: z
     .string()
     .datetime({ offset: true })
@@ -60,6 +65,9 @@ export const updateBlogSchema = z.object({
     .trim()
     .min(BLOG_CONSTANTS.CONTENT_MIN_LENGTH, `Isi artikel minimal ${BLOG_CONSTANTS.CONTENT_MIN_LENGTH} karakter`)
     .optional(),
+  slug: z.string().trim().nullish(),
+  kategori: z.string().trim().max(100).nullish(),
+  status: z.enum(['DRAFT', 'PUBLISHED']).optional(),
   banner_url: z
     .string()
     .trim()
@@ -82,8 +90,11 @@ export const updateBlogSchema = z.object({
 export const blogItemSchema = z.object({
   id: z.string().uuid(),
   judul: z.string(),
+  slug: z.string().nullable().optional(),
   isi: z.string(),
   banner_url: z.string().nullable(),
+  kategori: z.string().nullable().optional(),
+  status: z.string().optional(),
   tanggal_terbit: z.date().or(z.string()),
   createdAt: z.date().or(z.string()),
   updatedAt: z.date().or(z.string()),
