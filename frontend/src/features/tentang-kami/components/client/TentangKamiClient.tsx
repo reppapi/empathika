@@ -179,7 +179,6 @@ export default function TentangKamiClient() {
     [biroGallery]
   )
   const hasGallery = !isBiro || biroUploadedPhotos.length > 0
-  const useBentoGallery = !isBiro || biroUploadedPhotos.length === 6
   const gallery = isBiro ? biroGallery : baseGallery
 
   const nilaiItems = content.nilai.items?.length === 4 ? content.nilai.items : DEFAULT_TENTANG_KAMI.nilai.items
@@ -207,7 +206,7 @@ export default function TentangKamiClient() {
                 hasGallery ? "mb-12 md:mb-16" : "mb-0"
               }`}
             >
-              Powered by <span style={{ color: themeColor }}>Empathika</span>
+              Powered by <span className="text-[#561269]">Empathika</span>
             </p>
           ) : (
             <p className="text-gray-600 max-w-2xl mx-auto text-base md:text-lg lg:text-xl font-light mb-16 md:mb-24 leading-relaxed">
@@ -215,37 +214,7 @@ export default function TentangKamiClient() {
             </p>
           )}
 
-          {hasGallery && !useBentoGallery && (
-            <div
-              className={`grid gap-4 w-full mx-auto mt-4 ${
-                biroUploadedPhotos.length === 1
-                  ? "grid-cols-1 max-w-xl"
-                  : biroUploadedPhotos.length === 2
-                  ? "grid-cols-1 sm:grid-cols-2 max-w-3xl"
-                  : biroUploadedPhotos.length === 4
-                  ? "grid-cols-2 md:grid-cols-4 max-w-4xl"
-                  : "grid-cols-1 sm:grid-cols-2 md:grid-cols-3 max-w-4xl"
-              }`}
-            >
-              {biroUploadedPhotos.map((photoUrl, idx) => (
-                <div
-                  key={idx}
-                  className="aspect-[4/3] w-full rounded-[1.5rem] overflow-hidden bg-gray-100 shadow-sm hover:shadow-md transition-shadow group"
-                >
-                  <img
-                    src={photoUrl}
-                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                    alt={`${brandName} Gallery ${idx + 1}`}
-                    onError={(e) => {
-                      e.currentTarget.style.display = "none"
-                    }}
-                  />
-                </div>
-              ))}
-            </div>
-          )}
-
-          {hasGallery && useBentoGallery && (
+          {hasGallery && (
             <>
               {/* ======================================================== */}
               {/* Responsive Bento Grid: Mobile & Tablet (< md)             */}
@@ -254,21 +223,148 @@ export default function TentangKamiClient() {
             {/* Kolom Kiri: Slot 1 (4:3), Slot 3 (3:4 Portrait), Slot 5 (1:1) */}
             <div className="flex flex-col gap-3 sm:gap-4">
               {/* Slot 1: Rasio 4:3 (Landscape) */}
-              <div className="aspect-[4/3] w-full rounded-2xl overflow-hidden bg-gray-100 shadow-xs hover:shadow-md transition-shadow group">
-                {gallery[0] && (
-                  <img
-                    src={getSafeImageUrl(gallery[0])}
-                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                    alt="Empathika Gallery 1"
-                    onError={(e) => {
-                      e.currentTarget.style.display = "none"
-                    }}
-                  />
-                )}
-              </div>
+              {(!isBiro || getSafeImageUrl(gallery[0])) && (
+                <div className="aspect-[4/3] w-full rounded-2xl overflow-hidden bg-gray-100 shadow-xs hover:shadow-md transition-shadow group">
+                  {gallery[0] && (
+                    <img
+                      src={getSafeImageUrl(gallery[0])}
+                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                      alt="Empathika Gallery 1"
+                      onError={(e) => {
+                        e.currentTarget.style.display = "none"
+                      }}
+                    />
+                  )}
+                </div>
+              )}
 
               {/* Slot 3: Rasio 3:4 (Portrait Tegak Tinggi) */}
-              <div className="aspect-[3/4] w-full rounded-2xl overflow-hidden bg-gray-100 shadow-xs hover:shadow-md transition-shadow group">
+              {(!isBiro || getSafeImageUrl(gallery[2])) && (
+                <div className="aspect-[3/4] w-full rounded-2xl overflow-hidden bg-gray-100 shadow-xs hover:shadow-md transition-shadow group">
+                  {gallery[2] && (
+                    <img
+                      src={getSafeImageUrl(gallery[2])}
+                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                      alt="Empathika Gallery 3"
+                      onError={(e) => {
+                        e.currentTarget.style.display = "none"
+                      }}
+                    />
+                  )}
+                </div>
+              )}
+
+              {/* Slot 5: Rasio 1:1 (Kotak) */}
+              {(!isBiro || getSafeImageUrl(gallery[4])) && (
+                <div className="aspect-square w-full rounded-2xl overflow-hidden bg-gray-100 shadow-xs hover:shadow-md transition-shadow group">
+                  {gallery[4] && (
+                    <img
+                      src={getSafeImageUrl(gallery[4])}
+                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                      alt="Empathika Gallery 5"
+                      onError={(e) => {
+                        e.currentTarget.style.display = "none"
+                      }}
+                    />
+                  )}
+                </div>
+              )}
+            </div>
+
+            {/* Kolom Kanan: Slot 2 (1:1), Slot 4 (3:4 Portrait), Slot 6 (16:9) */}
+            <div className="flex flex-col gap-3 sm:gap-4">
+              {/* Slot 2: Rasio 1:1 (Kotak) */}
+              {(!isBiro || getSafeImageUrl(gallery[1])) && (
+                <div className="aspect-square w-full rounded-2xl overflow-hidden bg-gray-100 shadow-xs hover:shadow-md transition-shadow group">
+                  {gallery[1] && (
+                    <img
+                      src={getSafeImageUrl(gallery[1])}
+                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                      alt="Empathika Gallery 2"
+                      onError={(e) => {
+                        e.currentTarget.style.display = "none"
+                      }}
+                    />
+                  )}
+                </div>
+              )}
+
+              {/* Slot 4: Rasio 3:4 (Portrait Tegak Tinggi) */}
+              {(!isBiro || getSafeImageUrl(gallery[3])) && (
+                <div className="aspect-[3/4] w-full rounded-2xl overflow-hidden bg-gray-100 shadow-xs hover:shadow-md transition-shadow group">
+                  {gallery[3] && (
+                    <img
+                      src={getSafeImageUrl(gallery[3])}
+                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                      alt="Empathika Gallery 4"
+                      onError={(e) => {
+                        e.currentTarget.style.display = "none"
+                      }}
+                    />
+                  )}
+                </div>
+              )}
+
+              {/* Slot 6: Rasio 16:9 (Landscape Lebar) */}
+              {(!isBiro || getSafeImageUrl(gallery[5])) && (
+                <div className="aspect-[16/9] w-full rounded-2xl overflow-hidden bg-gray-100 shadow-xs hover:shadow-md transition-shadow group">
+                  {gallery[5] && (
+                    <img
+                      src={getSafeImageUrl(gallery[5])}
+                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                      alt="Empathika Gallery 6"
+                      onError={(e) => {
+                        e.currentTarget.style.display = "none"
+                      }}
+                    />
+                  )}
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* ======================================================== */}
+          {/* Desktop Staggered Bento Grid (>= md)                      */}
+          {/* ======================================================== */}
+          <div className="hidden md:flex md:justify-center gap-4 w-full max-w-4xl mx-auto h-auto md:h-[320px] mt-4">
+
+            {/* Column 1 */}
+            {(!isBiro || getSafeImageUrl(gallery[0]) || getSafeImageUrl(gallery[1])) && (
+              <div className="flex-1 max-w-[216px] flex flex-col gap-4 md:translate-y-6">
+                {(!isBiro || getSafeImageUrl(gallery[0])) && (
+                  <div className="h-[120px] md:h-[140px] rounded-[1.5rem] overflow-hidden bg-gray-100 shadow-sm hover:shadow-md transition-shadow group">
+                    {gallery[0] && (
+                      <img
+                        src={getSafeImageUrl(gallery[0])}
+                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                        alt="Empathika Gallery 1"
+                        onError={(e) => {
+                          e.currentTarget.style.display = "none"
+                        }}
+                      />
+                    )}
+                  </div>
+                )}
+                {(!isBiro || getSafeImageUrl(gallery[1])) && (
+                  <div className="h-[140px] md:h-[160px] rounded-[1.5rem] overflow-hidden bg-gray-100 shadow-sm hover:shadow-md transition-shadow group">
+                    {gallery[1] && (
+                      <img
+                        src={getSafeImageUrl(gallery[1])}
+                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                        alt="Empathika Gallery 2"
+                        onError={(e) => {
+                          e.currentTarget.style.display = "none"
+                        }}
+                      />
+                    )}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* Column 2 */}
+            {(!isBiro || getSafeImageUrl(gallery[2])) && (
+              <div className="flex-1 max-w-[216px] h-[260px] md:h-[280px] rounded-[1.5rem] overflow-hidden bg-gray-100 shadow-md hover:shadow-lg transition-shadow translate-y-2 group">
                 {gallery[2] && (
                   <img
                     src={getSafeImageUrl(gallery[2])}
@@ -280,40 +376,11 @@ export default function TentangKamiClient() {
                   />
                 )}
               </div>
+            )}
 
-              {/* Slot 5: Rasio 1:1 (Kotak) */}
-              <div className="aspect-square w-full rounded-2xl overflow-hidden bg-gray-100 shadow-xs hover:shadow-md transition-shadow group">
-                {gallery[4] && (
-                  <img
-                    src={getSafeImageUrl(gallery[4])}
-                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                    alt="Empathika Gallery 5"
-                    onError={(e) => {
-                      e.currentTarget.style.display = "none"
-                    }}
-                  />
-                )}
-              </div>
-            </div>
-
-            {/* Kolom Kanan: Slot 2 (1:1), Slot 4 (3:4 Portrait), Slot 6 (16:9) */}
-            <div className="flex flex-col gap-3 sm:gap-4">
-              {/* Slot 2: Rasio 1:1 (Kotak) */}
-              <div className="aspect-square w-full rounded-2xl overflow-hidden bg-gray-100 shadow-xs hover:shadow-md transition-shadow group">
-                {gallery[1] && (
-                  <img
-                    src={getSafeImageUrl(gallery[1])}
-                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                    alt="Empathika Gallery 2"
-                    onError={(e) => {
-                      e.currentTarget.style.display = "none"
-                    }}
-                  />
-                )}
-              </div>
-
-              {/* Slot 4: Rasio 3:4 (Portrait Tegak Tinggi) */}
-              <div className="aspect-[3/4] w-full rounded-2xl overflow-hidden bg-gray-100 shadow-xs hover:shadow-md transition-shadow group">
+            {/* Column 3 */}
+            {(!isBiro || getSafeImageUrl(gallery[3])) && (
+              <div className="flex-1 max-w-[216px] h-[200px] md:h-[300px] rounded-[1.5rem] overflow-hidden bg-gray-100 shadow-md hover:shadow-lg transition-shadow md:-translate-y-4 group">
                 {gallery[3] && (
                   <img
                     src={getSafeImageUrl(gallery[3])}
@@ -325,111 +392,41 @@ export default function TentangKamiClient() {
                   />
                 )}
               </div>
-
-              {/* Slot 6: Rasio 16:9 (Landscape Lebar) */}
-              <div className="aspect-[16/9] w-full rounded-2xl overflow-hidden bg-gray-100 shadow-xs hover:shadow-md transition-shadow group">
-                {gallery[5] && (
-                  <img
-                    src={getSafeImageUrl(gallery[5])}
-                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                    alt="Empathika Gallery 6"
-                    onError={(e) => {
-                      e.currentTarget.style.display = "none"
-                    }}
-                  />
-                )}
-              </div>
-            </div>
-          </div>
-
-          {/* ======================================================== */}
-          {/* Desktop Staggered Bento Grid (>= md)                      */}
-          {/* ======================================================== */}
-          <div className="hidden md:grid md:grid-cols-4 gap-4 w-full max-w-4xl mx-auto h-auto md:h-[320px] mt-4">
-
-            {/* Column 1 */}
-            <div className="flex flex-col gap-4 md:translate-y-6">
-              <div className="h-[120px] md:h-[140px] rounded-[1.5rem] overflow-hidden bg-gray-100 shadow-sm hover:shadow-md transition-shadow group">
-                {gallery[0] && (
-                  <img
-                    src={getSafeImageUrl(gallery[0])}
-                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                    alt="Empathika Gallery 1"
-                    onError={(e) => {
-                      e.currentTarget.style.display = "none"
-                    }}
-                  />
-                )}
-              </div>
-              <div className="h-[140px] md:h-[160px] rounded-[1.5rem] overflow-hidden bg-gray-100 shadow-sm hover:shadow-md transition-shadow group">
-                {gallery[1] && (
-                  <img
-                    src={getSafeImageUrl(gallery[1])}
-                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                    alt="Empathika Gallery 2"
-                    onError={(e) => {
-                      e.currentTarget.style.display = "none"
-                    }}
-                  />
-                )}
-              </div>
-            </div>
-
-            {/* Column 2 */}
-            <div className="h-[260px] md:h-[280px] rounded-[1.5rem] overflow-hidden bg-gray-100 shadow-md hover:shadow-lg transition-shadow translate-y-2 group">
-              {gallery[2] && (
-                <img
-                  src={getSafeImageUrl(gallery[2])}
-                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                  alt="Empathika Gallery 3"
-                  onError={(e) => {
-                    e.currentTarget.style.display = "none"
-                  }}
-                />
-              )}
-            </div>
-
-            {/* Column 3 */}
-            <div className="h-[200px] md:h-[300px] rounded-[1.5rem] overflow-hidden bg-gray-100 shadow-md hover:shadow-lg transition-shadow md:-translate-y-4 group">
-              {gallery[3] && (
-                <img
-                  src={getSafeImageUrl(gallery[3])}
-                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                  alt="Empathika Gallery 4"
-                  onError={(e) => {
-                    e.currentTarget.style.display = "none"
-                  }}
-                />
-              )}
-            </div>
+            )}
 
             {/* Column 4 */}
-            <div className="flex flex-col gap-4 md:translate-y-8">
-              <div className="h-[160px] md:h-[180px] rounded-[1.5rem] overflow-hidden bg-gray-100 shadow-sm hover:shadow-md transition-shadow group">
-                {gallery[4] && (
-                  <img
-                    src={getSafeImageUrl(gallery[4])}
-                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                    alt="Empathika Gallery 5"
-                    onError={(e) => {
-                      e.currentTarget.style.display = "none"
-                    }}
-                  />
+            {(!isBiro || getSafeImageUrl(gallery[4]) || getSafeImageUrl(gallery[5])) && (
+              <div className="flex-1 max-w-[216px] flex flex-col gap-4 md:translate-y-8">
+                {(!isBiro || getSafeImageUrl(gallery[4])) && (
+                  <div className="h-[160px] md:h-[180px] rounded-[1.5rem] overflow-hidden bg-gray-100 shadow-sm hover:shadow-md transition-shadow group">
+                    {gallery[4] && (
+                      <img
+                        src={getSafeImageUrl(gallery[4])}
+                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                        alt="Empathika Gallery 5"
+                        onError={(e) => {
+                          e.currentTarget.style.display = "none"
+                        }}
+                      />
+                    )}
+                  </div>
+                )}
+                {(!isBiro || getSafeImageUrl(gallery[5])) && (
+                  <div className="h-[100px] md:h-[120px] rounded-[1.5rem] overflow-hidden bg-gray-100 shadow-sm hover:shadow-md transition-shadow group">
+                    {gallery[5] && (
+                      <img
+                        src={getSafeImageUrl(gallery[5])}
+                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                        alt="Empathika Gallery 6"
+                        onError={(e) => {
+                          e.currentTarget.style.display = "none"
+                        }}
+                      />
+                    )}
+                  </div>
                 )}
               </div>
-              <div className="h-[100px] md:h-[120px] rounded-[1.5rem] overflow-hidden bg-gray-100 shadow-sm hover:shadow-md transition-shadow group">
-                {gallery[5] && (
-                  <img
-                    src={getSafeImageUrl(gallery[5])}
-                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                    alt="Empathika Gallery 6"
-                    onError={(e) => {
-                      e.currentTarget.style.display = "none"
-                    }}
-                  />
-                )}
-              </div>
-            </div>
+            )}
 
           </div>
             </>
@@ -653,8 +650,19 @@ export default function TentangKamiClient() {
 
             {/* Right: Typography Content */}
             <div className="lg:w-1/2">
-              <h2 style={{ color: themeColor }} className="text-3xl md:text-5xl font-extrabold mb-8 leading-tight">
-                {isBiro ? "Berkolaborasi dengan Empathika" : content.kenapaHadir.judul}
+              <h2
+                style={isBiro ? undefined : { color: themeColor }}
+                className={`text-3xl md:text-5xl font-extrabold mb-8 leading-tight ${
+                  isBiro ? "text-[#2a0835]" : ""
+                }`}
+              >
+                {isBiro ? (
+                  <>
+                    Berkolaborasi dengan <span className="text-[#561269]">Empathika</span>
+                  </>
+                ) : (
+                  content.kenapaHadir.judul
+                )}
               </h2>
               <div className="space-y-6 text-gray-600 text-base md:text-lg leading-relaxed font-light">
                 {isBiro ? (

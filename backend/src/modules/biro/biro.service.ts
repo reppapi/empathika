@@ -1258,6 +1258,10 @@ export class BiroService {
       throw Object.assign(new Error("Akun tidak ditemukan"), { statusCode: 404 })
     }
 
+    if ((account as any).role !== "BIRO") {
+      throw Object.assign(new Error("Akses ditolak: hanya akun Biro yang diizinkan"), { statusCode: 403 })
+    }
+
     const biro = (account as any).owned_biro?.[0] || (account as any).biro
     if (!biro) {
       throw Object.assign(new Error("Data Biro untuk akun ini tidak ditemukan"), { statusCode: 404 })
@@ -1266,11 +1270,25 @@ export class BiroService {
     return biro as { id: string; nama_biro: string; slug: string }
   }
 
+  private sanitizeGalleryUrl(url: unknown): string {
+    if (typeof url !== "string") return ""
+    const trimmed = url.trim()
+    if (!trimmed) return ""
+    return /^(https?:\/\/|\/uploads\/|\/images\/|\/)/i.test(trimmed) ? trimmed : ""
+  }
+
   private normalizeGalleryData(raw: any) {
-    const val = typeof raw === "string" ? JSON.parse(raw) : raw || {}
+    let val: any = raw || {}
+    if (typeof raw === "string") {
+      try {
+        val = JSON.parse(raw)
+      } catch {
+        val = {}
+      }
+    }
     const arr = Array.isArray(val.gallery) ? val.gallery : Array.isArray(val) ? val : []
     return {
-      gallery: Array.from({ length: 6 }, (_, i) => (typeof arr[i] === "string" ? arr[i].trim() : "")),
+      gallery: Array.from({ length: 6 }, (_, i) => this.sanitizeGalleryUrl(arr[i])),
       mengenalParagraf1: typeof val.mengenalParagraf1 === "string" ? val.mengenalParagraf1 : "",
       mengenalParagraf2: typeof val.mengenalParagraf2 === "string" ? val.mengenalParagraf2 : "",
     }

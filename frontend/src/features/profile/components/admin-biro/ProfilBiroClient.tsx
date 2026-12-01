@@ -742,7 +742,7 @@ export default function ProfilBiroClient() {
                 </div>
                 <div>
                   <h3 className="text-base font-bold text-gray-900">
-                    Konten Halaman Tentang Kami (Website Biro)
+                    Konten Halaman Tentang Kami
                   </h3>
                   <p className="text-xs text-gray-400">
                     Atur teks perkenalan &ldquo;Mengenal Biro&rdquo; dan hingga 6 foto kegiatan untuk halaman Tentang Kami website biro Anda
@@ -753,7 +753,7 @@ export default function ProfilBiroClient() {
 
             <div className="space-y-3">
               <div className="text-xs font-semibold text-gray-700">
-                Galeri Foto Kegiatan (Maksimal 6 Foto — galeri tampil di website jika minimal 1 foto diunggah)
+                Foto Kegiatan Biro atau Foto Kolaborasi dengan Empathika
               </div>
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
               {gallerySlots.map((slotUrl, idx) => (
