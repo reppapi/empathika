@@ -303,10 +303,17 @@ export default function AdminEventFormClient({ eventId }: Props) {
       // Fokus dan scroll otomatis ke field pertama yang error
       const firstFieldId = errorKeys[0]
       setTimeout(() => {
-        const el = document.getElementById(firstFieldId)
+        const el =
+          document.getElementById(firstFieldId) ||
+          (document.querySelector(`[name="${firstFieldId}"]`) as HTMLElement | null) ||
+          (document.querySelector('[data-error="true"]') as HTMLElement | null)
         if (el) {
-          el.focus()
           el.scrollIntoView({ behavior: "smooth", block: "center" })
+          if (typeof (el as any).focus === "function") {
+            ;(el as any).focus({ preventScroll: true })
+          }
+        } else {
+          window.scrollTo({ top: 0, behavior: "smooth" })
         }
       }, 50)
       return false

@@ -288,6 +288,9 @@ export class TransaksiService {
 
       // ── TIPE 2: EVENT ───────────────────────────────────────────────
       if (input.tipe === 'EVENT') {
+        // Atomic row lock (FOR UPDATE) pada tabel events untuk mencegah race condition / overbooking
+        await tx.$executeRaw`SELECT id FROM events WHERE id = ${input.id_item} FOR UPDATE`
+
         const event = await tx.event.findUnique({
           where: { id: input.id_item },
         })
