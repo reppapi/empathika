@@ -512,7 +512,7 @@ export class EventRepository {
     alasan: string
     adminName: string
   }) {
-    const { eventId, alasan, adminName } = params
+    const { eventId, alasan } = params
 
     return this.prisma.$transaction(async (tx) => {
       const event = await tx.event.findUnique({ where: { id: eventId } })

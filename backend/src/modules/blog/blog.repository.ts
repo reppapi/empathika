@@ -16,8 +16,7 @@ export class BlogRepository {
   private async generateUniqueSlug(judul: string, excludeId?: string): Promise<string> {
     const base = this.toSlugBase(judul)
     let candidate = base
-    let counter = 1
-    while (true) {
+    for (let counter = 2; counter <= 1000; counter += 1) {
       const existing = await this.prisma.artikelBlog.findFirst({
         where: {
           slug: candidate,
@@ -26,9 +25,9 @@ export class BlogRepository {
         select: { id: true },
       })
       if (!existing) return candidate
-      counter += 1
       candidate = `${base}-${counter}`
     }
+    return `${base}-${Date.now()}`
   }
 
   async findAll(query?: BlogQueryInput) {
