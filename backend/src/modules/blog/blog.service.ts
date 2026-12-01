@@ -31,7 +31,7 @@ export class BlogService {
       throw Object.assign(new Error('Artikel blog tidak ditemukan'), { statusCode: 404 })
     }
 
-    return this.repo.update(id, data)
+    return this.repo.update(existing.id, data)
   }
 
   async delete(id: string) {
@@ -39,6 +39,6 @@ export class BlogService {
     if (!existing) {
       throw Object.assign(new Error('Artikel blog tidak ditemukan'), { statusCode: 404 })
     }
-    return this.repo.delete(id)
+    return this.repo.delete(existing.id)
   }
 }

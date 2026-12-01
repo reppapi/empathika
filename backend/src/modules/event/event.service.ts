@@ -148,4 +148,8 @@ export class EventService {
     }
     return this.repo.findBookingsByEventId(id)
   }
+
+  async cancelEventAndRefund(params: { eventId: string; alasan: string; adminName: string }) {
+    return this.repo.cancelEventAndRefund(params)
+  }
 }

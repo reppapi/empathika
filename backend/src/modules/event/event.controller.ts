@@ -86,4 +86,22 @@ export class EventController {
       data,
     })
   }
+
+  cancelEvent = async (
+    request: FastifyRequest<{ Params: EventIdParamInput; Body: { alasan: string } }>,
+    reply: FastifyReply
+  ) => {
+    const user = (request as any).user as { nama?: string; name?: string } | undefined
+    const adminName = user?.nama || user?.name || 'Admin Utama'
+    const result = await this.service.cancelEventAndRefund({
+      eventId: request.params.id,
+      alasan: request.body.alasan,
+      adminName,
+    })
+    return reply.code(200).send({
+      success: true,
+      message: `Event dibatalkan. ${result.totalTransaksiDirefund} transaksi di-refund 100%.`,
+      data: result,
+    })
+  }
 }

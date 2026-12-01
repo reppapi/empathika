@@ -42,7 +42,8 @@ export function mapApiToAdminEvent(apiItem: EventItemApi): AdminEventData {
 
   // Status
   let status: EventStatus = EVENT_STATUS.DIPUBLIKASI
-  if (apiItem.status === "COMPLETED" || apiItem.status === "CANCELLED") status = EVENT_STATUS.SELESAI
+  if (apiItem.status === "COMPLETED") status = EVENT_STATUS.SELESAI
+  else if (apiItem.status === "CANCELLED") status = "Dibatalkan" as any
   if (apiItem.status === "DRAFT") status = EVENT_STATUS.DRAFT
 
   // Tanggal display (misal "2026-10-25" -> "25 Okt 2026")

@@ -1,4 +1,5 @@
 import type { FastifyInstance } from 'fastify'
+import { z } from 'zod'
 import { EventController } from './event.controller'
 import { DokumentasiController } from './dokumentasi.controller'
 import { adminGuard } from '../../middlewares/admin-guard'
@@ -211,5 +212,23 @@ export default async function eventRoutes(fastify: FastifyInstance) {
       params: eventIdParamSchema,
     },
     handler: controller.getEventBookings,
+  })
+
+  // ─────────────────────────────────────────────────────────────────
+  // 7. ADMIN ONLY: Batalkan event & refund 100% seluruh peserta PAID
+  // POST /api/v1/event/:id/cancel
+  // ─────────────────────────────────────────────────────────────────
+  fastify.post('/:id/cancel', {
+    preHandler: [adminGuard],
+    schema: {
+      tags: ['Event'],
+      summary: 'Membatalkan event dan mengembalikan dana 100% ke seluruh peserta yang sudah membayar (Admin Only)',
+      security: [{ bearerAuth: [] }],
+      params: eventIdParamSchema,
+      body: z.object({
+        alasan: z.string().trim().min(3, 'Alasan pembatalan minimal 3 karakter'),
+      }),
+    },
+    handler: controller.cancelEvent,
   })
 }

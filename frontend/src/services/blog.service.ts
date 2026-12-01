@@ -10,6 +10,9 @@ export interface CreateBlogDto {
   judul: string
   isi: string
   banner_url?: string | null
+  slug?: string | null
+  kategori?: string | null
+  status?: "DRAFT" | "PUBLISHED"
   tanggal_terbit?: string | Date
 }
 
@@ -17,6 +20,9 @@ export interface UpdateBlogDto {
   judul?: string
   isi?: string
   banner_url?: string | null
+  slug?: string | null
+  kategori?: string | null
+  status?: "DRAFT" | "PUBLISHED"
   tanggal_terbit?: string | Date
 }
 

@@ -503,4 +503,82 @@ export class EventRepository {
       }
     })
   }
+
+  /**
+   * Batalkan event dan refund 100% seluruh transaksi peserta yang sudah PAID.
+   */
+  async cancelEventAndRefund(params: {
+    eventId: string
+    alasan: string
+    adminName: string
+  }) {
+    const { eventId, alasan, adminName } = params
+
+    return this.prisma.$transaction(async (tx) => {
+      const event = await tx.event.findUnique({ where: { id: eventId } })
+      if (!event) {
+        throw Object.assign(new Error('Event tidak ditemukan'), { statusCode: 404 })
+      }
+      if (event.status === 'CANCELLED') {
+        throw Object.assign(new Error('Event ini sudah dibatalkan sebelumnya'), { statusCode: 409 })
+      }
+      if (event.status === 'COMPLETED') {
+        throw Object.assign(new Error('Event yang sudah selesai tidak dapat dibatalkan'), { statusCode: 422 })
+      }
+
+      // 1. Update status event menjadi CANCELLED
+      await tx.event.update({
+        where: { id: eventId },
+        data: { status: 'CANCELLED' },
+      })
+
+      // 2. Ambil semua booking yang belum CANCELLED
+      const activeBookings = await tx.bookingEvent.findMany({
+        where: {
+          id_event: eventId,
+          status: { not: 'CANCELLED' },
+        },
+        include: { transaksi: true },
+      })
+
+      let totalBookingDibatalkan = 0
+      let totalTransaksiDirefund = 0
+      let totalNominalRefund = 0
+
+      for (const b of activeBookings) {
+        totalBookingDibatalkan += 1
+
+        if (b.transaksi) {
+          if (b.transaksi.status_pembayaran === 'PAID') {
+            const totalBayar = Number(b.transaksi.total)
+            await tx.transaksi.update({
+              where: { id: b.transaksi.id },
+              data: {
+                status_pembayaran: 'REFUNDED',
+                refund_amount: totalBayar,
+                refund_at: new Date(),
+                refund_reason: `[Event Dibatalkan 100%] ${alasan}`,
+                nominal_ditahan: 0,
+                nominal_dikembalikan: totalBayar,
+              },
+            })
+            totalTransaksiDirefund += 1
+            totalNominalRefund += totalBayar
+          } else if (b.transaksi.status_pembayaran === 'PENDING') {
+            await tx.transaksi.update({
+              where: { id: b.transaksi.id },
+              data: { status_pembayaran: 'FAILED' },
+            })
+          }
+        }
+      }
+
+      return {
+        eventId,
+        totalBookingDibatalkan,
+        totalTransaksiDirefund,
+        totalNominalRefund,
+      }
+    })
+  }
 }

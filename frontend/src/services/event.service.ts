@@ -185,6 +185,20 @@ export const eventService = {
   delete: (id: string) =>
     apiClient.delete<{ success: boolean; data: null }>(`/event/${id}`).then((r) => r.data),
 
+  cancelEvent: (id: string, alasan: string) =>
+    apiClient
+      .post<{
+        success: boolean
+        message: string
+        data: {
+          eventId: string
+          totalBookingDibatalkan: number
+          totalTransaksiDirefund: number
+          totalNominalRefund: number
+        }
+      }>(`/event/${id}/cancel`, { alasan })
+      .then((r) => r.data),
+
   // Dokumentasi Event Selesai
   getDokumentasiList: (params?: EventDokumentasiQueryParams) =>
     apiClient
