@@ -252,10 +252,10 @@ export default function HomeClient() {
   const defaultSlide = {
     id: "default-slide",
     image: "",
-    title: heroDefaultSlide.title || "Ruang Aman untuk Pulih Bersama Psikolog Profesional & Terpercaya",
+    title: heroDefaultSlide.title || "Mulai dari Diri, Tumbuh Lebih Baik!",
     subtitle:
       heroDefaultSlide.subtitle ||
-      "Kamu tidak harus memikul semuanya sendirian. Ceritakan apa yang kamu rasakan, mari temukan jalan keluar dan bertumbuh bersama Empathika.",
+      "Temukan ruang aman untuk memahami diri, berkonsultasi dengan psikolog profesional, dan menjaga kesehatan mentalmu.",
     link: resolvePromoLink(heroDefaultSlide.link || "/konseling"),
     isCustomPromo: false,
   }
@@ -341,18 +341,18 @@ export default function HomeClient() {
                 {slide.isCustomPromo && !slide.title ? (
                   /* Invisible placeholder agar posisi tombol sejajar persis dengan tombol di banner default */
                   <div className="invisible select-none pointer-events-none" aria-hidden="true">
-                    <h1 className="text-3xl md:text-4xl lg:text-5xl xl:text-[3.25rem] font-bold mb-4 lg:mb-6 max-w-3xl leading-[1.2]">
-                      {heroDefaultSlide.title || "Ruang Aman untuk Pulih Bersama Psikolog Profesional & Terpercaya"}
+                    <h1 className="text-2xl sm:text-3xl md:text-4xl lg:text-[2.65rem] xl:text-[2.85rem] font-bold mb-4 lg:mb-5 max-w-2xl leading-[1.2]">
+                      {heroDefaultSlide.title || "Mulai dari Diri, Tumbuh Lebih Baik!"}
                     </h1>
-                    <p className="text-base md:text-lg lg:text-xl mb-6 lg:mb-8 max-w-2xl font-light leading-relaxed">
-                      {heroDefaultSlide.subtitle || "Kamu tidak harus memikul semuanya sendirian. Ceritakan apa yang kamu rasakan, mari temukan jalan keluar dan bertumbuh bersama Empathika."}
+                    <p className="text-sm sm:text-base md:text-[17px] lg:text-lg mb-6 lg:mb-7 max-w-xl font-light leading-relaxed">
+                      {heroDefaultSlide.subtitle || "Temukan ruang aman untuk memahami diri, berkonsultasi dengan psikolog profesional, dan menjaga kesehatan mentalmu."}
                     </p>
                   </div>
                 ) : (
                   slide.title && (
                     <>
                       <h1
-                        className={`text-3xl md:text-4xl lg:text-5xl xl:text-[3.25rem] font-bold mb-4 lg:mb-6 max-w-2xl leading-[1.2] ${
+                        className={`text-2xl sm:text-3xl md:text-4xl lg:text-[2.65rem] xl:text-[2.85rem] font-bold mb-4 lg:mb-5 max-w-2xl leading-[1.2] ${
                           isWhiteDefault
                             ? "text-[#2a0835]"
                             : "text-white drop-shadow-md"
@@ -361,7 +361,7 @@ export default function HomeClient() {
                         {slide.title}
                       </h1>
                       <p
-                        className={`text-base md:text-lg lg:text-xl mb-6 lg:mb-8 max-w-xl font-light leading-relaxed ${
+                        className={`text-sm sm:text-base md:text-[17px] lg:text-lg mb-6 lg:mb-7 max-w-xl font-light leading-relaxed ${
                           isWhiteDefault
                             ? "text-gray-600"
                             : "text-white/90 drop-shadow-sm"
@@ -396,41 +396,62 @@ export default function HomeClient() {
               </div>
 
               {isWhiteDefault && directorInfo.foto && (
-                <div className="hidden md:flex items-center justify-center self-center h-full shrink-0 pr-2 lg:pr-6 pb-8 lg:pb-12 relative">
-                  {/* Backdrop Dekoratif Berlapis di Belakang Foto Direktur */}
-                  <div
-                    className="relative flex items-end justify-center w-[280px] lg:w-[350px] xl:w-[390px] h-[310px] lg:h-[380px] xl:h-[420px]"
-                  >
-                    {/* Glow Hangat Emas & Ungu */}
-                    <div
-                      className="absolute bottom-8 w-[290px] h-[290px] lg:w-[360px] lg:h-[360px] rounded-full blur-3xl pointer-events-none"
-                      style={{
-                        background:
-                          "radial-gradient(circle, rgba(234,179,8,0.18) 0%, rgba(86,18,105,0.14) 55%, transparent 75%)",
-                      }}
-                    />
-                    {/* Lingkaran Gradient Utama */}
-                    <div
-                      className="absolute bottom-6 w-[250px] h-[250px] lg:w-[315px] lg:h-[315px] xl:w-[345px] xl:h-[345px] rounded-full pointer-events-none"
-                      style={{
-                        background:
-                          "radial-gradient(circle at 40% 35%, rgba(255,255,255,0.95) 0%, rgba(86,18,105,0.12) 55%, rgba(86,18,105,0.24) 100%)",
-                        border: "2px solid rgba(86,18,105,0.18)",
-                        boxShadow: "0 18px 42px -10px rgba(86,18,105,0.18)",
-                      }}
-                    />
-                    {/* Cincin Luar Garis Putus-putus */}
-                    <div className="absolute bottom-3 w-[276px] h-[276px] lg:w-[346px] lg:h-[346px] xl:w-[378px] xl:h-[378px] rounded-full pointer-events-none border-[1.5px] border-dashed border-[#561269]/25" />
-                    {/* Aksen Titik Dekoratif */}
-                    <div className="absolute top-12 right-6 w-3.5 h-3.5 rounded-full bg-[#EAB308]/80 shadow-xs pointer-events-none" />
-                    <div className="absolute bottom-24 left-4 w-2.5 h-2.5 rounded-full bg-[#561269]/35 pointer-events-none" />
+                <div className="hidden md:flex items-center justify-center self-center h-full shrink-0 pr-0 lg:pr-2 pb-2 lg:pb-6 relative">
+                  {/* Backdrop Organic Blob Ungu Muda Polos + Kontur Minimalis */}
+                  <div className="relative flex items-end justify-center w-[360px] lg:w-[450px] xl:w-[500px] h-[365px] lg:h-[455px] xl:h-[500px]">
+                    <svg
+                      viewBox="0 0 440 420"
+                      fill="none"
+                      xmlns="http://www.w3.org/2000/svg"
+                      className="w-full h-full pointer-events-none select-none"
+                      aria-hidden="true"
+                    >
+                      <defs>
+                        {/* Clip memakai kurva bawah blob yang persis sama agar potongan bawah foto menyatu mulus */}
+                        <clipPath id="directorPortraitClip">
+                          <path d="M 0 0 H 440 V 255 H 388 C 371 335, 285 392, 175 368 C 65 344, 28 275, 62 205 H 0 Z" />
+                        </clipPath>
+                      </defs>
 
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={directorInfo.foto}
-                      alt={directorInfo.nama}
-                      className="relative z-10 max-h-full w-auto object-contain object-bottom drop-shadow-[0_14px_30px_rgba(0,0,0,0.14)] select-none pointer-events-none"
-                    />
+                      {/* Garis Kontur Tipis Elegan Mengikuti Lengkung Blob */}
+                      <path
+                        d="M 322 58 C 394 74, 418 166, 400 250 C 384 326, 308 386, 200 378"
+                        stroke="#561269"
+                        strokeOpacity="0.16"
+                        strokeWidth="1.25"
+                        strokeLinecap="round"
+                      />
+
+                      {/* Organic Blob Utama: Satu Warna Ungu Muda Polos */}
+                      <path
+                        d="M 315 72 C 385 86, 405 175, 388 255 C 371 335, 285 392, 175 368 C 65 344, 28 275, 62 205 C 96 135, 245 58, 315 72 Z"
+                        fill="#efe5f3"
+                      />
+
+                      {/* Aksen Micro-Grid Titik Halus (Minimalis & Profesional) */}
+                      <g fill="#561269" fillOpacity="0.18">
+                        <circle cx="36" cy="144" r="1.75" />
+                        <circle cx="50" cy="144" r="1.75" />
+                        <circle cx="64" cy="144" r="1.75" />
+                        <circle cx="36" cy="158" r="1.75" />
+                        <circle cx="50" cy="158" r="1.75" />
+                        <circle cx="64" cy="158" r="1.75" />
+                        <circle cx="36" cy="172" r="1.75" />
+                        <circle cx="50" cy="172" r="1.75" />
+                        <circle cx="64" cy="172" r="1.75" />
+                      </g>
+
+                      {/* Foto Direktur Diperbesar & Ter-clip Mulus di Bawah Blob */}
+                      <image
+                        href={directorInfo.foto}
+                        x="38"
+                        y="4"
+                        width="364"
+                        height="384"
+                        preserveAspectRatio="xMidYMax meet"
+                        clipPath="url(#directorPortraitClip)"
+                      />
+                    </svg>
                   </div>
                 </div>
               )}

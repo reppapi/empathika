@@ -164,13 +164,13 @@ export const defaultSlideConfigSchema = z.object({
     .string()
     .nullable()
     .optional()
-    .default('Ruang Aman untuk Pulih Bersama Psikolog Profesional & Terpercaya'),
+    .default('Mulai dari Diri, Tumbuh Lebih Baik!'),
   subtitle: z
     .string()
     .nullable()
     .optional()
     .default(
-      'Kamu tidak harus memikul semuanya sendirian. Ceritakan apa yang kamu rasakan, mari temukan jalan keluar dan bertumbuh bersama Empathika.'
+      'Temukan ruang aman untuk memahami diri, berkonsultasi dengan psikolog profesional, dan menjaga kesehatan mentalmu.'
     ),
   link: z.string().nullable().optional().default('/konseling'),
 })
