@@ -7,6 +7,7 @@ import { removeAuthCookie } from "@/lib/cookie"
 import { adminService } from "@/services/admin.service"
 import { kerjaSamaService } from "@/services/kerja-sama.service"
 import { internshipService } from "@/services/internship.service"
+import { psikotesService } from "@/services/psikotes.service"
 import {
   getUnreadKerjaSamaCount,
   getPengajuanKerjaSama,
@@ -46,6 +47,7 @@ export function SidebarAdmin({ isOpen, onClose }: SidebarAdminProps) {
   const [isMounted, setIsMounted] = useState(false)
   const [unreadKerjaSamaCount, setUnreadKerjaSamaCount] = useState<number>(0)
   const [pendingInternshipCount, setPendingInternshipCount] = useState<number>(0)
+  const [pendingPsikotesCount, setPendingPsikotesCount] = useState<number>(0)
 
   useEffect(() => {
     setIsMounted(true)
@@ -77,6 +79,54 @@ export function SidebarAdmin({ isOpen, onClose }: SidebarAdminProps) {
       window.removeEventListener("empathika_internship_applications_updated", updatePendingInternship)
     }
   }, [])
+
+  useEffect(() => {
+    let isMountedFetch = true
+    const updatePendingPsikotes = () => {
+      psikotesService
+        .getPeserta({ jenis_akses: "BERBAYAR" })
+        .then((res) => {
+          if (!isMountedFetch || !res?.success || !res?.data) return
+          const items = Array.isArray(res.data.items) ? res.data.items : []
+          const count = items.filter((p: any) => {
+            const lowerPaket = (p.nama_paket || "").toLowerCase()
+            const isDass =
+              lowerPaket.includes("dass") ||
+              lowerPaket.includes("depresi, kecemasan, dan stres")
+            const isNeedReview =
+              !isDass &&
+              Boolean(
+                p.perlu_review_psikolog ||
+                  lowerPaket.includes("mcmi") ||
+                  lowerPaket.includes("pola klinis") ||
+                  lowerPaket.includes("multiaxial") ||
+                  lowerPaket.includes("choci") ||
+                  lowerPaket.includes("ocd")
+              )
+            return (
+              isNeedReview &&
+              (p.status === "Menunggu Review" || p.status_pengerjaan === "MENUNGGU_REVIEW")
+            )
+          }).length
+          setPendingPsikotesCount(count)
+        })
+        .catch(() => {})
+    }
+
+    updatePendingPsikotes()
+    window.addEventListener("storage", updatePendingPsikotes)
+    window.addEventListener("focus", updatePendingPsikotes)
+    window.addEventListener("empathika_psikotes_updated", updatePendingPsikotes)
+    const timer = setInterval(updatePendingPsikotes, 60000)
+
+    return () => {
+      isMountedFetch = false
+      window.removeEventListener("storage", updatePendingPsikotes)
+      window.removeEventListener("focus", updatePendingPsikotes)
+      window.removeEventListener("empathika_psikotes_updated", updatePendingPsikotes)
+      clearInterval(timer)
+    }
+  }, [pathname])
 
   useEffect(() => {
     const updateUnreadKerjaSama = () => {
@@ -232,6 +282,8 @@ export function SidebarAdmin({ isOpen, onClose }: SidebarAdminProps) {
                   ? unreadKerjaSamaCount
                   : item.name === "Internship"
                   ? pendingInternshipCount
+                  : item.name === "Psikotes"
+                  ? pendingPsikotesCount
                   : item.badge
 
               return (

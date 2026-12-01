@@ -152,21 +152,15 @@ export function hitungRefundBaru(
   }
 }
 
-// Kompatibilitas mundur
+// Kompatibilitas mundur (aturan lama DP hangus sudah tidak berlaku; selalu kembalikan 0)
 export function hitungPembagianDPHangus(
-  tipeSesi: TipeSesi,
+  _tipeSesi: TipeSesi,
   jumlahDibayar: number
 ): HasilDPHangus {
-  const ditahan = Math.min(0, jumlahDibayar)
-  const persenPsik = PERSEN_PSIKOLOG[tipeSesi]
-  const porsiPsikologDP = Math.floor(ditahan * persenPsik / 100)
-  const porsiEmpathikaDP = ditahan - porsiPsikologDP
-  const dikembalikanKeClient = jumlahDibayar - ditahan
-
   return {
-    ditahan,
-    porsiPsikologDP,
-    porsiEmpathikaDP,
-    dikembalikanKeClient,
+    ditahan: 0,
+    porsiPsikologDP: 0,
+    porsiEmpathikaDP: 0,
+    dikembalikanKeClient: jumlahDibayar,
   }
 }

@@ -35,6 +35,10 @@ export const createBlogSchema = z.object({
   banner_url: z
     .string()
     .trim()
+    .refine(
+      (val) => !val || val.startsWith('/') || /^https?:\/\//i.test(val),
+      { message: 'URL banner tidak valid (harus diawali http(s):// atau /)' }
+    )
     .nullish(),
   tanggal_terbit: z
     .string()
@@ -59,6 +63,10 @@ export const updateBlogSchema = z.object({
   banner_url: z
     .string()
     .trim()
+    .refine(
+      (val) => !val || val.startsWith('/') || /^https?:\/\//i.test(val),
+      { message: 'URL banner tidak valid (harus diawali http(s):// atau /)' }
+    )
     .nullish(),
   tanggal_terbit: z
     .string()

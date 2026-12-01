@@ -463,11 +463,11 @@ export function CardBannerPromoAdmin() {
                 required
                 value={linkTujuan}
                 onChange={(e) => setLinkTujuan(e.target.value)}
-                placeholder="Contoh: /psikotes"
+                placeholder="Contoh: /layanan/psikotes"
                 className="w-full rounded-xl border border-gray-300 bg-white px-4 py-2.5 text-xs sm:text-sm text-gray-900 focus:border-[#561269] focus:outline-none focus:ring-2 focus:ring-[#561269]/10"
               />
               <p className="text-[11px] text-gray-400 mt-1">
-                Link halaman di Empathika (contoh: /psikotes).
+                Link halaman di Empathika (contoh: /layanan/psikotes).
               </p>
             </div>
 

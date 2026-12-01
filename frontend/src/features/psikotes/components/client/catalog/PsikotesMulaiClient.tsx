@@ -1711,7 +1711,7 @@ export default function PsikotesMulaiClient({ params }: { params: { testId: stri
             Demi menjaga integritas dan akurasi klinis, tes ini tidak dapat dimulai karena butir pertanyaan atau opsi pilihan jawaban belum terdaftar di database. Silakan hubungi tim Empathika.
           </p>
           <Link
-            href="/psikotes"
+            href="/layanan/psikotes"
             className="inline-flex items-center justify-center px-6 py-2.5 rounded-full bg-[#561269] hover:bg-[#763E8B] text-white text-xs font-bold transition shadow-sm cursor-pointer"
           >
             Kembali ke Daftar Psikotes

@@ -91,7 +91,7 @@ export function HasilMenungguReviewView({
         {/* Aksi Sederhana */}
         <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-1">
           <Link
-            href="/psikotes"
+            href="/layanan/psikotes"
             className="w-full sm:w-auto px-6 py-2.5 rounded-xl bg-[#561269] hover:bg-[#6e1886] text-white text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 shadow-xs transition"
           >
             Kembali ke Katalog Tes

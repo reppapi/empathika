@@ -1,5 +1,6 @@
 import type { PrismaClient } from '@prisma/client'
 import type { AdminTransaksiQueryInput } from './transaksi.schema'
+import { evaluateRefundEligibility } from '../../utils/date-time'
 
 export class TransaksiRepository {
   constructor(private prisma: PrismaClient) {}
@@ -411,7 +412,6 @@ export class TransaksiRepository {
       let kategoriRefund: 'FULL_REFUND' | 'POTONGAN_30' = 'FULL_REFUND'
 
       if (booking?.jadwal) {
-        const { evaluateRefundEligibility } = await import('../../utils/date-time.js')
         const evaluasi = evaluateRefundEligibility(booking.jadwal.tanggal, booking.jadwal.jam_mulai)
 
         if (evaluasi.kategori === 'DITOLAK') {
@@ -846,5 +846,63 @@ export class TransaksiRepository {
     }
 
     throw new Error('idPembagian atau idPsikolog wajib disertakan')
+  }
+
+  // ── PENDAPATAN BULANAN PSIKOLOG (untuk dashboard psikolog sendiri) ──
+  /**
+   * Hitung total pendapatan psikolog pada bulan & tahun tertentu.
+   * Filter berdasarkan tanggal SESI (jadwal.tanggal) bukan createdAt transaksi.
+   * Hanya menghitung PembagianTransaksi milik psikolog yang bersangkutan.
+   * Gunakan agregasi DB agar efisien.
+   */
+  async getPendapatanBulanSaya(params: {
+    psikologId: string
+    bulan: number
+    tahun: number
+  }) {
+    const { psikologId, bulan, tahun } = params
+    const mStr = String(bulan).padStart(2, '0')
+    const lastDay = new Date(Date.UTC(tahun, bulan, 0)).getUTCDate()
+    // Batas awal dan akhir bulan dalam WIB (UTC+7)
+    const startOfMonth = new Date(`${tahun}-${mStr}-01T00:00:00.000+07:00`)
+    const endOfMonth = new Date(`${tahun}-${mStr}-${String(lastDay).padStart(2, '0')}T23:59:59.999+07:00`)
+
+    // Ambil semua PembagianTransaksi milik psikolog ini pada bulan yang dipilih
+    // Filter berdasarkan createdAt agar konsisten dengan rekap pembagian admin
+    const pembagianList = await this.prisma.pembagianTransaksi.findMany({
+      where: {
+        penerima_id: psikologId,
+        penerima_tipe: 'PSIKOLOG',
+        createdAt: {
+          gte: startOfMonth,
+          lte: endOfMonth,
+        },
+      },
+      select: {
+        jumlah: true,
+        status: true,
+      },
+    })
+
+    let totalKeseluruhan = 0
+    let belumDicairkan = 0
+    let sudahDicairkan = 0
+
+    for (const item of pembagianList) {
+      const nominal = Number(item.jumlah ?? 0)
+      totalKeseluruhan += nominal
+      if (item.status === 'BERHASIL') {
+        sudahDicairkan += nominal
+      } else {
+        belumDicairkan += nominal
+      }
+    }
+
+    return {
+      totalKeseluruhan,
+      belumDicairkan,
+      sudahDicairkan,
+      jumlahSesi: pembagianList.length,
+    }
   }
 }

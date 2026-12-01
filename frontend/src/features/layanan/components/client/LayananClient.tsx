@@ -14,11 +14,12 @@ import { layananService, type LayananApiResponse } from "@/services/layanan.serv
 import { useTenantContext } from "@/context/TenantContext"
 import ClientErrorState from "@/components/shared/ClientErrorState"
 
-export default function LayananClient() {
+export default function LayananClient({ initialCategory }: { initialCategory?: string }) {
   const { withBiro } = useTenantContext()
   const searchParams = useSearchParams()
   const categoryQuery = searchParams.get("category")
   const [activeCategory, setActiveCategory] = useState<string>(() => {
+    if (initialCategory) return initialCategory
     if (categoryQuery) return categoryQuery
     if (typeof window !== "undefined") {
       const saved = sessionStorage.getItem("empathika_client_selected_category")
@@ -123,7 +124,7 @@ export default function LayananClient() {
       activeCategory === "01"
         ? "/booking"
         : activeCategory === "02"
-        ? "/psikotes"
+        ? "/layanan/psikotes"
         : activeCategory === "03"
         ? "/layanan/workshop/seft"
         : activeCategory === "04"
