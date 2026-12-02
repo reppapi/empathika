@@ -3,7 +3,14 @@
 import { useState, useEffect } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
+import { Plus_Jakarta_Sans } from 'next/font/google'
 import { Loader2 } from 'lucide-react'
+
+const heroHeadingFont = Plus_Jakarta_Sans({
+  subsets: ['latin'],
+  weight: ['700', '800'],
+  display: 'swap',
+})
 
 import { PsikologCard } from '@/features/psikolog/components/client/PsikologCard'
 import {
@@ -336,7 +343,10 @@ export default function HomeClient() {
                 {slide.isCustomPromo && !slide.title ? (
                   /* Invisible placeholder agar posisi tombol sejajar persis dengan tombol di banner default */
                   <div className="invisible select-none pointer-events-none" aria-hidden="true">
-                    <h1 className="font-poppins text-2xl sm:text-3xl md:text-4xl lg:text-[2.65rem] xl:text-[2.85rem] font-bold mb-4 lg:mb-5 max-w-2xl leading-[1.2]">
+                    <h1
+                      style={{ lineHeight: 1.36 }}
+                      className={`${heroHeadingFont.className} text-2xl sm:text-3xl md:text-4xl lg:text-[2.65rem] xl:text-[2.85rem] font-extrabold tracking-tight mb-4 lg:mb-5 max-w-2xl`}
+                    >
                       {heroDefaultSlide.title || "Mulai dari Diri, Tumbuh Lebih Baik!"}
                     </h1>
                     <p className="text-sm sm:text-base md:text-[17px] lg:text-lg mb-6 lg:mb-7 max-w-xl font-light leading-relaxed">
@@ -347,7 +357,8 @@ export default function HomeClient() {
                   slide.title && (
                     <>
                       <h1
-                        className={`font-poppins text-2xl sm:text-3xl md:text-4xl lg:text-[2.65rem] xl:text-[2.85rem] font-bold mb-4 lg:mb-5 max-w-2xl leading-[1.2] ${
+                        style={{ lineHeight: 1.36 }}
+                        className={`${heroHeadingFont.className} text-2xl sm:text-3xl md:text-4xl lg:text-[2.65rem] xl:text-[2.85rem] font-extrabold tracking-tight mb-4 lg:mb-5 max-w-2xl ${
                           isWhiteDefault
                             ? "text-[#2a0835]"
                             : "text-white drop-shadow-md"
