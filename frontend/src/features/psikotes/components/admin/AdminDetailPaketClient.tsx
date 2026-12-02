@@ -97,13 +97,11 @@ export default function AdminDetailPaketClient({ paketId }: Props) {
   const [editForm, setEditForm] = useState<{
     judul: string;
     tentang_tes: string;
-    jenis_akses: "GRATIS" | "BERBAYAR";
     harga: string;
     status: "PUBLISHED" | "DRAFT";
   }>({
     judul: "",
     tentang_tes: "",
-    jenis_akses: "GRATIS",
     harga: "0",
     status: "PUBLISHED",
   });
@@ -113,7 +111,6 @@ export default function AdminDetailPaketClient({ paketId }: Props) {
     setEditForm({
       judul: paket.judul || "",
       tentang_tes: paket.tentang_tes || "",
-      jenis_akses: paket.jenis_akses === "BERBAYAR" ? "BERBAYAR" : "GRATIS",
       harga: String(Number(paket.harga) || 0),
       status: paket.status === "DRAFT" ? "DRAFT" : "PUBLISHED",
     });
@@ -134,8 +131,9 @@ export default function AdminDetailPaketClient({ paketId }: Props) {
       return;
     }
 
-    const parsedHarga = editForm.jenis_akses === "GRATIS" ? 0 : Number(editForm.harga || 0);
-    if (editForm.jenis_akses === "BERBAYAR" && (!Number.isFinite(parsedHarga) || parsedHarga <= 0)) {
+    const isPaketGratis = paket.jenis_akses === "GRATIS";
+    const parsedHarga = isPaketGratis ? 0 : Number(editForm.harga || 0);
+    if (!isPaketGratis && (!Number.isFinite(parsedHarga) || parsedHarga <= 0)) {
       showToast("Harga paket berbayar harus lebih dari Rp 0.", "error");
       return;
     }
@@ -145,7 +143,6 @@ export default function AdminDetailPaketClient({ paketId }: Props) {
       const payload = {
         judul: cleanJudul,
         tentang_tes: editForm.tentang_tes.trim() || null,
-        jenis_akses: editForm.jenis_akses,
         harga: parsedHarga,
         status: editForm.status,
       };
@@ -372,10 +369,12 @@ export default function AdminDetailPaketClient({ paketId }: Props) {
         {/* 1. INFORMASI PAKET */}
         {/* ==================================================================== */}
         {activeTab === "paket" && (
-          <form
-            onSubmit={handleSaveInfo}
-            className="bg-white rounded-2xl border border-gray-200/80 shadow-xs p-6 sm:p-8 space-y-6 animate-in fade-in duration-200"
-          >
+          <div className="space-y-6 animate-in fade-in duration-200">
+            {/* Card 1: Pengaturan Paket (Dapat Diedit Admin) */}
+            <form
+              onSubmit={handleSaveInfo}
+              className="bg-white rounded-2xl border border-gray-200/80 shadow-xs p-6 sm:p-8 space-y-6"
+            >
             <div className="flex flex-wrap items-center justify-between gap-3">
               <h3 className="text-base font-bold text-gray-900">
                 Informasi Paket Layanan
@@ -412,86 +411,55 @@ export default function AdminDetailPaketClient({ paketId }: Props) {
               )}
             </div>
 
-            <dl className="divide-y divide-gray-100 text-xs sm:text-sm">
+            {/* Bagian 1: Pengaturan Paket (Dapat Diedit Admin) */}
+            <div className="space-y-4 text-xs sm:text-sm">
               {/* Nama paket psikotes */}
-              <div className="py-3.5 sm:grid sm:grid-cols-3 sm:gap-4 sm:items-center first:pt-0">
-                <dt className="font-medium text-gray-400">Nama Paket Psikotes</dt>
-                <dd className="mt-1 sm:col-span-2 sm:mt-0">
-                  {isEditingInfo ? (
-                    <input
-                      type="text"
-                      value={editForm.judul}
-                      onChange={(e) => setEditForm((prev) => ({ ...prev, judul: e.target.value }))}
-                      placeholder="Masukkan nama paket psikotes"
-                      className="w-full px-3.5 py-2 rounded-xl border border-gray-200 text-xs sm:text-sm font-semibold text-gray-900 focus:outline-none focus:border-[#561269] transition"
-                      required
-                    />
-                  ) : (
-                    <span className="font-bold text-gray-900 text-sm sm:text-base">{paket.judul}</span>
-                  )}
-                </dd>
-              </div>
-
-              {/* Nama alat ukur */}
-              <div className="py-3.5 sm:grid sm:grid-cols-3 sm:gap-4">
-                <dt className="font-medium text-gray-400">Alat Ukur</dt>
-                <dd className="mt-1 font-bold text-gray-900 sm:col-span-2 sm:mt-0">
-                  {alatUkur?.nama || "Instrumen Psikometri Baku"}
-                </dd>
+              <div>
+                <label className="text-xs font-medium text-gray-400 block mb-1">
+                  Nama Paket Psikotes
+                </label>
+                {isEditingInfo ? (
+                  <input
+                    type="text"
+                    value={editForm.judul}
+                    onChange={(e) => setEditForm((prev) => ({ ...prev, judul: e.target.value }))}
+                    placeholder="Masukkan nama paket psikotes"
+                    className="w-full px-3.5 py-2 rounded-xl border border-gray-200 text-xs sm:text-sm font-semibold text-gray-900 focus:outline-none focus:border-[#561269] transition"
+                    required
+                  />
+                ) : (
+                  <p className="font-bold text-gray-900 text-sm sm:text-base">{paket.judul}</p>
+                )}
               </div>
 
               {/* Tentang Tes */}
-              <div className="py-3.5 sm:grid sm:grid-cols-3 sm:gap-4">
-                <dt className="font-medium text-gray-400 sm:pt-2">Tentang Tes</dt>
-                <dd className="mt-1 sm:col-span-2 sm:mt-0">
-                  {isEditingInfo ? (
-                    <textarea
-                      rows={4}
-                      value={editForm.tentang_tes}
-                      onChange={(e) => setEditForm((prev) => ({ ...prev, tentang_tes: e.target.value }))}
-                      placeholder="Tuliskan penjelasan singkat tentang tes untuk ditampilkan ke klien..."
-                      className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-xs sm:text-sm text-gray-800 leading-relaxed focus:outline-none focus:border-[#561269] transition"
-                    />
-                  ) : (
-                    <span className="text-gray-700 leading-relaxed whitespace-pre-line">
-                      {paket.tentang_tes || "Keterangan tentang tes belum diisi."}
-                    </span>
-                  )}
-                </dd>
+              <div>
+                <label className="text-xs font-medium text-gray-400 block mb-1">
+                  Tentang Tes
+                </label>
+                {isEditingInfo ? (
+                  <textarea
+                    rows={4}
+                    value={editForm.tentang_tes}
+                    onChange={(e) => setEditForm((prev) => ({ ...prev, tentang_tes: e.target.value }))}
+                    placeholder="Tuliskan penjelasan singkat tentang tes untuk ditampilkan ke klien..."
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-xs sm:text-sm text-gray-800 leading-relaxed focus:outline-none focus:border-[#561269] transition"
+                  />
+                ) : (
+                  <p className="text-gray-700 leading-relaxed whitespace-pre-line">
+                    {paket.tentang_tes || "Keterangan tentang tes belum diisi."}
+                  </p>
+                )}
               </div>
 
-              {/* Jenis akses (Gratis/Berbayar) */}
-              <div className="py-3.5 sm:grid sm:grid-cols-3 sm:gap-4 sm:items-center">
-                <dt className="font-medium text-gray-400">Jenis Akses</dt>
-                <dd className="mt-1 sm:col-span-2 sm:mt-0">
+              {/* Grid 2 Kolom: Harga Paket & Status */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
+                <div>
+                  <label className="text-xs font-medium text-gray-400 block mb-1">
+                    Harga Paket
+                  </label>
                   {isEditingInfo ? (
-                    <select
-                      value={editForm.jenis_akses}
-                      onChange={(e) => {
-                        const val = e.target.value as "GRATIS" | "BERBAYAR";
-                        setEditForm((prev) => ({
-                          ...prev,
-                          jenis_akses: val,
-                          harga: val === "GRATIS" ? "0" : prev.harga === "0" ? "" : prev.harga,
-                        }));
-                      }}
-                      className="w-full sm:w-56 px-3.5 py-2 rounded-xl border border-gray-200 bg-white text-xs sm:text-sm font-semibold text-gray-900 focus:outline-none focus:border-[#561269] transition"
-                    >
-                      <option value="GRATIS">Gratis</option>
-                      <option value="BERBAYAR">Berbayar</option>
-                    </select>
-                  ) : (
-                    <span className="font-semibold text-gray-900">{isGratis ? "Gratis" : "Berbayar"}</span>
-                  )}
-                </dd>
-              </div>
-
-              {/* Harga */}
-              <div className="py-3.5 sm:grid sm:grid-cols-3 sm:gap-4 sm:items-center">
-                <dt className="font-medium text-gray-400">Harga Paket</dt>
-                <dd className="mt-1 sm:col-span-2 sm:mt-0">
-                  {isEditingInfo ? (
-                    <div className="relative w-full sm:w-56">
+                    <div className="relative">
                       <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-xs font-semibold text-gray-400">
                         Rp
                       </span>
@@ -499,15 +467,15 @@ export default function AdminDetailPaketClient({ paketId }: Props) {
                         type="number"
                         min={0}
                         step={1000}
-                        disabled={editForm.jenis_akses === "GRATIS"}
-                        value={editForm.jenis_akses === "GRATIS" ? "0" : editForm.harga}
+                        disabled={isGratis}
+                        value={isGratis ? "0" : editForm.harga}
                         onChange={(e) => setEditForm((prev) => ({ ...prev, harga: e.target.value }))}
                         placeholder="Contoh: 150000"
                         className="w-full pl-9 pr-3.5 py-2 rounded-xl border border-gray-200 text-xs sm:text-sm font-semibold text-gray-900 focus:outline-none focus:border-[#561269] transition disabled:bg-gray-50 disabled:text-gray-400"
                       />
                     </div>
                   ) : (
-                    <span
+                    <p
                       className={
                         isGratis || !paket.harga || Number(paket.harga) === 0
                           ? "font-semibold text-gray-400"
@@ -517,23 +485,14 @@ export default function AdminDetailPaketClient({ paketId }: Props) {
                       {isGratis || !paket.harga || Number(paket.harga) === 0
                         ? "-"
                         : `Rp ${Number(paket.harga).toLocaleString("id-ID")}`}
-                    </span>
+                    </p>
                   )}
-                </dd>
-              </div>
+                </div>
 
-              {/* Alur Hasil */}
-              <div className="py-3.5 sm:grid sm:grid-cols-3 sm:gap-4">
-                <dt className="font-medium text-gray-400">Alur Hasil</dt>
-                <dd className="mt-1 font-semibold text-gray-800 sm:col-span-2 sm:mt-0">
-                  {paket.perlu_review_psikolog || !isGratis ? "Review Psikolog" : "Otomatis Sistem"}
-                </dd>
-              </div>
-
-              {/* Status (Draft/Published) */}
-              <div className="py-3.5 sm:grid sm:grid-cols-3 sm:gap-4 sm:items-center">
-                <dt className="font-medium text-gray-400">Status</dt>
-                <dd className="mt-1 sm:col-span-2 sm:mt-0">
+                <div>
+                  <label className="text-xs font-medium text-gray-400 block mb-1">
+                    Status
+                  </label>
                   {isEditingInfo ? (
                     <select
                       value={editForm.status}
@@ -543,76 +502,102 @@ export default function AdminDetailPaketClient({ paketId }: Props) {
                           status: e.target.value as "PUBLISHED" | "DRAFT",
                         }))
                       }
-                      className="w-full sm:w-56 px-3.5 py-2 rounded-xl border border-gray-200 bg-white text-xs sm:text-sm font-semibold text-gray-900 focus:outline-none focus:border-[#561269] transition"
+                      className="w-full px-3.5 py-2 rounded-xl border border-gray-200 bg-white text-xs sm:text-sm font-semibold text-gray-900 focus:outline-none focus:border-[#561269] transition"
                     >
                       <option value="PUBLISHED">Published</option>
                       <option value="DRAFT">Draft</option>
                     </select>
                   ) : (
-                    <span className="font-semibold text-gray-900">
+                    <p className="font-semibold text-gray-900">
                       {isPublished ? "Published" : "Draft"}
-                    </span>
+                    </p>
                   )}
-                </dd>
+                </div>
               </div>
-
-              {/* Target usia */}
-              <div className="py-3.5 sm:grid sm:grid-cols-3 sm:gap-4">
-                <dt className="font-medium text-gray-400">Target Usia</dt>
-                <dd className="mt-1 font-semibold text-gray-800 sm:col-span-2 sm:mt-0">
-                  {alatUkur?.targetResponden || alatUkur?.targetUsia || "Remaja & Dewasa"}
-                </dd>
-              </div>
-
-              {/* Jumlah soal */}
-              <div className="py-3.5 sm:grid sm:grid-cols-3 sm:gap-4">
-                <dt className="font-medium text-gray-400">Jumlah Soal</dt>
-                <dd className="mt-1 font-semibold text-gray-800 sm:col-span-2 sm:mt-0">
-                  {soalList.length} Butir Soal
-                </dd>
-              </div>
-
-              {/* Dimensi yang diukur (jika ada) */}
-              <div className="py-3.5 sm:grid sm:grid-cols-3 sm:gap-4">
-                <dt className="font-medium text-gray-400">Dimensi yang Diukur</dt>
-                <dd className="mt-1 sm:col-span-2 sm:mt-0">
-                  {dimensiList.length > 0 ? (
-                    <div className="space-y-3">
-                      <span className="font-semibold text-gray-900 block">
-                        {dimensiList.length} Dimensi / Subskala
-                      </span>
-                      <div className="divide-y divide-gray-100">
-                        {dimensiList.map((dim, idx) => (
-                          <div
-                            key={idx}
-                            className="py-2.5 first:pt-0 last:pb-0 flex flex-col sm:flex-row sm:items-start justify-between gap-2"
-                          >
-                            <div className="space-y-0.5 min-w-0">
-                              <span className="font-bold text-gray-900 block">
-                                {idx + 1}. {dim.nama}
-                              </span>
-                              {dim.deskripsi && (
-                                <p className="text-xs text-gray-500 leading-relaxed">
-                                  {dim.deskripsi}
-                                </p>
-                              )}
-                            </div>
-                            <span className="text-xs text-gray-400 font-medium whitespace-nowrap shrink-0 self-start sm:self-auto">
-                              {dim.jumlahSoal} Butir · Skor {dim.skorMin}–{dim.skorMax}
-                            </span>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  ) : (
-                    <span className="text-gray-500">
-                      Skala Tunggal (Unidimensi)
-                    </span>
-                  )}
-                </dd>
-              </div>
-            </dl>
+            </div>
           </form>
+
+          {/* Card 2: Spesifikasi Instrumen (Read-Only) */}
+          <div className="bg-white rounded-2xl border border-gray-200/80 shadow-xs p-6 sm:p-8 space-y-6">
+            <div>
+              <h3 className="text-base font-bold text-gray-900">
+                Spesifikasi Instrumen
+              </h3>
+            </div>
+
+            <div className="space-y-5 text-xs sm:text-sm">
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
+                <div>
+                  <span className="text-xs font-medium text-gray-400 block mb-1">Alat Ukur</span>
+                  <p className="font-semibold text-gray-900">
+                    {alatUkur?.nama || "Instrumen Psikometri Baku"}
+                  </p>
+                </div>
+
+                <div>
+                  <span className="text-xs font-medium text-gray-400 block mb-1">Jenis Akses</span>
+                  <p className="font-semibold text-gray-900">{isGratis ? "Gratis" : "Berbayar"}</p>
+                </div>
+
+                <div>
+                  <span className="text-xs font-medium text-gray-400 block mb-1">Alur Hasil</span>
+                  <p className="font-semibold text-gray-900">
+                    {paket.perlu_review_psikolog || !isGratis ? "Review Psikolog" : "Otomatis Sistem"}
+                  </p>
+                </div>
+
+                <div>
+                  <span className="text-xs font-medium text-gray-400 block mb-1">Target Usia</span>
+                  <p className="font-semibold text-gray-900">
+                    {alatUkur?.targetResponden || alatUkur?.targetUsia || "Remaja & Dewasa"}
+                  </p>
+                </div>
+
+                <div>
+                  <span className="text-xs font-medium text-gray-400 block mb-1">Jumlah Soal</span>
+                  <p className="font-semibold text-gray-900">{soalList.length} Butir Soal</p>
+                </div>
+              </div>
+
+              <div className="border-t border-gray-100 pt-5">
+                <span className="text-xs font-medium text-gray-400 block mb-2.5">
+                  Dimensi yang Diukur
+                </span>
+                {dimensiList.length > 0 ? (
+                  <div className="space-y-3">
+                    <span className="font-semibold text-gray-900 block">
+                      {dimensiList.length} Dimensi / Subskala
+                    </span>
+                    <div className="divide-y divide-gray-100">
+                      {dimensiList.map((dim, idx) => (
+                        <div
+                          key={idx}
+                          className="py-2.5 first:pt-0 last:pb-0 flex flex-col sm:flex-row sm:items-start justify-between gap-2"
+                        >
+                          <div className="space-y-0.5 min-w-0">
+                            <span className="font-bold text-gray-900 block">
+                              {idx + 1}. {dim.nama}
+                            </span>
+                            {dim.deskripsi && (
+                              <p className="text-xs text-gray-500 leading-relaxed">
+                                {dim.deskripsi}
+                              </p>
+                            )}
+                          </div>
+                          <span className="text-xs text-gray-400 font-medium whitespace-nowrap shrink-0 self-start sm:self-auto">
+                            {dim.jumlahSoal} Butir · Skor {dim.skorMin}–{dim.skorMax}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                ) : (
+                  <span className="text-gray-500">Skala Tunggal (Unidimensi)</span>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
         )}
 
         {/* ==================================================================== */}

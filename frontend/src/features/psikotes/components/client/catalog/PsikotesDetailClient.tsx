@@ -292,9 +292,10 @@ export default function PsikotesDetailClient({ params }: { params: { testId: str
     return "Asesmen ini dirancang untuk membantumu mengenali kondisi emosional dan psikologis diri secara lebih mendalam sebagai langkah awal merawat kesehatan mental.";
   })();
 
+  const numericHarga = Number(apiData.harga ?? 0);
   const effectivePrice =
-    typeof apiData.harga === "number" && apiData.harga > 0
-      ? apiData.harga
+    Number.isFinite(numericHarga) && numericHarga > 0
+      ? numericHarga
       : (apiData.jenis_akses === "BERBAYAR" || (!apiData && isDASSInstrument))
       ? 49000
       : 0;
