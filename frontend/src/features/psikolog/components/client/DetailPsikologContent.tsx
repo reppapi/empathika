@@ -19,6 +19,7 @@ export function DetailPsikologContent({ psikolog }: DetailContentProps) {
   const resolvedLayanan = qLayanan && !qLayanan.toLowerCase().includes("asesmen") ? qLayanan : "Konsultasi Individu";
   const [isPlayingVideo, setIsPlayingVideo] = useState(false);
   const [showAllReviews, setShowAllReviews] = useState(false);
+  const [expandedReviews, setExpandedReviews] = useState<Record<number, boolean>>({});
   const initial = psikolog.nama_gelar ? psikolog.nama_gelar.charAt(0) : 'P';
 
   // Deteksi kategori profesi adaptif (peer-konselor, konselor, psikolog)
@@ -426,47 +427,69 @@ export function DetailPsikologContent({ psikolog }: DetailContentProps) {
                 </button>
               </div>
 
-              {/* Daftar Semua Ulasan Inline - 2 Kolom per Baris (Referensi Gambar 2) */}
+              {/* Daftar Semua Ulasan Inline - 3 Kolom per Baris (Referensi Gambar 2) */}
               {showAllReviews && (
-                <div className="pt-3 space-y-4 max-w-5xl">
+                <div className="pt-3 space-y-4 max-w-6xl">
                   <h4 className="text-sm sm:text-base font-bold text-gray-900">
                     Semua ulasan
                   </h4>
 
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                     {psikolog.testimoni.map((testi, idx) => {
                       const formattedDate = formatReviewDate(testi.tanggal);
+                      const isLongReview = (testi.kutipan || '').trim().length > 100;
+                      const isExpanded = Boolean(expandedReviews[idx]);
                       return (
-                        <div key={idx} className="flex flex-col gap-2.5">
+                        <div key={idx} className="flex flex-col gap-2">
                           {/* Baris Profil Klien + Pill Rating */}
-                          <div className="flex items-center justify-between gap-3">
-                            <div className="flex items-center gap-3 min-w-0">
-                              <div className="w-10 h-10 rounded-full bg-[#561269] text-white font-bold text-sm flex items-center justify-center shrink-0">
+                          <div className="flex items-center justify-between gap-2">
+                            <div className="flex items-center gap-2.5 min-w-0">
+                              <div className="w-9 h-9 rounded-full bg-[#561269] text-white font-bold text-xs flex items-center justify-center shrink-0">
                                 {getInitials(testi.pemberi)}
                               </div>
                               <div className="min-w-0">
-                                <p className="text-sm font-bold text-gray-900 truncate">
+                                <p className="text-xs sm:text-sm font-bold text-gray-900 truncate">
                                   {testi.pemberi || 'Klien Empathika'}
                                 </p>
-                                <p className="text-xs text-gray-500 truncate">
+                                <p className="text-[11px] text-gray-500 truncate">
                                   Klien terverifikasi Empathika
                                 </p>
                               </div>
                             </div>
 
-                            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full border border-gray-200 bg-white text-xs font-bold text-gray-800 shrink-0">
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full border border-gray-200 bg-white text-xs font-bold text-gray-800 shrink-0">
                               <span className="text-amber-500 text-xs leading-none">★</span>
                               {(testi.rating || 5).toFixed(1)}
                             </span>
                           </div>
 
                           {/* Bubble Kotak Ulasan */}
-                          <div className="flex-1 rounded-2xl border border-gray-200 bg-white p-4 flex flex-col justify-between gap-2 shadow-2xs">
-                            <p className="text-sm text-gray-800 leading-relaxed">
-                              {testi.kutipan}
-                            </p>
+                          <div className="flex-1 rounded-2xl border border-gray-200 bg-white p-3.5 flex flex-col justify-between gap-2 shadow-2xs">
+                            <div className="space-y-1.5">
+                              <p
+                                className={`text-xs sm:text-sm text-gray-800 leading-relaxed ${
+                                  !isExpanded ? 'line-clamp-3' : ''
+                                }`}
+                              >
+                                {testi.kutipan}
+                              </p>
+                              {isLongReview && (
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    setExpandedReviews((prev) => ({
+                                      ...prev,
+                                      [idx]: !prev[idx],
+                                    }))
+                                  }
+                                  className="text-xs font-semibold text-[#561269] hover:underline cursor-pointer"
+                                >
+                                  {isExpanded ? 'Tutup' : 'Lihat ulasan lengkap'}
+                                </button>
+                              )}
+                            </div>
                             {testi.layanan && (
-                              <div className="flex items-center gap-1.5 text-xs text-gray-500 pt-0.5">
+                              <div className="flex items-center gap-1.5 text-[11px] text-gray-500 pt-0.5">
                                 <svg className="w-3.5 h-3.5 text-gray-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z" />
                                 </svg>
@@ -477,7 +500,7 @@ export function DetailPsikologContent({ psikolog }: DetailContentProps) {
 
                           {/* Tanggal */}
                           {formattedDate && (
-                            <p className="text-xs text-gray-400 pl-1">
+                            <p className="text-[11px] text-gray-400 pl-1">
                               Diulas pada {formattedDate}
                             </p>
                           )}
