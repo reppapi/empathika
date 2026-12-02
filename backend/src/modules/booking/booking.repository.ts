@@ -1,6 +1,6 @@
 import type { PrismaClient, Prisma, StatusBooking, StatusSlot, StatusPembayaran } from '@prisma/client'
 import { randomUUID } from 'node:crypto'
-import { parseDateString, timeStringToDate, formatDateToString, formatTimeToString, calculateRefundDeadline } from '../../utils/date-time'
+import { parseDateString, timeStringToDate, formatDateToString, formatTimeToString } from '../../utils/date-time'
 import { generateOrderId, generateTrxId, normalizePhoneNumber } from '../../utils'
 import { hitungTransaksi } from '../transaksi/transaksi.calc'
 import {
@@ -665,7 +665,7 @@ export class BookingRepository {
     return this.prisma.$transaction(async (tx) => {
       const resolvedBiroId: string | null = data.id_biro || null
       // 1. Buat atau cari Klien berdasarkan kombinasi nomor telepon DAN nama (case-insensitive)
-      let client = await resolveOrCreateClient(tx, data.klien, resolvedBiroId)
+      const client = await resolveOrCreateClient(tx, data.klien, resolvedBiroId)
 
       let targetPsiId = data.id_psikolog
       if (!targetPsiId) {
@@ -981,7 +981,7 @@ export class BookingRepository {
         }
 
       // 3. Buat atau cari Klien berdasarkan kombinasi nomor telepon DAN nama (case-insensitive)
-      let client = await resolveOrCreateClient(tx, data.klien, resolvedBiroId)
+      const client = await resolveOrCreateClient(tx, data.klien, resolvedBiroId)
 
       // 4. Cari info layanan untuk menentukan nominal transaksi (fallback otomatis sesuai kategori)
       let resolvedLayananId = data.id_layanan
