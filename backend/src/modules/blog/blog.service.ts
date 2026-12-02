@@ -1,6 +1,7 @@
 import type { FastifyInstance } from 'fastify'
 import { BlogRepository } from './blog.repository'
 import type { CreateBlogInput, UpdateBlogInput, BlogQueryInput } from './blog.schema'
+import { deleteUploadedFile } from '../../utils/file-storage'
 
 export class BlogService {
   private repo: BlogRepository
@@ -31,7 +32,11 @@ export class BlogService {
       throw Object.assign(new Error('Artikel blog tidak ditemukan'), { statusCode: 404 })
     }
 
-    return this.repo.update(existing.id, data)
+    const updated = await this.repo.update(existing.id, data)
+    if (data.banner_url !== undefined && existing.banner_url && existing.banner_url !== data.banner_url) {
+      deleteUploadedFile(existing.banner_url)
+    }
+    return updated
   }
 
   async delete(id: string) {
@@ -39,6 +44,10 @@ export class BlogService {
     if (!existing) {
       throw Object.assign(new Error('Artikel blog tidak ditemukan'), { statusCode: 404 })
     }
-    return this.repo.delete(existing.id)
+    const deleted = await this.repo.delete(existing.id)
+    if (existing.banner_url) {
+      deleteUploadedFile(existing.banner_url)
+    }
+    return deleted
   }
 }
