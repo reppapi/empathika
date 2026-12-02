@@ -611,11 +611,11 @@ Terima kasih banyak atas bantuan dan dedikasinya! 🙏`;
               </h4>
             </div>
             <p className="text-[11px] text-gray-500">
-              Tiket sudah di-keep tetapi belum selesai dalam H-1 deadline
+              Asesmen sudah ditugaskan ke psikolog, namun review belum selesai mendekati batas waktu (H-1)
             </p>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+          <div className="grid grid-cols-1 gap-2.5">
             {urgentTickets.slice(0, 4).map((ticket) => {
               const sla = calculateReviewSla(ticket.rawTanggal || ticket.tanggal);
               const nowMs = Date.now();
@@ -680,7 +680,7 @@ Terima kasih banyak atas bantuan dan dedikasinya! 🙏`;
             </p>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+          <div className="grid grid-cols-1 gap-2.5">
             {unclaimedUrgentTickets.slice(0, 4).map((ticket) => {
               const sla = calculateReviewSla(ticket.rawTanggal || ticket.tanggal);
               const nowMs = Date.now();

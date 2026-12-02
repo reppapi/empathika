@@ -280,7 +280,13 @@ export const psikotesService = {
       }>("/psikotes/booking", payload)
       .then((r) => r.data),
 
-  verifyTicket: (payload: { kode_akses: string; no_telepon: string; id_paket?: string }) =>
+  verifyTicket: (payload: {
+    kode_akses: string
+    no_telepon: string
+    id_paket?: string
+    id_biro?: string
+    biro_slug?: string
+  }) =>
     apiClient
       .post<{
         success: boolean

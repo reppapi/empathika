@@ -9,6 +9,7 @@ import type {
   PesertaQueryInput,
   CreateBookingPsikotesInput,
   VerifyTicketInput,
+  VerifyTicketRequestContext,
   ReviewPsikotesQueryInput,
   SubmitReviewPsikotesInput,
 } from './psikotes.schema'
@@ -52,8 +53,8 @@ export class PsikotesService {
     return this.repo.createBooking(input)
   }
 
-  async verifyTicket(input: VerifyTicketInput) {
-    return this.repo.verifyTicket(input)
+  async verifyTicket(input: VerifyTicketInput, context?: VerifyTicketRequestContext) {
+    return this.repo.verifyTicket(input, context)
   }
 
   async getHasilByBooking(

@@ -43,7 +43,7 @@ const DEFAULT_BANNER = "https://images.unsplash.com/photo-1543269865-cbf427effba
 export default function PsikotesDetailClient({ params }: { params: { testId: string } }) {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { slug } = useTenantContext();
+  const { isBiro, slug, biroProfile } = useTenantContext();
   const { getWhatsAppUrl } = useAdminContact();
   const [apiData, setApiData] = useState<PaketPsikotesApiResponse | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -106,6 +106,8 @@ export default function PsikotesDetailClient({ params }: { params: { testId: str
         kode_akses: ticketKode.trim(),
         no_telepon: ticketWa.trim(),
         id_paket: apiData?.id || params.testId,
+        ...(isBiro && biroProfile?.id ? { id_biro: biroProfile.id } : {}),
+        ...(isBiro && slug ? { biro_slug: slug } : {}),
       });
 
       if (res && res.success && res.data) {

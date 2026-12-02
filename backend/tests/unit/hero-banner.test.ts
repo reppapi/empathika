@@ -95,6 +95,8 @@ describe('Hero Banner Service Unit Tests', () => {
       promoBanners: [
         {
           id: 'b-new',
+          nama: 'Banner Baru',
+          judul: 'Judul Promo',
           gambar: '/uploads/new.webp',
           linkTujuan: '/event/webinar',
           aktif: true,
