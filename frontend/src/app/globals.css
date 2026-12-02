@@ -828,18 +828,6 @@ html[data-biro-theme="true"] [class*="authorAvD"],
   ) !important;
 }
 
-html[data-biro-theme="true"] [class*="readMoreLink"],
-[data-biro-theme="true"] [class*="readMoreLink"] {
-  background-color: var(--biro-theme-color, #561269) !important;
-  color: #ffffff !important;
-}
-
-html[data-biro-theme="true"] [class*="blogCard"]:hover [class*="readMoreLink"],
-[data-biro-theme="true"] [class*="blogCard"]:hover [class*="readMoreLink"] {
-  background-color: color-mix(in srgb, var(--biro-theme-color, #561269) 85%, black) !important;
-  color: #ffffff !important;
-}
-
 html[data-biro-theme="true"] [class*="searchBtn"],
 [data-biro-theme="true"] [class*="searchBtn"] {
   color: var(--biro-theme-color, #561269) !important;
