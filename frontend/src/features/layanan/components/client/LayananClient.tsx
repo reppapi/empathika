@@ -234,43 +234,73 @@ export default function LayananClient({ initialCategory }: { initialCategory?: s
   }
 
   return (
-    <div className="relative w-full overflow-hidden bg-[#FDFBFD] font-poppins">
-      {/* ── Hiasan Latar Belakang Minimalis (Adaptif Tema Empathika / Biro, sama seperti halaman Konsultasi) ── */}
-      {/* Soft Ambient Glows di Sudut Latar Belakang */}
-      <div
-        className="absolute -top-24 -left-24 w-96 h-96 rounded-full blur-3xl pointer-events-none"
-        style={{ backgroundColor: `color-mix(in srgb, ${themeBaseColor} 15%, transparent)` }}
-      />
-      <div
-        className="absolute -top-20 -right-20 w-96 h-96 rounded-full blur-3xl pointer-events-none"
-        style={{ backgroundColor: `color-mix(in srgb, ${themeBaseColor} 10%, transparent)` }}
-      />
-      <div
-        className="absolute top-16 left-1/2 -translate-x-1/2 w-[520px] h-60 rounded-full blur-3xl pointer-events-none"
-        style={{ backgroundColor: `color-mix(in srgb, ${themeBaseColor} 6%, transparent)` }}
-      />
-      <div
-        className="absolute bottom-10 -left-20 w-80 h-80 rounded-full blur-3xl pointer-events-none"
-        style={{ backgroundColor: `color-mix(in srgb, ${themeBaseColor} 12%, transparent)` }}
-      />
+    <div className="relative w-full overflow-hidden bg-[#FAF9FC] font-poppins">
+      {/* ── Hiasan Latar Belakang Minimalis: Flowing Wave & Soft Dot Matrix (Clean Look) ── */}
+      <div className="pointer-events-none absolute inset-0 overflow-hidden select-none" aria-hidden="true">
+        {/* Pola titik halus (dot matrix) yang memudar lembut di sisi kanan atas */}
+        <div
+          className="absolute inset-0 opacity-[0.35]"
+          style={{
+            backgroundImage: `radial-gradient(color-mix(in srgb, ${themeBaseColor} 18%, transparent) 1.25px, transparent 1.25px)`,
+            backgroundSize: "28px 28px",
+            maskImage: "radial-gradient(ellipse 75% 65% at 80% 20%, black 15%, transparent 75%)",
+            WebkitMaskImage: "radial-gradient(ellipse 75% 65% at 80% 20%, black 15%, transparent 75%)",
+          }}
+        />
 
-      {/* Subtle Geometric Outline Rings (Cincin Garis Tipis Halus) */}
-      <div
-        className="absolute -top-16 -right-16 w-72 h-72 rounded-full border pointer-events-none"
-        style={{ borderColor: `color-mix(in srgb, ${themeBaseColor} 25%, transparent)` }}
-      />
-      <div
-        className="absolute -top-28 -right-4 w-96 h-96 rounded-full border pointer-events-none"
-        style={{ borderColor: `color-mix(in srgb, ${themeBaseColor} 14%, transparent)` }}
-      />
-      <div
-        className="absolute top-48 -left-20 w-80 h-80 rounded-full border pointer-events-none"
-        style={{ borderColor: `color-mix(in srgb, ${themeBaseColor} 18%, transparent)` }}
-      />
-      <div
-        className="absolute bottom-24 -left-10 w-64 h-64 rounded-full border pointer-events-none"
-        style={{ borderColor: `color-mix(in srgb, ${themeBaseColor} 12%, transparent)` }}
-      />
+        {/* Gelombang organik lembut & garis kontur halus yang mengalir di belakang konten */}
+        <svg
+          className="absolute inset-0 h-full w-full"
+          viewBox="0 0 1440 900"
+          preserveAspectRatio="none"
+          fill="none"
+        >
+          {/* Lapisan gelombang transparan bernuansa warna tema */}
+          <path
+            d="M -80 640 C 220 520, 480 760, 820 620 C 1120 495, 1300 320, 1520 380 L 1520 960 L -80 960 Z"
+            style={{ fill: `color-mix(in srgb, ${themeBaseColor} 4%, transparent)` }}
+          />
+          {/* Garis kontur tipis mengikuti alur gelombang */}
+          <path
+            d="M -60 580 C 260 455, 510 705, 860 560 C 1140 445, 1310 270, 1500 330"
+            style={{ stroke: `color-mix(in srgb, ${themeBaseColor} 14%, transparent)` }}
+            strokeWidth="1.5"
+            strokeLinecap="round"
+          />
+          {/* Garis aksen emas tipis yang tenang */}
+          <path
+            d="M -40 730 C 280 640, 560 810, 920 690 C 1180 605, 1340 490, 1500 520"
+            stroke="#EAB308"
+            strokeOpacity="0.2"
+            strokeWidth="1.25"
+            strokeDasharray="6 8"
+            strokeLinecap="round"
+          />
+        </svg>
+
+        {/* Aksen bintang kecil minimalis (4-point sparkle) di area kosong */}
+        <svg
+          className="hidden lg:block absolute top-28 left-[28%] w-5 h-5"
+          viewBox="0 0 24 24"
+          fill="none"
+        >
+          <path
+            d="M12 2L13.8 10.2L22 12L13.8 13.8L12 22L10.2 13.8L2 12L10.2 10.2L12 2Z"
+            fill="#EAB308"
+            fillOpacity="0.4"
+          />
+        </svg>
+        <svg
+          className="hidden lg:block absolute bottom-14 left-[23%] w-3.5 h-3.5"
+          viewBox="0 0 24 24"
+          fill="none"
+        >
+          <path
+            d="M12 2L13.8 10.2L22 12L13.8 13.8L12 22L10.2 13.8L2 12L10.2 10.2L12 2Z"
+            style={{ fill: `color-mix(in srgb, ${themeBaseColor} 28%, transparent)` }}
+          />
+        </svg>
+      </div>
 
       <div className="relative z-10 mx-auto w-full max-w-[1200px] px-6 pt-24 pb-4 lg:pt-[96px] lg:pb-3 lg:h-screen lg:overflow-hidden">
 
