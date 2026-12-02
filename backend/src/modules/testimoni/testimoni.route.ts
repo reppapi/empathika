@@ -30,6 +30,7 @@ export default async function testimoniRoutes(fastify: FastifyInstance) {
         // Cek booking berdasarkan BookingKonsultasi.id, atau fallback ke id_jadwal aktif (bukan CANCELLED)
         const bookingInclude = {
           client: true,
+          layanan: true,
           jadwal: {
             include: {
               psikolog: true,
@@ -56,6 +57,17 @@ export default async function testimoniRoutes(fastify: FastifyInstance) {
 
         if (!booking) {
           return reply.code(404).send({ success: false, message: 'Data booking tidak ditemukan' })
+        }
+
+        const isAsesmen =
+          booking.jadwal?.tipe_jadwal === 'ASESMEN' ||
+          booking.layanan?.kategori === 'ASESMEN' ||
+          (booking.layanan?.nama || '').toLowerCase().includes('asesmen')
+        if (isAsesmen && booking.jadwal?.tipe_jadwal !== 'KONSULTASI') {
+          return reply.code(400).send({
+            success: false,
+            message: 'Link testimoni hanya tersedia untuk sesi konsultasi.',
+          })
         }
 
         // Validasi: hanya izinkan jika sesi sudah benar-benar selesai
