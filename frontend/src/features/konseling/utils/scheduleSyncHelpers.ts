@@ -37,3 +37,25 @@ export function isDifferentRescheduleClient(
   if (activeClientName.trim().toLowerCase() === "tersedia") return false
   return activeClientName.trim().toLowerCase() !== rescheduledClientName.trim().toLowerCase()
 }
+
+/**
+ * Menggabungkan riwayat reschedule dari database (prioritas utama lintas perangkat) dengan fallback localStorage.
+ */
+export function mergeRescheduleHistory<
+  T extends { date?: string; waktu?: string; newDate?: string; newWaktu?: string; namaKlien?: string }
+>(dbHistory?: T[] | null, localHistory?: T[] | null): T[] {
+  const merged: T[] = []
+  const seen = new Set<string>()
+
+  const addItem = (item: T) => {
+    if (!item?.date || !item?.waktu) return
+    const key = `${item.date}|${item.waktu}|${(item.namaKlien || "").trim().toLowerCase()}`
+    if (seen.has(key)) return
+    seen.add(key)
+    merged.push(item)
+  }
+
+  if (Array.isArray(dbHistory)) dbHistory.forEach(addItem)
+  if (Array.isArray(localHistory)) localHistory.forEach(addItem)
+  return merged
+}

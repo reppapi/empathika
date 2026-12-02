@@ -13,6 +13,7 @@ import { formatDateKey, matchPsikologSession } from "../../components/psikolog/u
 import {
   isAsesmenSession,
   isDifferentRescheduleClient,
+  mergeRescheduleHistory,
   normalizeMetodeKonsultasi,
 } from "@/features/konseling/utils/scheduleSyncHelpers"
 
@@ -319,7 +320,7 @@ export function usePsikologScheduleData({
       } catch { }
 
       try {
-        const rescheduledList = getRescheduledSessions()
+        const rescheduledList = mergeRescheduleHistory(res?.rescheduleHistory, getRescheduledSessions())
         if (rescheduledList.length > 0) {
           rescheduledList.forEach((r) => {
             if (!r.date || !r.waktu) return

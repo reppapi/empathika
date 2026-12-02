@@ -20,6 +20,7 @@ import {
 import {
   isAsesmenSession,
   isDifferentRescheduleClient,
+  mergeRescheduleHistory,
 } from "@/features/konseling/utils/scheduleSyncHelpers"
 
 import {
@@ -705,7 +706,7 @@ export function useJadwalAdmin(options?: { isBiroContext?: boolean }) {
       const res: any = isBiroContext
         ? await biroAdminService.getJadwal({ date: datePickerValue })
         : await adminService.getJadwal({ date: datePickerValue })
-      const rescheduledList = getRescheduledSessions()
+      const rescheduledList = mergeRescheduleHistory(res?.rescheduleHistory, getRescheduledSessions())
       const cancelledList = getCancelledSessions()
 
       if (res) {

@@ -1,4 +1,5 @@
 import type { PrismaClient, Prisma, StatusBooking, StatusSlot, StatusPembayaran } from '@prisma/client'
+import { randomUUID } from 'node:crypto'
 import { parseDateString, timeStringToDate, formatDateToString, formatTimeToString, calculateRefundDeadline } from '../../utils/date-time'
 import { generateOrderId, generateTrxId, normalizePhoneNumber } from '../../utils'
 import { hitungTransaksi } from '../transaksi/transaksi.calc'
@@ -737,6 +738,7 @@ export class BookingRepository {
         include: {
           client: true,
           layanan: true,
+          transaksi: { select: { id_biro_tenant: true } },
           jadwal: {
             include: {
               psikolog: true,
@@ -1260,6 +1262,7 @@ export class BookingRepository {
         include: {
           client: true,
           layanan: true,
+          transaksi: { select: { id_biro_tenant: true } },
           jadwal: {
             include: {
               psikolog: true,
@@ -1344,6 +1347,7 @@ export class BookingRepository {
         include: {
           client: true,
           layanan: true,
+          transaksi: { select: { id_biro_tenant: true } },
           jadwal: {
             include: {
               psikolog: true,
@@ -1550,6 +1554,7 @@ export class BookingRepository {
         include: {
           client: true,
           layanan: true,
+          transaksi: { select: { id_biro_tenant: true } },
           jadwal: {
             include: { psikolog: true },
           },
@@ -1692,6 +1697,7 @@ export class BookingRepository {
         include: {
           client: true,
           layanan: true,
+          transaksi: { select: { id_biro_tenant: true } },
           jadwal: {
             include: {
               psikolog: {
@@ -1875,6 +1881,7 @@ export class BookingRepository {
         include: {
           client: true,
           layanan: true,
+          transaksi: { select: { id_biro_tenant: true } },
           jadwal: {
             include: {
               psikolog: {
@@ -1887,6 +1894,27 @@ export class BookingRepository {
         },
       })
 
+      // 6. Simpan riwayat reschedule di database agar sinkron lintas perangkat/browser
+      if (booking.jadwal?.tanggal) {
+        const oldWaktuStr = `${formatTimeToString(booking.jadwal.jam_mulai)} - ${formatTimeToString(booking.jadwal.jam_selesai)}`
+        const newWaktuStr = `${jamMulaiStr} - ${jamSelesaiStr}`
+        const reschedBiroId = (booking as any).transaksi?.id_biro_tenant || booking.client?.id_biro || null
+        await tx.$executeRaw`
+          INSERT INTO "riwayat_reschedule" (
+            "id", "id_booking", "id_psikolog", "id_biro",
+            "tanggal_lama", "waktu_lama", "tanggal_baru", "waktu_baru",
+            "nama_klien", "nama_layanan", "tipe_jadwal", "metode", "alasan", "createdAt"
+          ) VALUES (
+            ${randomUUID()}, ${booking.id}, ${booking.jadwal.id_psikolog || null}, ${reschedBiroId},
+            ${booking.jadwal.tanggal}::date, ${oldWaktuStr}, ${parsedNewDate}::date, ${newWaktuStr},
+            ${booking.client?.nama || 'Klien Terdaftar'}, ${booking.layanan?.nama || 'Konsultasi Psikologi'},
+            ${tipeJadwal}, ${metode}, ${input.alasan?.trim() || null}, NOW()
+          )
+        `.catch((err) => {
+          console.warn('[rescheduleBooking] Gagal menyimpan riwayat_reschedule:', err?.message)
+        })
+      }
+
       return {
         booking: updatedBooking,
         oldSlotId,
@@ -1895,6 +1923,58 @@ export class BookingRepository {
         newWaktu: cleanTime,
       }
     }, { timeout: 30000, maxWait: 10000 })
+  }
+
+  async findRescheduleHistory(params?: { id_psikolog?: string; id_biro?: string; tipe_jadwal?: string }) {
+    try {
+      const rows = await this.prisma.$queryRaw<Array<{
+        id: string
+        id_booking: string
+        id_psikolog: string | null
+        id_biro: string | null
+        tanggal_lama: Date
+        waktu_lama: string
+        tanggal_baru: Date
+        waktu_baru: string
+        nama_klien: string
+        nama_layanan: string | null
+        tipe_jadwal: string
+        metode: string
+        alasan: string | null
+        nama_gelar: string | null
+      }>>`
+        SELECT r."id", r."id_booking", r."id_psikolog", r."id_biro",
+               r."tanggal_lama", r."waktu_lama", r."tanggal_baru", r."waktu_baru",
+               r."nama_klien", r."nama_layanan", r."tipe_jadwal", r."metode", r."alasan",
+               p."nama_gelar"
+        FROM "riwayat_reschedule" r
+        LEFT JOIN "psikolog" p ON p."id" = r."id_psikolog"
+        WHERE (${params?.id_psikolog || null}::text IS NULL OR r."id_psikolog" = ${params?.id_psikolog || null})
+          AND (${params?.id_biro || null}::text IS NULL OR r."id_biro" = ${params?.id_biro || null})
+          AND (${params?.tipe_jadwal || null}::text IS NULL OR r."tipe_jadwal" = ${params?.tipe_jadwal || null})
+        ORDER BY r."createdAt" DESC
+        LIMIT 200
+      `
+
+      return rows.map((r) => ({
+        id: r.id_booking,
+        historyId: r.id,
+        date: formatDateToString(r.tanggal_lama),
+        waktu: r.waktu_lama,
+        newDate: formatDateToString(r.tanggal_baru),
+        newWaktu: r.waktu_baru,
+        namaKlien: r.nama_klien,
+        psikolog: r.nama_gelar || '',
+        idPsikolog: r.id_psikolog || undefined,
+        layanan: r.nama_layanan || 'Konsultasi Psikologi',
+        tipe_jadwal: r.tipe_jadwal,
+        metode: r.metode,
+        alasan: r.alasan || undefined,
+      }))
+    } catch (err: any) {
+      console.warn('[findRescheduleHistory] Gagal membaca riwayat_reschedule:', err?.message)
+      return []
+    }
   }
 }
 

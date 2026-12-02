@@ -242,6 +242,10 @@ export class BookingService {
       }
     })
 
+    const rescheduleHistory = await this.repo.findRescheduleHistory({
+      id_biro: query.id_biro || query.biroId,
+    })
+
     return {
       selectedDate: formatDateToString(selectedDate),
       summary: {
@@ -252,6 +256,7 @@ export class BookingService {
       },
       todaySessions,
       weeklyGrid,
+      rescheduleHistory,
     }
   }
 
@@ -795,6 +800,10 @@ export class BookingService {
     })
 
     const prioritizedPsikologSlots = Array.from(slotPsikologMap.values())
+    const rescheduleHistory = await this.repo.findRescheduleHistory({
+      id_psikolog: psikolog.id,
+      tipe_jadwal: 'KONSULTASI',
+    })
 
     return {
       psikolog: {
@@ -803,6 +812,7 @@ export class BookingService {
         nama_gelar: psikolog.nama_gelar,
         kategori: psikolog.kategori,
       },
+      rescheduleHistory,
       slots: prioritizedPsikologSlots.map((slot) => {
         const isCancelled = slot.booking_konsultasi?.status === 'CANCELLED'
         return {
