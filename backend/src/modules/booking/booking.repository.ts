@@ -361,98 +361,19 @@ export class BookingRepository {
     metode?: string
     layanan?: string
   }) {
-    // Otomatis lepas slot yang ditinggalkan (pending > 30 menit) agar langsung muncul lagi di kalender
-    await this.cancelExpiredPendingBookings(30).catch(() => { })
-
     // Resolusi ID psikolog jika diteruskan sebagai nama/email/slug
     const resolvedPsikologId = await resolvePsikologId(this.prisma, params.id_psikolog)
 
     const parsedTanggal = params.tanggal ? parseDateString(params.tanggal) : undefined
 
-    let requestedService: any = null
-    if (
+    const shouldFetchService = Boolean(
       params.layanan &&
-      params.layanan.trim() &&
-      params.layanan !== 'Semua Layanan Konsultasi' &&
-      params.layanan !== 'Semua Layanan Asesmen' &&
-      params.layanan !== 'Semua Layanan'
-    ) {
-      try {
-        requestedService = await this.prisma.layanan.findFirst({
-          where: {
-            OR: [
-              { nama: { equals: params.layanan.trim(), mode: 'insensitive' } },
-              { nama: { contains: params.layanan.trim(), mode: 'insensitive' } },
-            ],
-          },
-        })
-      } catch {}
-    }
+        params.layanan.trim() &&
+        params.layanan !== 'Semua Layanan Konsultasi' &&
+        params.layanan !== 'Semua Layanan Asesmen' &&
+        params.layanan !== 'Semua Layanan'
+    )
 
-    // 1. Kumpulkan seluruh slot yang SUDAH ADA booking aktifnya (bukan CANCELLED)
-    const activeBookings = await this.prisma.bookingKonsultasi.findMany({
-      where: {
-        status: { in: ['PENDING', 'CONFIRMED'] },
-        ...(parsedTanggal ? { jadwal: { tanggal: parsedTanggal } } : {}),
-        ...(resolvedPsikologId ? { jadwal: { id_psikolog: resolvedPsikologId } } : {}),
-      },
-      select: {
-        id_jadwal: true,
-        jadwal: {
-          select: {
-            id_psikolog: true,
-            tanggal: true,
-            jam_mulai: true,
-            tipe_jadwal: true,
-          },
-        },
-      },
-    })
-
-    const occupiedSlotIds = new Set<string>()
-    const occupiedTimeKeys = new Set<string>()
-    const occupiedAsesmenTimeKeys = new Set<string>()
-
-    activeBookings.forEach((b) => {
-      if (b.id_jadwal) occupiedSlotIds.add(b.id_jadwal)
-      if (b.jadwal) {
-        const dStr = formatDateToString(b.jadwal.tanggal)
-        const jStr = formatTimeToString(b.jadwal.jam_mulai)
-        occupiedTimeKeys.add(`${b.jadwal.id_psikolog}_${dStr}_${jStr}`)
-        if (b.jadwal.tipe_jadwal === 'ASESMEN') {
-          occupiedAsesmenTimeKeys.add(`${dStr}_${jStr}`)
-        }
-      }
-    })
-
-    // 2. Kumpulkan slot yang statusnya SUDAH_DIBOOKING atau TIDAK_TERSEDIA
-    const bookedSlots = await this.prisma.jadwalSlot.findMany({
-      where: {
-        status: { in: ['SUDAH_DIBOOKING', 'TIDAK_TERSEDIA'] as any },
-        ...(parsedTanggal ? { tanggal: parsedTanggal } : {}),
-        ...(resolvedPsikologId ? { id_psikolog: resolvedPsikologId } : {}),
-      },
-      select: {
-        id: true,
-        id_psikolog: true,
-        tanggal: true,
-        jam_mulai: true,
-        tipe_jadwal: true,
-        status: true,
-      },
-    })
-
-    bookedSlots.forEach((s) => {
-      occupiedSlotIds.add(s.id)
-      const dStr = formatDateToString(s.tanggal)
-      const jStr = formatTimeToString(s.jam_mulai)
-      occupiedTimeKeys.add(`${s.id_psikolog}_${dStr}_${jStr}`)
-      if (s.tipe_jadwal === 'ASESMEN' && s.status === ('SUDAH_DIBOOKING' as any)) {
-        occupiedAsesmenTimeKeys.add(`${dStr}_${jStr}`)
-      }
-    })
-
-    // 3. Query slot yang berstatus TERSEDIA
     const where: Prisma.JadwalSlotWhereInput = {
       status: 'TERSEDIA',
       OR: [
@@ -491,28 +412,102 @@ export class BookingRepository {
       }
     }
 
-    const availableCandidates = await this.prisma.jadwalSlot.findMany({
-      where,
-      include: {
-        psikolog: {
-          select: {
-            id: true,
-            nama_gelar: true,
-            foto: true,
-            kategori: true,
-            tarif_per_jam: true,
-            spesialisasi: {
-              select: {
-                nama: true,
+    // Jalankan seluruh query pembacaan secara paralel (pembersihan pending > 30m sudah ditangani background job)
+    const [requestedService, activeBookings, bookedSlots, availableCandidates] = await Promise.all([
+      shouldFetchService
+        ? this.prisma.layanan
+            .findFirst({
+              where: {
+                OR: [
+                  { nama: { equals: params.layanan!.trim(), mode: 'insensitive' } },
+                  { nama: { contains: params.layanan!.trim(), mode: 'insensitive' } },
+                ],
+              },
+            })
+            .catch(() => null)
+        : Promise.resolve(null),
+      this.prisma.bookingKonsultasi.findMany({
+        where: {
+          status: { in: ['PENDING', 'CONFIRMED'] },
+          ...(parsedTanggal ? { jadwal: { tanggal: parsedTanggal } } : {}),
+          ...(resolvedPsikologId ? { jadwal: { id_psikolog: resolvedPsikologId } } : {}),
+        },
+        select: {
+          id_jadwal: true,
+          jadwal: {
+            select: {
+              id_psikolog: true,
+              tanggal: true,
+              jam_mulai: true,
+              tipe_jadwal: true,
+            },
+          },
+        },
+      }),
+      this.prisma.jadwalSlot.findMany({
+        where: {
+          status: { in: ['SUDAH_DIBOOKING', 'TIDAK_TERSEDIA'] as any },
+          ...(parsedTanggal ? { tanggal: parsedTanggal } : {}),
+          ...(resolvedPsikologId ? { id_psikolog: resolvedPsikologId } : {}),
+        },
+        select: {
+          id: true,
+          id_psikolog: true,
+          tanggal: true,
+          jam_mulai: true,
+          tipe_jadwal: true,
+          status: true,
+        },
+      }),
+      this.prisma.jadwalSlot.findMany({
+        where,
+        include: {
+          psikolog: {
+            select: {
+              id: true,
+              nama_gelar: true,
+              foto: true,
+              kategori: true,
+              tarif_per_jam: true,
+              spesialisasi: {
+                select: {
+                  nama: true,
+                },
               },
             },
           },
         },
-      },
-      orderBy: [
-        { tanggal: 'asc' },
-        { jam_mulai: 'asc' },
-      ],
+        orderBy: [
+          { tanggal: 'asc' },
+          { jam_mulai: 'asc' },
+        ],
+      }),
+    ])
+
+    const occupiedSlotIds = new Set<string>()
+    const occupiedTimeKeys = new Set<string>()
+    const occupiedAsesmenTimeKeys = new Set<string>()
+
+    activeBookings.forEach((b) => {
+      if (b.id_jadwal) occupiedSlotIds.add(b.id_jadwal)
+      if (b.jadwal) {
+        const dStr = formatDateToString(b.jadwal.tanggal)
+        const jStr = formatTimeToString(b.jadwal.jam_mulai)
+        occupiedTimeKeys.add(`${b.jadwal.id_psikolog}_${dStr}_${jStr}`)
+        if (b.jadwal.tipe_jadwal === 'ASESMEN') {
+          occupiedAsesmenTimeKeys.add(`${dStr}_${jStr}`)
+        }
+      }
+    })
+
+    bookedSlots.forEach((s) => {
+      occupiedSlotIds.add(s.id)
+      const dStr = formatDateToString(s.tanggal)
+      const jStr = formatTimeToString(s.jam_mulai)
+      occupiedTimeKeys.add(`${s.id_psikolog}_${dStr}_${jStr}`)
+      if (s.tipe_jadwal === 'ASESMEN' && s.status === ('SUDAH_DIBOOKING' as any)) {
+        occupiedAsesmenTimeKeys.add(`${dStr}_${jStr}`)
+      }
     })
 
     // 4. FILTER MUTLAK: Buang slot apa pun yang sudah dibooking, berbentrok waktu, atau metodenya tidak didukung layanan!

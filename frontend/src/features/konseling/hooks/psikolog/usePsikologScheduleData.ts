@@ -154,8 +154,12 @@ export function usePsikologScheduleData({
         })
       }
 
-      try {
-        const adminRes: any = await adminService.getJadwal({ date: date ? formatDateKey(date) : undefined })
+      const hasPsikologSlots = Boolean(res && Array.isArray(res.slots))
+      const isPsikologRole = (user?.role || "").toUpperCase() === "PSIKOLOG"
+
+      if (!hasPsikologSlots && !isPsikologRole) {
+        try {
+          const adminRes: any = await adminService.getJadwal({ date: date ? formatDateKey(date) : undefined })
         if (adminRes) {
           if (Array.isArray(adminRes.todaySessions)) {
             adminRes.todaySessions.forEach((t: any) => {
@@ -253,8 +257,9 @@ export function usePsikologScheduleData({
             })
           }
         }
-      } catch (err: any) {
-        console.warn("Notice loading admin weekly sessions fallback:", err?.message)
+        } catch (err: any) {
+          console.warn("Notice loading admin weekly sessions fallback:", err?.message)
+        }
       }
 
       try {
