@@ -437,7 +437,7 @@ export function DetailPsikologContent({ psikolog }: DetailContentProps) {
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                     {psikolog.testimoni.map((testi, idx) => {
                       const formattedDate = formatReviewDate(testi.tanggal);
-                      const isLongReview = (testi.kutipan || '').trim().length > 100;
+                      const isLongReview = (testi.kutipan || '').trim().length > 65;
                       const isExpanded = Boolean(expandedReviews[idx]);
                       return (
                         <div key={idx} className="flex flex-col gap-2">
@@ -468,7 +468,7 @@ export function DetailPsikologContent({ psikolog }: DetailContentProps) {
                             <div className="space-y-1.5 min-w-0">
                               <p
                                 className={`text-xs sm:text-sm text-gray-800 leading-relaxed break-words [overflow-wrap:anywhere] ${
-                                  !isExpanded ? 'line-clamp-3' : ''
+                                  !isExpanded ? 'line-clamp-2' : ''
                                 }`}
                               >
                                 {testi.kutipan}
