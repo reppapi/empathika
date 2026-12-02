@@ -18,6 +18,7 @@ export interface DetailPsikologUI extends PsikologUI {
     pemberi: string;
     rating?: number;
     layanan?: string;
+    tanggal?: string;
   }[];
 }
 

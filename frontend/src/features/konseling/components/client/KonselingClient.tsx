@@ -39,7 +39,11 @@ export default function KonselingClient() {
       status: l.status,
     }))
 
-  const rawList = Array.isArray(rawData) && rawData.length > 0 ? rawData : fallbackLayanan
+  const rawList = isError
+    ? fallbackLayanan
+    : Array.isArray(rawData)
+    ? rawData
+    : []
   const layananList = rawList.filter((l: any) => l.aktif !== false && l.status !== "Nonaktif")
 
   useEffect(() => {

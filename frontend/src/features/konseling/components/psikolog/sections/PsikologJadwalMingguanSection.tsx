@@ -4,6 +4,7 @@ import React from "react"
 import { ChevronLeft, ChevronRight, Calendar as CalendarIcon } from "lucide-react"
 import { BookedSession } from "../types"
 import { formatDateKey } from "../utils/psikologDateUtils"
+import { isAsesmenSession } from "@/features/konseling/utils/scheduleSyncHelpers"
 import { PsikologJadwalSlotCard } from "./PsikologJadwalSlotCard"
 
 interface WeekDayItem {
@@ -154,12 +155,7 @@ export function PsikologJadwalMingguanSection({
           <div className="grid grid-cols-7 min-h-[360px] divide-x divide-gray-200">
             {weekDays.map((wd, i) => {
               const sessions = bookedSessions
-                .filter(
-                  (s) =>
-                    s.date === wd.dateKey &&
-                    (s as any).tipe_jadwal !== "ASESMEN" &&
-                    !(s.layanan || "").toLowerCase().includes("asesmen")
-                )
+                .filter((s) => s.date === wd.dateKey && !isAsesmenSession(s))
                 .sort((a, b) => a.waktu.localeCompare(b.waktu))
 
               const isTodayColumn = wd.dateKey === formatDateKey(today)

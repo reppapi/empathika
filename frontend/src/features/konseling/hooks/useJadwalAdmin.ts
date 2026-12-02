@@ -17,6 +17,11 @@ import {
   findOriginalRescheduledRecord,
   canRescheduleSession,
 } from "@/features/konseling/utils/cancellationSync"
+import {
+  isAsesmenSession,
+  isDifferentRescheduleClient,
+  mergeRescheduleHistory,
+} from "@/features/konseling/utils/scheduleSyncHelpers"
 
 import {
   BookedAssessment,
@@ -701,7 +706,7 @@ export function useJadwalAdmin(options?: { isBiroContext?: boolean }) {
       const res: any = isBiroContext
         ? await biroAdminService.getJadwal({ date: datePickerValue })
         : await adminService.getJadwal({ date: datePickerValue })
-      const rescheduledList = getRescheduledSessions()
+      const rescheduledList = mergeRescheduleHistory(res?.rescheduleHistory, getRescheduledSessions())
       const cancelledList = getCancelledSessions()
 
       if (res) {
@@ -822,17 +827,19 @@ export function useJadwalAdmin(options?: { isBiroContext?: boolean }) {
           const deduplicatedWeekly = Array.from(gridMap.values())
 
           const mappedWeekly: BookedAssessment[] = deduplicatedWeekly.map((w: any) => {
-            const isAsesmen =
-              (w.tipe_jadwal || "").toUpperCase() === "ASESMEN" ||
-              (w.layanan || "").toLowerCase().includes("asesmen")
+            const isAsesmen = isAsesmenSession({ tipe_jadwal: w.tipe_jadwal, layanan: w.layanan })
             const isAvailable = w.statusSlot === "TERSEDIA" && (!w.clientName || w.clientName === "Tersedia")
 
             // Cek apakah slot ini merupakan tanggal & jam awal dari sesi yang di-reschedule
-            const reschedRecord = findOriginalRescheduledRecord(
-              { id: w.id, date: w.date, waktu: w.timeSlot, namaKlien: w.clientName },
-              rescheduledList
-            )
-            const isResched = Boolean(reschedRecord)
+            // Jangan timpa slot yang sudah kembali TERSEDIA atau sudah dibooking klien baru yang berbeda
+            const reschedRecord = !isAvailable
+              ? findOriginalRescheduledRecord(
+                  { id: w.id, date: w.date, waktu: w.timeSlot, namaKlien: w.clientName },
+                  rescheduledList
+                )
+              : undefined
+            const isDifferentClient = isDifferentRescheduleClient(w.clientName, reschedRecord?.namaKlien)
+            const isResched = Boolean(reschedRecord) && !isDifferentClient
             const isCanc = !isAvailable && !isResched && (
               isSessionCancelled(
                 { id: w.id, date: w.date, waktu: w.timeSlot, namaKlien: w.clientName, status: w.status, isBooked: w.isBooked },
@@ -894,15 +901,15 @@ export function useJadwalAdmin(options?: { isBiroContext?: boolean }) {
             }
           })
 
-          // Pastikan sesi reschedule pada tanggal awal muncul di weekly grid walaupun slotnya tidak ada di database
+          // Pastikan sesi reschedule pada tanggal awal muncul di weekly grid tanpa menimpa slot TERSEDIA
           rescheduledList.forEach((r) => {
             if (!r.date || !r.waktu) return
             const exists = mappedWeekly.some(
-              (w) => w.date === r.date && (w.waktu === r.waktu || (r.id && w.id === r.id))
+              (w) => w.isRescheduled && w.date === r.date && (w.waktu === r.waktu || (r.id && w.id === r.id))
             )
             if (!exists) {
               mappedWeekly.push({
-                id: r.id || `resched-${r.date}-${r.waktu}`,
+                id: `resched-${r.date}-${r.waktu}-${r.id || "item"}`,
                 date: r.date,
                 waktu: r.waktu,
                 layanan: r.layanan || "Konsultasi Psikologi",

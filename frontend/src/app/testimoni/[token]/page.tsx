@@ -129,7 +129,7 @@ export default function TestimoniClientPage({ params }: PageProps) {
               ))}
             </div>
             {isi && (
-              <p className="text-xs text-gray-600 bg-purple-50/50 border border-purple-100 rounded-xl p-3 italic">
+              <p className="text-xs text-gray-600 bg-purple-50/50 border border-purple-100 rounded-xl p-3 italic break-words [overflow-wrap:anywhere]">
                 &ldquo;{isi}&rdquo;
               </p>
             )}

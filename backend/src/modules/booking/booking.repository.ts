@@ -1,7 +1,15 @@
 import type { PrismaClient, Prisma, StatusBooking, StatusSlot, StatusPembayaran } from '@prisma/client'
-import { parseDateString, timeStringToDate, formatDateToString, formatTimeToString, calculateRefundDeadline } from '../../utils/date-time'
+import { randomUUID } from 'node:crypto'
+import { parseDateString, timeStringToDate, formatDateToString, formatTimeToString } from '../../utils/date-time'
 import { generateOrderId, generateTrxId, normalizePhoneNumber } from '../../utils'
 import { hitungTransaksi } from '../transaksi/transaksi.calc'
+import {
+  isUuidString,
+  resolveOrCreateClient,
+  resolveLayananForAdminSesi,
+  resolveLayananForClientBooking,
+  resolvePsikologId,
+} from './booking.helpers'
 
 export class BookingRepository {
   constructor(private prisma: PrismaClient) { }
@@ -353,113 +361,19 @@ export class BookingRepository {
     metode?: string
     layanan?: string
   }) {
-    // Otomatis lepas slot yang ditinggalkan (pending > 30 menit) agar langsung muncul lagi di kalender
-    await this.cancelExpiredPendingBookings(30).catch(() => { })
-
     // Resolusi ID psikolog jika diteruskan sebagai nama/email/slug
-    let resolvedPsikologId = params.id_psikolog
-    if (resolvedPsikologId) {
-      const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(resolvedPsikologId)
-      if (!isUuid) {
-        const psi = await this.prisma.psikolog.findFirst({
-          where: {
-            OR: [
-              { nama_gelar: { contains: resolvedPsikologId, mode: 'insensitive' } },
-              { account: { nama: { contains: resolvedPsikologId, mode: 'insensitive' } } },
-              { account: { email: { contains: resolvedPsikologId, mode: 'insensitive' } } },
-            ],
-          },
-        })
-        if (psi) resolvedPsikologId = psi.id
-      }
-    }
+    const resolvedPsikologId = await resolvePsikologId(this.prisma, params.id_psikolog)
 
     const parsedTanggal = params.tanggal ? parseDateString(params.tanggal) : undefined
 
-    let requestedService: any = null
-    if (
+    const shouldFetchService = Boolean(
       params.layanan &&
-      params.layanan.trim() &&
-      params.layanan !== 'Semua Layanan Konsultasi' &&
-      params.layanan !== 'Semua Layanan Asesmen' &&
-      params.layanan !== 'Semua Layanan'
-    ) {
-      try {
-        requestedService = await this.prisma.layanan.findFirst({
-          where: {
-            OR: [
-              { nama: { equals: params.layanan.trim(), mode: 'insensitive' } },
-              { nama: { contains: params.layanan.trim(), mode: 'insensitive' } },
-            ],
-          },
-        })
-      } catch {}
-    }
+        params.layanan.trim() &&
+        params.layanan !== 'Semua Layanan Konsultasi' &&
+        params.layanan !== 'Semua Layanan Asesmen' &&
+        params.layanan !== 'Semua Layanan'
+    )
 
-    // 1. Kumpulkan seluruh slot yang SUDAH ADA booking aktifnya (bukan CANCELLED)
-    const activeBookings = await this.prisma.bookingKonsultasi.findMany({
-      where: {
-        status: { in: ['PENDING', 'CONFIRMED'] },
-        ...(parsedTanggal ? { jadwal: { tanggal: parsedTanggal } } : {}),
-        ...(resolvedPsikologId ? { jadwal: { id_psikolog: resolvedPsikologId } } : {}),
-      },
-      select: {
-        id_jadwal: true,
-        jadwal: {
-          select: {
-            id_psikolog: true,
-            tanggal: true,
-            jam_mulai: true,
-            tipe_jadwal: true,
-          },
-        },
-      },
-    })
-
-    const occupiedSlotIds = new Set<string>()
-    const occupiedTimeKeys = new Set<string>()
-    const occupiedAsesmenTimeKeys = new Set<string>()
-
-    activeBookings.forEach((b) => {
-      if (b.id_jadwal) occupiedSlotIds.add(b.id_jadwal)
-      if (b.jadwal) {
-        const dStr = formatDateToString(b.jadwal.tanggal)
-        const jStr = formatTimeToString(b.jadwal.jam_mulai)
-        occupiedTimeKeys.add(`${b.jadwal.id_psikolog}_${dStr}_${jStr}`)
-        if (b.jadwal.tipe_jadwal === 'ASESMEN') {
-          occupiedAsesmenTimeKeys.add(`${dStr}_${jStr}`)
-        }
-      }
-    })
-
-    // 2. Kumpulkan slot yang statusnya SUDAH_DIBOOKING atau TIDAK_TERSEDIA
-    const bookedSlots = await this.prisma.jadwalSlot.findMany({
-      where: {
-        status: { in: ['SUDAH_DIBOOKING', 'TIDAK_TERSEDIA'] as any },
-        ...(parsedTanggal ? { tanggal: parsedTanggal } : {}),
-        ...(resolvedPsikologId ? { id_psikolog: resolvedPsikologId } : {}),
-      },
-      select: {
-        id: true,
-        id_psikolog: true,
-        tanggal: true,
-        jam_mulai: true,
-        tipe_jadwal: true,
-        status: true,
-      },
-    })
-
-    bookedSlots.forEach((s) => {
-      occupiedSlotIds.add(s.id)
-      const dStr = formatDateToString(s.tanggal)
-      const jStr = formatTimeToString(s.jam_mulai)
-      occupiedTimeKeys.add(`${s.id_psikolog}_${dStr}_${jStr}`)
-      if (s.tipe_jadwal === 'ASESMEN' && s.status === ('SUDAH_DIBOOKING' as any)) {
-        occupiedAsesmenTimeKeys.add(`${dStr}_${jStr}`)
-      }
-    })
-
-    // 3. Query slot yang berstatus TERSEDIA
     const where: Prisma.JadwalSlotWhereInput = {
       status: 'TERSEDIA',
       OR: [
@@ -498,28 +412,102 @@ export class BookingRepository {
       }
     }
 
-    const availableCandidates = await this.prisma.jadwalSlot.findMany({
-      where,
-      include: {
-        psikolog: {
-          select: {
-            id: true,
-            nama_gelar: true,
-            foto: true,
-            kategori: true,
-            tarif_per_jam: true,
-            spesialisasi: {
-              select: {
-                nama: true,
+    // Jalankan seluruh query pembacaan secara paralel (pembersihan pending > 30m sudah ditangani background job)
+    const [requestedService, activeBookings, bookedSlots, availableCandidates] = await Promise.all([
+      shouldFetchService
+        ? this.prisma.layanan
+            .findFirst({
+              where: {
+                OR: [
+                  { nama: { equals: params.layanan!.trim(), mode: 'insensitive' } },
+                  { nama: { contains: params.layanan!.trim(), mode: 'insensitive' } },
+                ],
+              },
+            })
+            .catch(() => null)
+        : Promise.resolve(null),
+      this.prisma.bookingKonsultasi.findMany({
+        where: {
+          status: { in: ['PENDING', 'CONFIRMED'] },
+          ...(parsedTanggal ? { jadwal: { tanggal: parsedTanggal } } : {}),
+          ...(resolvedPsikologId ? { jadwal: { id_psikolog: resolvedPsikologId } } : {}),
+        },
+        select: {
+          id_jadwal: true,
+          jadwal: {
+            select: {
+              id_psikolog: true,
+              tanggal: true,
+              jam_mulai: true,
+              tipe_jadwal: true,
+            },
+          },
+        },
+      }),
+      this.prisma.jadwalSlot.findMany({
+        where: {
+          status: { in: ['SUDAH_DIBOOKING', 'TIDAK_TERSEDIA'] as any },
+          ...(parsedTanggal ? { tanggal: parsedTanggal } : {}),
+          ...(resolvedPsikologId ? { id_psikolog: resolvedPsikologId } : {}),
+        },
+        select: {
+          id: true,
+          id_psikolog: true,
+          tanggal: true,
+          jam_mulai: true,
+          tipe_jadwal: true,
+          status: true,
+        },
+      }),
+      this.prisma.jadwalSlot.findMany({
+        where,
+        include: {
+          psikolog: {
+            select: {
+              id: true,
+              nama_gelar: true,
+              foto: true,
+              kategori: true,
+              tarif_per_jam: true,
+              spesialisasi: {
+                select: {
+                  nama: true,
+                },
               },
             },
           },
         },
-      },
-      orderBy: [
-        { tanggal: 'asc' },
-        { jam_mulai: 'asc' },
-      ],
+        orderBy: [
+          { tanggal: 'asc' },
+          { jam_mulai: 'asc' },
+        ],
+      }),
+    ])
+
+    const occupiedSlotIds = new Set<string>()
+    const occupiedTimeKeys = new Set<string>()
+    const occupiedAsesmenTimeKeys = new Set<string>()
+
+    activeBookings.forEach((b) => {
+      if (b.id_jadwal) occupiedSlotIds.add(b.id_jadwal)
+      if (b.jadwal) {
+        const dStr = formatDateToString(b.jadwal.tanggal)
+        const jStr = formatTimeToString(b.jadwal.jam_mulai)
+        occupiedTimeKeys.add(`${b.jadwal.id_psikolog}_${dStr}_${jStr}`)
+        if (b.jadwal.tipe_jadwal === 'ASESMEN') {
+          occupiedAsesmenTimeKeys.add(`${dStr}_${jStr}`)
+        }
+      }
+    })
+
+    bookedSlots.forEach((s) => {
+      occupiedSlotIds.add(s.id)
+      const dStr = formatDateToString(s.tanggal)
+      const jStr = formatTimeToString(s.jam_mulai)
+      occupiedTimeKeys.add(`${s.id_psikolog}_${dStr}_${jStr}`)
+      if (s.tipe_jadwal === 'ASESMEN' && s.status === ('SUDAH_DIBOOKING' as any)) {
+        occupiedAsesmenTimeKeys.add(`${dStr}_${jStr}`)
+      }
     })
 
     // 4. FILTER MUTLAK: Buang slot apa pun yang sudah dibooking, berbentrok waktu, atau metodenya tidak didukung layanan!
@@ -677,78 +665,7 @@ export class BookingRepository {
     return this.prisma.$transaction(async (tx) => {
       const resolvedBiroId: string | null = data.id_biro || null
       // 1. Buat atau cari Klien berdasarkan kombinasi nomor telepon DAN nama (case-insensitive)
-      // Satu nomor bisa dipakai beberapa klien berbeda (misal keluarga/anak), sehingga profil dicocokkan berdasarkan kombinasi nomor + nama.
-      const inputName = (data.klien.nama || '').trim()
-      const rawPhone = (data.klien.no_telepon || '').trim()
-      const standardizedPhone = normalizePhoneNumber(rawPhone) || rawPhone
-      const digitsOnly = rawPhone.replace(/\D/g, '')
-
-      const phoneConditions: Prisma.ClientWhereInput[] = rawPhone ? [
-        { no_telepon: standardizedPhone },
-        { no_telepon: rawPhone },
-        ...(digitsOnly.length >= 8 ? [
-          { no_telepon: digitsOnly },
-          { no_telepon: '0' + (standardizedPhone.startsWith('62') ? standardizedPhone.slice(2) : digitsOnly) },
-        ] : []),
-      ] : []
-
-      let client: any = null
-
-      if (inputName && phoneConditions.length > 0) {
-        client = await tx.client.findFirst({
-          where: {
-            AND: [
-              { OR: phoneConditions },
-              { nama: { equals: inputName, mode: 'insensitive' } },
-            ],
-          },
-        })
-      } else if (phoneConditions.length > 0) {
-        client = await tx.client.findFirst({
-          where: { OR: phoneConditions },
-        })
-      } else if (inputName) {
-        client = await tx.client.findFirst({
-          where: { nama: { equals: inputName, mode: 'insensitive' } },
-        })
-      }
-
-      if (!client) {
-        client = await tx.client.create({
-          data: {
-            nama: inputName || 'Klien',
-            no_telepon: standardizedPhone || null,
-            usia: data.klien.usia,
-            jenis_kelamin: data.klien.jenis_kelamin,
-            id_biro: resolvedBiroId || null,
-          },
-        })
-      } else {
-        const updateData: Prisma.ClientUpdateInput = {}
-        if (resolvedBiroId && !client.id_biro) {
-          updateData.biro = { connect: { id: resolvedBiroId } }
-        }
-        if (standardizedPhone && client.no_telepon !== standardizedPhone) {
-          updateData.no_telepon = standardizedPhone
-        }
-        if (data.klien.usia !== undefined && data.klien.usia !== null && data.klien.usia !== client.usia) {
-          updateData.usia = data.klien.usia
-        }
-        if (data.klien.jenis_kelamin && data.klien.jenis_kelamin !== client.jenis_kelamin) {
-          updateData.jenis_kelamin = data.klien.jenis_kelamin
-        }
-        // Jangan timpa nama klien yang sudah ada
-        if (Object.keys(updateData).length > 0) {
-          client = await tx.client.update({
-            where: { id: client.id },
-            data: updateData,
-          }).catch(() => client)
-        }
-      }
-
-      if (!client) {
-        throw Object.assign(new Error('Gagal memproses data klien'), { statusCode: 400 })
-      }
+      const client = await resolveOrCreateClient(tx, data.klien, resolvedBiroId)
 
       let targetPsiId = data.id_psikolog
       if (!targetPsiId) {
@@ -760,20 +677,7 @@ export class BookingRepository {
       }
 
       let resolvedLayananId = data.id_layanan
-      let layanan: any = null
-      const isUuidLay = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(data.id_layanan)
-      if (isUuidLay) {
-        layanan = await tx.layanan.findUnique({
-          where: { id: data.id_layanan },
-        })
-      } else if (data.id_layanan) {
-        layanan = await tx.layanan.findFirst({
-          where: { nama: { contains: data.id_layanan, mode: 'insensitive' } },
-        })
-      }
-      if (!layanan) {
-        layanan = await tx.layanan.findFirst({ where: { aktif: true } }) || await tx.layanan.findFirst()
-      }
+      const layanan = await resolveLayananForAdminSesi(tx, data.id_layanan)
       if (layanan) {
         resolvedLayananId = layanan.id
       }
@@ -829,6 +733,7 @@ export class BookingRepository {
         include: {
           client: true,
           layanan: true,
+          transaksi: { select: { id_biro_tenant: true } },
           jadwal: {
             include: {
               psikolog: true,
@@ -873,7 +778,7 @@ export class BookingRepository {
     return this.prisma.$transaction(async (tx) => {
       // 0. Resolusi Biro Tenant jika booking berasal dari link website biro
       let resolvedBiroId: string | null = null
-      if (data.id_biro && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(data.id_biro)) {
+      if (isUuidString(data.id_biro)) {
         const biroFound = await tx.biro.findUnique({
           where: { id: data.id_biro },
           select: { id: true },
@@ -901,8 +806,7 @@ export class BookingRepository {
 
       // 1. Verifikasi atau cari slot ketersediaan
       let slot: any = null
-      const isUuid = data.id_jadwal && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(data.id_jadwal)
-      if (isUuid) {
+      if (isUuidString(data.id_jadwal)) {
         slot = await tx.jadwalSlot.findUnique({
           where: { id: data.id_jadwal },
           include: { psikolog: true, booking_konsultasi: true },
@@ -928,27 +832,7 @@ export class BookingRepository {
       }
 
       // Resolusi ID psikolog jika diteruskan sebagai account ID, nama, atau slug
-      let resolvedPsikologId = data.id_psikolog
-      if (resolvedPsikologId) {
-        const isUuidPsi = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(resolvedPsikologId)
-        if (!isUuidPsi) {
-          const psi = await tx.psikolog.findFirst({
-            where: {
-              OR: [
-                { nama_gelar: { contains: resolvedPsikologId, mode: 'insensitive' } },
-                { account: { nama: { contains: resolvedPsikologId, mode: 'insensitive' } } },
-                { account: { email: { contains: resolvedPsikologId, mode: 'insensitive' } } },
-              ],
-            },
-          })
-          if (psi) resolvedPsikologId = psi.id
-        } else {
-          const psiByAccount = await tx.psikolog.findUnique({
-            where: { id_account: resolvedPsikologId },
-          })
-          if (psiByAccount) resolvedPsikologId = psiByAccount.id
-        }
-      }
+      const resolvedPsikologId = await resolvePsikologId(tx, data.id_psikolog, true)
 
       // Jika slot tidak ditemukan dengan id_jadwal, cari berdasarkan psikolog, tanggal, dan jam_mulai (atau cari slot asesmen jika resolvedPsikologId kosong)
       if (!slot && data.tanggal && data.jam_mulai) {
@@ -1097,88 +981,10 @@ export class BookingRepository {
         }
 
       // 3. Buat atau cari Klien berdasarkan kombinasi nomor telepon DAN nama (case-insensitive)
-      // Satu nomor bisa dipakai beberapa klien berbeda (misal keluarga/anak), sehingga profil dicocokkan berdasarkan kombinasi nomor + nama.
-      const inputName = (data.klien.nama || '').trim()
-      const rawPhone = (data.klien.no_telepon || '').trim()
-      const standardizedPhone = normalizePhoneNumber(rawPhone) || rawPhone
-      const digitsOnly = rawPhone.replace(/\D/g, '')
+      const client = await resolveOrCreateClient(tx, data.klien, resolvedBiroId)
 
-      const phoneConditions: Prisma.ClientWhereInput[] = rawPhone ? [
-        { no_telepon: standardizedPhone },
-        { no_telepon: rawPhone },
-        ...(digitsOnly.length >= 8 ? [
-          { no_telepon: digitsOnly },
-          { no_telepon: '0' + (standardizedPhone.startsWith('62') ? standardizedPhone.slice(2) : digitsOnly) },
-        ] : []),
-      ] : []
-
-      let client: any = null
-
-      if (inputName && phoneConditions.length > 0) {
-        client = await tx.client.findFirst({
-          where: {
-            AND: [
-              { OR: phoneConditions },
-              { nama: { equals: inputName, mode: 'insensitive' } },
-            ],
-          },
-        })
-      } else if (phoneConditions.length > 0) {
-        client = await tx.client.findFirst({
-          where: { OR: phoneConditions },
-        })
-      } else if (inputName) {
-        client = await tx.client.findFirst({
-          where: { nama: { equals: inputName, mode: 'insensitive' } },
-        })
-      }
-
-      if (!client) {
-        client = await tx.client.create({
-          data: {
-            nama: inputName || 'Klien',
-            no_telepon: standardizedPhone || null,
-            usia: data.klien.usia,
-            jenis_kelamin: data.klien.jenis_kelamin,
-            id_biro: resolvedBiroId || null,
-          },
-        })
-      } else {
-        const updateData: Prisma.ClientUpdateInput = {}
-        if (resolvedBiroId && !client.id_biro) {
-          updateData.biro = { connect: { id: resolvedBiroId } }
-        }
-        if (standardizedPhone && client.no_telepon !== standardizedPhone) {
-          updateData.no_telepon = standardizedPhone
-        }
-        if (data.klien.usia !== undefined && data.klien.usia !== null && data.klien.usia !== client.usia) {
-          updateData.usia = data.klien.usia
-        }
-        if (data.klien.jenis_kelamin && data.klien.jenis_kelamin !== client.jenis_kelamin) {
-          updateData.jenis_kelamin = data.klien.jenis_kelamin
-        }
-        // Jangan timpa nama klien yang sudah ada
-        if (Object.keys(updateData).length > 0) {
-          client = await tx.client.update({
-            where: { id: client.id },
-            data: updateData,
-          }).catch(() => client)
-        }
-      }
-
-      if (!client) {
-        throw Object.assign(new Error('Gagal memproses data klien'), { statusCode: 400 })
-      }
-
-      // 4. Cari info layanan untuk menentukan nominal transaksi (fallback otomatis ke layanan aktif pertama)
+      // 4. Cari info layanan untuk menentukan nominal transaksi (fallback otomatis sesuai kategori)
       let resolvedLayananId = data.id_layanan
-      let layanan: any = null
-      if (resolvedLayananId && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(resolvedLayananId)) {
-        layanan = await tx.layanan.findUnique({
-          where: { id: resolvedLayananId },
-        })
-      }
-
       const isAsesmen =
         slot?.tipe_jadwal === 'ASESMEN' ||
         (data as any).tipe_jadwal === 'ASESMEN' ||
@@ -1187,51 +993,14 @@ export class BookingRepository {
         (data.layanan || '').toLowerCase().includes('asesmen') ||
         (data.nama_layanan || '').toLowerCase().includes('asesmen')
 
-      if (!layanan) {
-        if (isAsesmen) {
-          const reqName = (data.layanan || data.nama_layanan || '').replace(/\s*\((weekday|weekend)\)/i, '').trim()
-          if (reqName) {
-            layanan = await tx.layanan.findFirst({
-              where: {
-                kategori: 'ASESMEN',
-                nama: { contains: reqName, mode: 'insensitive' },
-              },
-            })
-          }
-          if (!layanan) {
-            layanan = await tx.layanan.findFirst({
-              where: { kategori: 'ASESMEN', aktif: true },
-            })
-          }
-          if (!layanan) {
-            layanan = await tx.layanan.findFirst({
-              where: { kategori: 'ASESMEN' },
-            })
-          }
-          if (!layanan) {
-            layanan = await tx.layanan.create({
-              data: {
-                nama: reqName || 'Asesmen Minat Bakat (Offline)',
-                kategori: 'ASESMEN',
-                deskripsi: 'Sesi asesmen psikologi tatap muka di klinik Empathika.',
-                harga_weekday: 400000,
-                harga_weekend: 500000,
-                aktif: true,
-              },
-            })
-          }
-        }
-
-        if (!layanan) {
-          layanan = await tx.layanan.findFirst({ where: { aktif: true } })
-          if (!layanan) {
-            layanan = await tx.layanan.findFirst()
-          }
-        }
-
-        if (layanan) {
-          resolvedLayananId = layanan.id
-        }
+      const layanan = await resolveLayananForClientBooking(tx, {
+        id_layanan: resolvedLayananId,
+        layanan: data.layanan,
+        nama_layanan: data.nama_layanan,
+        isAsesmen,
+      })
+      if (layanan) {
+        resolvedLayananId = layanan.id
       }
 
       // Hitung nominal harga: Cek apakah sesi jatuh di Weekend (Sabtu / Minggu)
@@ -1477,7 +1246,7 @@ export class BookingRepository {
 
   async updateBookingStatus(id: string, status: StatusBooking) {
     return this.prisma.$transaction(async (tx) => {
-      const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id)
+      const isUuid = isUuidString(id)
       let existing = await tx.bookingKonsultasi.findFirst({
         where: {
           OR: [
@@ -1488,6 +1257,7 @@ export class BookingRepository {
         include: {
           client: true,
           layanan: true,
+          transaksi: { select: { id_biro_tenant: true } },
           jadwal: {
             include: {
               psikolog: true,
@@ -1572,6 +1342,7 @@ export class BookingRepository {
         include: {
           client: true,
           layanan: true,
+          transaksi: { select: { id_biro_tenant: true } },
           jadwal: {
             include: {
               psikolog: true,
@@ -1778,6 +1549,7 @@ export class BookingRepository {
         include: {
           client: true,
           layanan: true,
+          transaksi: { select: { id_biro_tenant: true } },
           jadwal: {
             include: { psikolog: true },
           },
@@ -1869,8 +1641,7 @@ export class BookingRepository {
 
   // ── Helper Psikolog ──
   async findPsikologById(id: string) {
-    const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id)
-    if (!isUuid) return null
+    if (!isUuidString(id)) return null
     return this.prisma.psikolog.findUnique({
       where: { id },
       include: { spesialisasi: true },
@@ -1878,9 +1649,7 @@ export class BookingRepository {
   }
 
   async findPsikologByAccountId(id_account: string) {
-    if (!id_account) return null
-    const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id_account)
-    if (!isUuid) return null
+    if (!isUuidString(id_account)) return null
     return this.prisma.psikolog.findUnique({
       where: { id_account },
       include: { spesialisasi: true },
@@ -1912,7 +1681,7 @@ export class BookingRepository {
   ) {
     return this.prisma.$transaction(async (tx) => {
       // 1. Cari booking berdasarkan ID booking, ID slot jadwal, atau kode pesanan
-      const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(idOrSlotId)
+      const isUuid = isUuidString(idOrSlotId)
       let booking = await tx.bookingKonsultasi.findFirst({
         where: {
           OR: [
@@ -1923,6 +1692,7 @@ export class BookingRepository {
         include: {
           client: true,
           layanan: true,
+          transaksi: { select: { id_biro_tenant: true } },
           jadwal: {
             include: {
               psikolog: {
@@ -2106,6 +1876,7 @@ export class BookingRepository {
         include: {
           client: true,
           layanan: true,
+          transaksi: { select: { id_biro_tenant: true } },
           jadwal: {
             include: {
               psikolog: {
@@ -2118,6 +1889,27 @@ export class BookingRepository {
         },
       })
 
+      // 6. Simpan riwayat reschedule di database agar sinkron lintas perangkat/browser
+      if (booking.jadwal?.tanggal) {
+        const oldWaktuStr = `${formatTimeToString(booking.jadwal.jam_mulai)} - ${formatTimeToString(booking.jadwal.jam_selesai)}`
+        const newWaktuStr = `${jamMulaiStr} - ${jamSelesaiStr}`
+        const reschedBiroId = (booking as any).transaksi?.id_biro_tenant || booking.client?.id_biro || null
+        await tx.$executeRaw`
+          INSERT INTO "riwayat_reschedule" (
+            "id", "id_booking", "id_psikolog", "id_biro",
+            "tanggal_lama", "waktu_lama", "tanggal_baru", "waktu_baru",
+            "nama_klien", "nama_layanan", "tipe_jadwal", "metode", "alasan", "createdAt"
+          ) VALUES (
+            ${randomUUID()}, ${booking.id}, ${booking.jadwal.id_psikolog || null}, ${reschedBiroId},
+            ${booking.jadwal.tanggal}::date, ${oldWaktuStr}, ${parsedNewDate}::date, ${newWaktuStr},
+            ${booking.client?.nama || 'Klien Terdaftar'}, ${booking.layanan?.nama || 'Konsultasi Psikologi'},
+            ${tipeJadwal}, ${metode}, ${input.alasan?.trim() || null}, NOW()
+          )
+        `.catch((err) => {
+          console.warn('[rescheduleBooking] Gagal menyimpan riwayat_reschedule:', err?.message)
+        })
+      }
+
       return {
         booking: updatedBooking,
         oldSlotId,
@@ -2126,6 +1918,58 @@ export class BookingRepository {
         newWaktu: cleanTime,
       }
     }, { timeout: 30000, maxWait: 10000 })
+  }
+
+  async findRescheduleHistory(params?: { id_psikolog?: string; id_biro?: string; tipe_jadwal?: string }) {
+    try {
+      const rows = await this.prisma.$queryRaw<Array<{
+        id: string
+        id_booking: string
+        id_psikolog: string | null
+        id_biro: string | null
+        tanggal_lama: Date
+        waktu_lama: string
+        tanggal_baru: Date
+        waktu_baru: string
+        nama_klien: string
+        nama_layanan: string | null
+        tipe_jadwal: string
+        metode: string
+        alasan: string | null
+        nama_gelar: string | null
+      }>>`
+        SELECT r."id", r."id_booking", r."id_psikolog", r."id_biro",
+               r."tanggal_lama", r."waktu_lama", r."tanggal_baru", r."waktu_baru",
+               r."nama_klien", r."nama_layanan", r."tipe_jadwal", r."metode", r."alasan",
+               p."nama_gelar"
+        FROM "riwayat_reschedule" r
+        LEFT JOIN "psikolog" p ON p."id" = r."id_psikolog"
+        WHERE (${params?.id_psikolog || null}::text IS NULL OR r."id_psikolog" = ${params?.id_psikolog || null})
+          AND (${params?.id_biro || null}::text IS NULL OR r."id_biro" = ${params?.id_biro || null})
+          AND (${params?.tipe_jadwal || null}::text IS NULL OR r."tipe_jadwal" = ${params?.tipe_jadwal || null})
+        ORDER BY r."createdAt" DESC
+        LIMIT 200
+      `
+
+      return rows.map((r) => ({
+        id: r.id_booking,
+        historyId: r.id,
+        date: formatDateToString(r.tanggal_lama),
+        waktu: r.waktu_lama,
+        newDate: formatDateToString(r.tanggal_baru),
+        newWaktu: r.waktu_baru,
+        namaKlien: r.nama_klien,
+        psikolog: r.nama_gelar || '',
+        idPsikolog: r.id_psikolog || undefined,
+        layanan: r.nama_layanan || 'Konsultasi Psikologi',
+        tipe_jadwal: r.tipe_jadwal,
+        metode: r.metode,
+        alasan: r.alasan || undefined,
+      }))
+    } catch (err: any) {
+      console.warn('[findRescheduleHistory] Gagal membaca riwayat_reschedule:', err?.message)
+      return []
+    }
   }
 }
 

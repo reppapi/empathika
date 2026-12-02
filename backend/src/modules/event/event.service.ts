@@ -2,6 +2,7 @@ import type { FastifyInstance } from 'fastify'
 import { Prisma } from '@prisma/client'
 import { EventRepository } from './event.repository'
 import type { CreateEventInput, UpdateEventInput, EventQueryInput } from './event.schema'
+import { deleteUploadedFile } from '../../utils/file-storage'
 
 export class EventService {
   private repo: EventRepository
@@ -93,7 +94,11 @@ export class EventService {
     }
 
     try {
-      return await this.repo.update(id, data)
+      const updated = await this.repo.update(id, data)
+      if (data.banner_url !== undefined && existing.banner_url && existing.banner_url !== data.banner_url) {
+        deleteUploadedFile(existing.banner_url)
+      }
+      return updated
     } catch (error) {
       if (error instanceof Prisma.PrismaClientKnownRequestError) {
         if (error.code === 'P2025') {
@@ -123,7 +128,11 @@ export class EventService {
     }
 
     try {
-      return await this.repo.delete(id)
+      const deleted = await this.repo.delete(id)
+      if (existing.banner_url) {
+        deleteUploadedFile(existing.banner_url)
+      }
+      return deleted
     } catch (error) {
       if (error instanceof Prisma.PrismaClientKnownRequestError) {
         if (error.code === 'P2003') {

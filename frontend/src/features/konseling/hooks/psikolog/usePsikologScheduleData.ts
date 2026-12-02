@@ -10,6 +10,12 @@ import {
 } from "@/features/konseling/utils/cancellationSync"
 import { BookedSession, MetodeKonsultasi } from "../../components/psikolog/types"
 import { formatDateKey, matchPsikologSession } from "../../components/psikolog/utils/psikologDateUtils"
+import {
+  isAsesmenSession,
+  isDifferentRescheduleClient,
+  mergeRescheduleHistory,
+  normalizeMetodeKonsultasi,
+} from "@/features/konseling/utils/scheduleSyncHelpers"
 
 interface ScheduleDataProps {
   user: any
@@ -54,7 +60,7 @@ export function usePsikologScheduleData({
     const dates: Date[] = []
     const dateSet = new Set<string>()
     bookedSessions.forEach((s) => {
-      if ((s as any).tipe_jadwal === "ASESMEN" || (s.layanan || "").toLowerCase().includes("asesmen")) return
+      if (isAsesmenSession(s)) return
 
       if (s.date && s.date >= todayKey && !s.isCancelled && s.status !== "Dibatalkan") {
         dateSet.add(s.date)
@@ -132,15 +138,7 @@ export function usePsikologScheduleData({
               date: s.date,
               waktu: s.waktu,
               layanan: isAvailable ? "Slot Tersedia" : s.booking?.layanan || "Konsultasi Psikologi",
-              metode: (s.booking?.metode
-                ? s.booking.metode === "OFFLINE"
-                  ? "Offline"
-                  : "Online"
-                : s.metode === "OFFLINE"
-                ? "Offline"
-                : s.metode === "KEDUANYA"
-                ? "Keduanya"
-                : "Online") as MetodeKonsultasi,
+              metode: normalizeMetodeKonsultasi(s.booking?.metode || s.metode),
               namaKlien: isAvailable ? "Tersedia" : s.booking?.nama_klien || "Tersedia",
               kontak: isAvailable ? undefined : clientPhone,
               klienId: isAvailable ? undefined : s.booking?.klien_id,
@@ -150,13 +148,18 @@ export function usePsikologScheduleData({
               isAvailableSlot: isAvailable,
               isCancelled: false,
               status: isAvailable ? "TERSEDIA" : "Aktif",
+              tipe_jadwal: s.tipe_jadwal || "KONSULTASI",
             })
           }
         })
       }
 
-      try {
-        const adminRes: any = await adminService.getJadwal({ date: date ? formatDateKey(date) : undefined })
+      const hasPsikologSlots = Boolean(res && Array.isArray(res.slots))
+      const isPsikologRole = (user?.role || "").toUpperCase() === "PSIKOLOG"
+
+      if (!hasPsikologSlots && !isPsikologRole) {
+        try {
+          const adminRes: any = await adminService.getJadwal({ date: date ? formatDateKey(date) : undefined })
         if (adminRes) {
           if (Array.isArray(adminRes.todaySessions)) {
             adminRes.todaySessions.forEach((t: any) => {
@@ -254,8 +257,9 @@ export function usePsikologScheduleData({
             })
           }
         }
-      } catch (err: any) {
-        console.warn("Notice loading admin weekly sessions fallback:", err?.message)
+        } catch (err: any) {
+          console.warn("Notice loading admin weekly sessions fallback:", err?.message)
+        }
       }
 
       try {
@@ -321,7 +325,7 @@ export function usePsikologScheduleData({
       } catch { }
 
       try {
-        const rescheduledList = getRescheduledSessions()
+        const rescheduledList = mergeRescheduleHistory(res?.rescheduleHistory, getRescheduledSessions())
         if (rescheduledList.length > 0) {
           rescheduledList.forEach((r) => {
             if (!r.date || !r.waktu) return
@@ -336,9 +340,13 @@ export function usePsikologScheduleData({
             if (!r.psikolog || isMatch) {
               const oldKey = `${r.date}_${r.waktu}`
               const existing = sessionMap.get(oldKey)
+              const isDifferentActiveBooking =
+                Boolean(existing && !existing.isAvailableSlot) &&
+                isDifferentRescheduleClient(existing?.namaKlien, r.namaKlien)
+              const targetOldKey = existing?.isAvailableSlot || isDifferentActiveBooking ? `resched_${oldKey}` : oldKey
 
-              sessionMap.set(oldKey, {
-                id: r.id || existing?.id || `resched-${r.date}-${r.waktu}`,
+              sessionMap.set(targetOldKey, {
+                id: targetOldKey === oldKey ? (r.id || existing?.id || `resched-${r.date}-${r.waktu}`) : `resched-${r.date}-${r.waktu}`,
                 date: r.date,
                 waktu: r.waktu,
                 layanan: r.layanan || existing?.layanan || "Konsultasi Psikologi",
@@ -356,6 +364,7 @@ export function usePsikologScheduleData({
                 isAvailableSlot: false,
                 status: "Reschedule",
                 isRescheduled: true,
+                tipe_jadwal: existing?.tipe_jadwal || "KONSULTASI",
               })
 
               if (r.newDate && r.newWaktu) {
@@ -382,6 +391,7 @@ export function usePsikologScheduleData({
                   isAvailableSlot: false,
                   status: "Aktif",
                   isRescheduled: false,
+                  tipe_jadwal: existingNew?.tipe_jadwal || existing?.tipe_jadwal || "KONSULTASI",
                 })
               }
             }

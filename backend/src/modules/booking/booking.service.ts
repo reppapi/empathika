@@ -242,6 +242,10 @@ export class BookingService {
       }
     })
 
+    const rescheduleHistory = await this.repo.findRescheduleHistory({
+      id_biro: query.id_biro || query.biroId,
+    })
+
     return {
       selectedDate: formatDateToString(selectedDate),
       summary: {
@@ -252,6 +256,7 @@ export class BookingService {
       },
       todaySessions,
       weeklyGrid,
+      rescheduleHistory,
     }
   }
 
@@ -525,7 +530,33 @@ export class BookingService {
     }
   }
 
-  async updateBookingStatus(id: string, status: StatusBooking) {
+  async updateBookingStatus(
+    id: string,
+    status: StatusBooking,
+    user?: { id?: string; role?: string; id_biro?: string }
+  ) {
+    if (user && user.id) {
+      const role = (user.role || '').toUpperCase()
+      if (role !== 'ADMIN' && role !== 'SUPERADMIN') {
+        const booking = await this.repo.findBookingById(id)
+        if (booking) {
+          await this.assertBookingOwnership(booking, user)
+        } else {
+          const slot = await this.repo.findJadwalSlotById(id)
+          if (slot) {
+            if ((slot as any).booking_konsultasi) {
+              await this.assertBookingOwnership(
+                { ...(slot as any).booking_konsultasi, jadwal: slot },
+                user
+              )
+            } else {
+              await this.assertBookingOwnership({ jadwal: slot }, user)
+            }
+          }
+        }
+      }
+    }
+
     const updated = await this.repo.updateBookingStatus(id, status)
     return {
       id: updated.id,
@@ -795,6 +826,10 @@ export class BookingService {
     })
 
     const prioritizedPsikologSlots = Array.from(slotPsikologMap.values())
+    const rescheduleHistory = await this.repo.findRescheduleHistory({
+      id_psikolog: psikolog.id,
+      tipe_jadwal: 'KONSULTASI',
+    })
 
     return {
       psikolog: {
@@ -803,6 +838,7 @@ export class BookingService {
         nama_gelar: psikolog.nama_gelar,
         kategori: psikolog.kategori,
       },
+      rescheduleHistory,
       slots: prioritizedPsikologSlots.map((slot) => {
         const isCancelled = slot.booking_konsultasi?.status === 'CANCELLED'
         return {
@@ -1137,24 +1173,19 @@ export class BookingService {
     })
   }
 
-  async getBookingById(id: string, user?: { id?: string; role?: string; id_biro?: string }) {
+  private async assertBookingOwnership(
+    item: any,
+    user?: { id?: string; role?: string; id_biro?: string }
+  ) {
     if (!user || !user.id) {
       throw Object.assign(new Error('Silakan login terlebih dahulu'), { statusCode: 401 })
     }
 
-    const item = await this.repo.findBookingById(id)
-    if (!item) {
-      throw Object.assign(new Error('Booking tidak ditemukan'), { statusCode: 404 })
-    }
-
     const role = (user.role || '').toUpperCase()
-
-    // 1. Super Admin: Boleh melihat semua booking
     if (role === 'ADMIN' || role === 'SUPERADMIN') {
-      return item
+      return
     }
 
-    // 2. Admin Biro: Hanya boleh melihat booking dari klien biro miliknya saja
     if (role === 'BIRO') {
       let userBiroId = user.id_biro
       if (!userBiroId) {
@@ -1165,18 +1196,16 @@ export class BookingService {
         userBiroId = acc?.id_biro
       }
 
-      const clientBiroId = (item.client as any)?.id_biro
-
+      const clientBiroId = (item.client as any)?.id_biro || (item.transaksi as any)?.id_biro_tenant
       if (!userBiroId || userBiroId !== clientBiroId) {
         throw Object.assign(
-          new Error('Akses ditolak - Anda hanya dapat melihat data booking dari klien biro Anda'),
+          new Error('Akses ditolak - Anda hanya dapat mengakses data booking dari klien biro Anda'),
           { statusCode: 403 }
         )
       }
-      return item
+      return
     }
 
-    // 3. Psikolog: Hanya boleh melihat booking jadwal miliknya sendiri
     if (role === 'PSIKOLOG') {
       const psikologAccount = (item.jadwal?.psikolog as any)?.id_account
       const psikologId = item.jadwal?.id_psikolog
@@ -1198,18 +1227,28 @@ export class BookingService {
 
       if (!isMySchedule) {
         throw Object.assign(
-          new Error('Akses ditolak - Anda hanya dapat melihat data booking dari jadwal Anda sendiri'),
+          new Error('Akses ditolak - Anda hanya dapat mengakses data booking dari jadwal Anda sendiri'),
           { statusCode: 403 }
         )
       }
-      return item
+      return
     }
 
-    // 4. Peran lain atau publik dilarang mengakses
-    throw Object.assign(
-      new Error('Akses ditolak - Anda tidak memiliki izin untuk melihat data booking ini'),
-      { statusCode: 403 }
-    )
+    throw Object.assign(new Error('Akses ditolak'), { statusCode: 403 })
+  }
+
+  async getBookingById(id: string, user?: { id?: string; role?: string; id_biro?: string }) {
+    if (!user || !user.id) {
+      throw Object.assign(new Error('Silakan login terlebih dahulu'), { statusCode: 401 })
+    }
+
+    const item = await this.repo.findBookingById(id)
+    if (!item) {
+      throw Object.assign(new Error('Booking tidak ditemukan'), { statusCode: 404 })
+    }
+
+    await this.assertBookingOwnership(item, user)
+    return item
   }
 
   async cleanExpiredPendingBookings(maxAgeMinutes: number = 30) {

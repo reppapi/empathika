@@ -263,6 +263,7 @@ export default function DetailPsikologPage({ params }: PageProps) {
                   pemberi: item.pemberi,
                   rating: item.rating,
                   layanan: item.layanan,
+                  tanggal: item.tanggal,
                 }))
                 mapped.testimoni = testiMapped
                 setPsikolog({ ...mapped })

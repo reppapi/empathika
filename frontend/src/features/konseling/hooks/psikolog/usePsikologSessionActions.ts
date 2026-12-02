@@ -240,6 +240,7 @@ export function usePsikologSessionActions({
             isAvailableSlot: false,
             status: "Aktif",
             isRescheduled: false,
+            tipe_jadwal: (target as any)?.tipe_jadwal || "KONSULTASI",
           })
         }
         return next

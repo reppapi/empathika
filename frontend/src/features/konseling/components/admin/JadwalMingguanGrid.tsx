@@ -2,6 +2,7 @@
 
 import { BookedAssessment } from "@/features/konseling/types"
 import { formatDateKey, parseTimeRangeMinutes } from "@/features/konseling/data/jadwalAdminData"
+import { isAsesmenSession } from "@/features/konseling/utils/scheduleSyncHelpers"
 import { ChevronLeft, ChevronRight, X } from "lucide-react"
 
 interface WeekDayItem {
@@ -123,9 +124,10 @@ export default function JadwalMingguanGrid({
             {weekDays.map((wd, i) => {
               const sessions = currentWeekAllSessions
                 .filter((s) => {
-                  const isAsesmen =
-                    (s.layanan && s.layanan.toLowerCase().includes("asesmen")) ||
-                    Boolean((s as any).tipe_jadwal && (s as any).tipe_jadwal.toUpperCase() === "ASESMEN")
+                  const isAsesmen = isAsesmenSession({
+                    tipe_jadwal: (s as any).tipe_jadwal,
+                    layanan: s.layanan,
+                  })
                   const isUnbooked =
                     s.isAvailableSlot ||
                     s.status === "Tersedia" ||
@@ -175,9 +177,10 @@ export default function JadwalMingguanGrid({
                       const isCancelled = !isUnbooked && (item.status === "Dibatalkan" || (item as any).isCancelled)
                       const isRescheduled = !isUnbooked && (item.status === "Reschedule" || Boolean(item.isRescheduled))
 
-                      const isAsesmen =
-                        (item.layanan && item.layanan.toLowerCase().includes("asesmen")) ||
-                        Boolean((item as any).tipe_jadwal && (item as any).tipe_jadwal.toUpperCase() === "ASESMEN")
+                      const isAsesmen = isAsesmenSession({
+                        tipe_jadwal: (item as any).tipe_jadwal,
+                        layanan: item.layanan,
+                      })
 
                       const showPsikolog =
                         !isAsesmen &&

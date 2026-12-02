@@ -18,6 +18,8 @@ export function DetailPsikologContent({ psikolog }: DetailContentProps) {
   const qLayanan = searchParams?.get('layanan');
   const resolvedLayanan = qLayanan && !qLayanan.toLowerCase().includes("asesmen") ? qLayanan : "Konsultasi Individu";
   const [isPlayingVideo, setIsPlayingVideo] = useState(false);
+  const [showAllReviews, setShowAllReviews] = useState(false);
+  const [expandedReviews, setExpandedReviews] = useState<Record<number, boolean>>({});
   const initial = psikolog.nama_gelar ? psikolog.nama_gelar.charAt(0) : 'P';
 
   // Deteksi kategori profesi adaptif (peer-konselor, konselor, psikolog)
@@ -318,48 +320,204 @@ export function DetailPsikologContent({ psikolog }: DetailContentProps) {
           </section>
         )}
 
-        {/* 6. TESTIMONI */}
-        {psikolog.testimoni && psikolog.testimoni.length > 0 && (
-          <section className="space-y-4 pt-3 pb-6">
-            <div className="flex items-center gap-2">
-              <h3 className="text-base sm:text-lg md:text-xl font-bold text-[#561269] uppercase tracking-wider">
-                TESTIMONI KLIEN
-              </h3>
-              <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-purple-100 text-[#561269]">
-                {psikolog.testimoni.length}
-              </span>
-            </div>
+        {/* 6. ULASAN DAN RATING (TESTIMONI KLIEN) */}
+        {psikolog.testimoni && psikolog.testimoni.length > 0 && (() => {
+          const totalReviews = psikolog.testimoni.length;
+          const avgRating =
+            psikolog.testimoni.reduce((sum, t) => sum + (t.rating || 5), 0) / totalReviews;
+          const avgFormatted = avgRating.toFixed(1);
+          const recentRatings = psikolog.testimoni.slice(0, 4);
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 max-w-5xl">
-              {psikolog.testimoni.map((testi: { kutipan: string; rating?: number }, idx: number) => (
-                <div 
-                  key={idx} 
-                  className="bg-[#FAF5FD]/80 border border-purple-100/90 rounded-3xl p-5 sm:p-6 shadow-[0_2px_12px_rgba(86,18,105,0.03)] hover:border-purple-200 transition-all flex flex-col justify-between gap-3"
-                >
-                  <div className="space-y-2.5">
-                    {/* Bintang 1-5 */}
-                    <div className="flex items-center gap-1">
-                      {[1, 2, 3, 4, 5].map((s) => (
+          const getInitials = (name?: string) => {
+            const cleaned = (name || 'K').replace(/\*/g, '').trim();
+            const parts = cleaned.split(/\s+/).filter(Boolean);
+            if (parts.length >= 2) return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
+            return (cleaned[0] || 'K').toUpperCase();
+          };
+
+          const formatReviewDate = (dateStr?: string) => {
+            if (!dateStr) return null;
+            const d = new Date(dateStr);
+            if (isNaN(d.getTime())) return null;
+            return d.toLocaleDateString('id-ID', {
+              day: '2-digit',
+              month: 'short',
+              year: 'numeric',
+            });
+          };
+
+          const renderStarRow = (ratingValue: number) => (
+            <div className="flex items-center gap-1">
+              {[1, 2, 3, 4, 5].map((s) => {
+                const filled = ratingValue >= s;
+                const half = !filled && ratingValue >= s - 0.5;
+                return (
+                  <span key={s} className="relative inline-block text-xl sm:text-2xl leading-none">
+                    <span className="text-gray-200">★</span>
+                    {(filled || half) && (
+                      <span
+                        className="absolute inset-0 overflow-hidden text-amber-500"
+                        style={{ width: filled ? '100%' : '50%' }}
+                      >
+                        ★
+                      </span>
+                    )}
+                  </span>
+                );
+              })}
+            </div>
+          );
+
+          return (
+            <section className="space-y-4 pt-3 pb-6">
+              <div className="flex items-center gap-2">
+                <h3 className="text-base sm:text-lg md:text-xl font-bold text-[#561269] uppercase tracking-wider">
+                  TESTIMONI KLIEN
+                </h3>
+                <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-purple-100 text-[#561269]">
+                  {totalReviews}
+                </span>
+              </div>
+
+              {/* Card Ringkasan Rating (Referensi Gambar 3) */}
+              <div className="max-w-2xl space-y-3">
+                <div className="rounded-2xl border border-gray-200 bg-white shadow-2xs overflow-hidden">
+                  <div className="p-5 sm:p-6 flex items-center justify-between gap-4">
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <span className="text-2xl sm:text-3xl font-extrabold text-gray-900 tracking-tight">
+                          {avgFormatted}
+                        </span>
                         <span
-                          key={s}
-                          className={`text-base leading-none ${
-                            s <= (testi.rating || 5) ? "text-amber-400" : "text-gray-200"
-                          }`}
+                          title="Rata-rata rating berdasarkan ulasan klien terverifikasi"
+                          className="inline-flex items-center justify-center w-4 h-4 rounded-full bg-gray-600 text-white text-[10px] font-bold cursor-help"
                         >
-                          ★
+                          i
+                        </span>
+                      </div>
+                      <p className="text-xs sm:text-sm text-gray-500 mt-0.5">
+                        {totalReviews} rating
+                      </p>
+                    </div>
+
+                    {renderStarRow(avgRating)}
+                  </div>
+
+                  {/* Rating Terbaru */}
+                  <div className="border-t border-gray-100 bg-gray-50/50 px-5 py-3 flex items-center gap-3 overflow-x-auto">
+                    <span className="text-xs text-gray-500 font-medium whitespace-nowrap shrink-0">
+                      Rating Terbaru
+                    </span>
+                    <div className="flex items-center gap-2">
+                      {recentRatings.map((item, idx) => (
+                        <span
+                          key={idx}
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full border border-gray-200 bg-white text-xs font-bold text-gray-800 shrink-0 shadow-2xs"
+                        >
+                          <span className="text-amber-500 text-xs leading-none">★</span>
+                          {(item.rating || 5).toFixed(1)}
                         </span>
                       ))}
                     </div>
-
-                    <p className="text-gray-800 text-xs sm:text-sm md:text-base leading-relaxed italic">
-                      &ldquo;{testi.kutipan}&rdquo;
-                    </p>
                   </div>
                 </div>
-              ))}
-            </div>
-          </section>
-        )}
+
+                {/* Tombol Tampilkan Lebih Banyak / Tutup Ulasan (Inline di halaman) */}
+                <button
+                  type="button"
+                  onClick={() => setShowAllReviews((prev) => !prev)}
+                  className="w-full py-2.5 px-6 rounded-full border border-[#561269] text-[#561269] font-bold text-sm hover:bg-purple-50 transition-colors cursor-pointer"
+                >
+                  {showAllReviews ? 'Tutup ulasan' : 'Tampilkan lebih banyak'}
+                </button>
+              </div>
+
+              {/* Daftar Semua Ulasan Inline - 3 Kolom per Baris (Referensi Gambar 2) */}
+              {showAllReviews && (
+                <div className="pt-3 space-y-4 max-w-6xl">
+                  <h4 className="text-sm sm:text-base font-bold text-gray-900">
+                    Semua ulasan
+                  </h4>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                    {psikolog.testimoni.map((testi, idx) => {
+                      const formattedDate = formatReviewDate(testi.tanggal);
+                      const isLongReview = (testi.kutipan || '').trim().length > 65;
+                      const isExpanded = Boolean(expandedReviews[idx]);
+                      return (
+                        <div key={idx} className="flex flex-col gap-2">
+                          {/* Baris Profil Klien + Pill Rating */}
+                          <div className="flex items-center justify-between gap-2">
+                            <div className="flex items-center gap-2.5 min-w-0">
+                              <div className="w-9 h-9 rounded-full bg-[#561269] text-white font-bold text-xs flex items-center justify-center shrink-0">
+                                {getInitials(testi.pemberi)}
+                              </div>
+                              <div className="min-w-0">
+                                <p className="text-xs sm:text-sm font-bold text-gray-900 truncate">
+                                  {testi.pemberi || 'Klien Empathika'}
+                                </p>
+                                <p className="text-[11px] text-gray-500 truncate">
+                                  Klien terverifikasi Empathika
+                                </p>
+                              </div>
+                            </div>
+
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full border border-gray-200 bg-white text-xs font-bold text-gray-800 shrink-0">
+                              <span className="text-amber-500 text-xs leading-none">★</span>
+                              {(testi.rating || 5).toFixed(1)}
+                            </span>
+                          </div>
+
+                          {/* Bubble Kotak Ulasan */}
+                          <div className="flex-1 min-w-0 rounded-2xl border border-gray-200 bg-white p-3.5 flex flex-col justify-between gap-2 shadow-2xs">
+                            <div className="space-y-1.5 min-w-0">
+                              <p
+                                className={`text-xs sm:text-sm text-gray-800 leading-relaxed break-words [overflow-wrap:anywhere] ${
+                                  !isExpanded ? 'line-clamp-2' : ''
+                                }`}
+                              >
+                                {testi.kutipan}
+                              </p>
+                              {isLongReview && (
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    setExpandedReviews((prev) => ({
+                                      ...prev,
+                                      [idx]: !prev[idx],
+                                    }))
+                                  }
+                                  className="text-xs font-semibold text-[#561269] hover:underline cursor-pointer"
+                                >
+                                  {isExpanded ? 'Tutup' : 'Lihat ulasan lengkap'}
+                                </button>
+                              )}
+                            </div>
+                            {testi.layanan && (
+                              <div className="flex items-center gap-1.5 text-[11px] text-gray-500 pt-0.5">
+                                <svg className="w-3.5 h-3.5 text-gray-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z" />
+                                </svg>
+                                <span className="truncate">{testi.layanan}</span>
+                              </div>
+                            )}
+                          </div>
+
+                          {/* Tanggal */}
+                          {formattedDate && (
+                            <p className="text-[11px] text-gray-400 pl-1">
+                              Diulas pada {formattedDate}
+                            </p>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+            </section>
+          );
+        })()}
 
       </div>
 

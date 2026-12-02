@@ -32,6 +32,7 @@ import {
   Loader2,
 } from "lucide-react"
 import { testimoniService } from "@/services/testimoni.service"
+import { isAsesmenSession } from "@/features/konseling/utils/scheduleSyncHelpers"
 
 interface ModalDetailSesiKlienProps {
   session: ClientSessionToday | null
@@ -87,6 +88,10 @@ export default function ModalDetailSesiKlien({
   const sessionDate = session.date || session.tanggal || ""
   const isCancelled = session.status === "Dibatalkan" || session.status === "Dibatalkan (Refund)"
   const isRescheduled = session.status === "Reschedule"
+  const isAsesmenService = isAsesmenSession({
+    tipe_jadwal: (session as any).tipe_jadwal,
+    layanan: session.layanan,
+  })
 
   // Hitung apakah sesi sudah lewat waktunya secara riil
   const now = new Date()
@@ -494,8 +499,8 @@ export default function ModalDetailSesiKlien({
             </button>
           )}
 
-          {/* Tombol Kirim Link Testimoni: Hanya untuk Admin pada sesi yang sudah Selesai */}
-          {!isPsikologPortal && isCompleted && (
+          {/* Tombol Kirim Link Testimoni: Hanya untuk Admin pada sesi Konsultasi (bukan Asesmen) yang sudah Selesai */}
+          {!isPsikologPortal && !isAsesmenService && isCompleted && (
             <div className="flex items-center gap-1.5 flex-wrap">
               {!testimoniLink ? (
                 <button

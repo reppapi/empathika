@@ -257,6 +257,11 @@ html[data-biro-theme="true"] .hover\:border-\[\#561269\]:hover,
   border-color: var(--biro-theme-color, #561269) !important;
 }
 
+html[data-biro-theme="true"] .hover\:text-white:hover,
+[data-biro-theme="true"] .hover\:text-white:hover {
+  color: #ffffff !important;
+}
+
 /* 5. Focus & Ring States */
 html[data-biro-theme="true"] .focus\:border-\[\#561269\]:focus,
 [data-biro-theme="true"] .focus\:border-\[\#561269\]:focus {
@@ -286,6 +291,11 @@ html[data-biro-theme="true"] .group:hover .group-hover\:text-\[\#561269\],
 html[data-biro-theme="true"] .group:hover .group-hover\:bg-\[\#561269\],
 [data-biro-theme="true"] .group:hover .group-hover\:bg-\[\#561269\] {
   background-color: var(--biro-theme-color, #561269) !important;
+}
+
+html[data-biro-theme="true"] .group:hover .group-hover\:text-white,
+[data-biro-theme="true"] .group:hover .group-hover\:text-white {
+  color: #ffffff !important;
 }
 
 /* 7. Opacity Tints (Backgrounds & Borders) */
@@ -816,18 +826,6 @@ html[data-biro-theme="true"] [class*="authorAvD"],
     color-mix(in srgb, var(--biro-theme-color, #561269) 82%, white),
     var(--biro-theme-color, #561269)
   ) !important;
-}
-
-html[data-biro-theme="true"] [class*="readMoreLink"],
-[data-biro-theme="true"] [class*="readMoreLink"] {
-  background-color: var(--biro-theme-color, #561269) !important;
-  color: #ffffff !important;
-}
-
-html[data-biro-theme="true"] [class*="blogCard"]:hover [class*="readMoreLink"],
-[data-biro-theme="true"] [class*="blogCard"]:hover [class*="readMoreLink"] {
-  background-color: color-mix(in srgb, var(--biro-theme-color, #561269) 85%, black) !important;
-  color: #ffffff !important;
 }
 
 html[data-biro-theme="true"] [class*="searchBtn"],

@@ -15,7 +15,11 @@ import { useTenantContext } from "@/context/TenantContext"
 import ClientErrorState from "@/components/shared/ClientErrorState"
 
 export default function LayananClient({ initialCategory }: { initialCategory?: string }) {
-  const { withBiro } = useTenantContext()
+  const { isBiro, biroProfile, withBiro } = useTenantContext()
+  const themeBaseColor =
+    isBiro && biroProfile?.warna_tema
+      ? biroProfile.warna_tema
+      : "var(--biro-theme-color, #561269)"
   const searchParams = useSearchParams()
   const categoryQuery = searchParams.get("category")
   const [activeCategory, setActiveCategory] = useState<string>(() => {
@@ -230,7 +234,75 @@ export default function LayananClient({ initialCategory }: { initialCategory?: s
   }
 
   return (
-    <div className="mx-auto w-full max-w-[1200px] px-6 pt-24 pb-4 lg:pt-[96px] lg:pb-3 lg:h-screen lg:overflow-hidden font-poppins">
+    <div className="relative w-full overflow-hidden bg-[#FAF9FC] font-poppins">
+      {/* ── Hiasan Latar Belakang Minimalis: Flowing Wave & Soft Dot Matrix (Clean Look) ── */}
+      <div className="pointer-events-none absolute inset-0 overflow-hidden select-none" aria-hidden="true">
+        {/* Pola titik halus (dot matrix) yang memudar lembut di sisi kanan atas */}
+        <div
+          className="absolute inset-0 opacity-[0.35]"
+          style={{
+            backgroundImage: `radial-gradient(color-mix(in srgb, ${themeBaseColor} 18%, transparent) 1.25px, transparent 1.25px)`,
+            backgroundSize: "28px 28px",
+            maskImage: "radial-gradient(ellipse 75% 65% at 80% 20%, black 15%, transparent 75%)",
+            WebkitMaskImage: "radial-gradient(ellipse 75% 65% at 80% 20%, black 15%, transparent 75%)",
+          }}
+        />
+
+        {/* Gelombang organik lembut & garis kontur halus yang mengalir di belakang konten */}
+        <svg
+          className="absolute inset-0 h-full w-full"
+          viewBox="0 0 1440 900"
+          preserveAspectRatio="none"
+          fill="none"
+        >
+          {/* Lapisan gelombang transparan bernuansa warna tema */}
+          <path
+            d="M -80 640 C 220 520, 480 760, 820 620 C 1120 495, 1300 320, 1520 380 L 1520 960 L -80 960 Z"
+            style={{ fill: `color-mix(in srgb, ${themeBaseColor} 4%, transparent)` }}
+          />
+          {/* Garis kontur tipis mengikuti alur gelombang */}
+          <path
+            d="M -60 580 C 260 455, 510 705, 860 560 C 1140 445, 1310 270, 1500 330"
+            style={{ stroke: `color-mix(in srgb, ${themeBaseColor} 14%, transparent)` }}
+            strokeWidth="1.5"
+            strokeLinecap="round"
+          />
+          {/* Garis aksen emas tipis yang tenang */}
+          <path
+            d="M -40 730 C 280 640, 560 810, 920 690 C 1180 605, 1340 490, 1500 520"
+            stroke="#EAB308"
+            strokeOpacity="0.2"
+            strokeWidth="1.25"
+            strokeDasharray="6 8"
+            strokeLinecap="round"
+          />
+        </svg>
+
+        {/* Aksen bintang kecil minimalis (4-point sparkle) di area kosong */}
+        <svg
+          className="hidden lg:block absolute top-28 left-[28%] w-5 h-5"
+          viewBox="0 0 24 24"
+          fill="none"
+        >
+          <path
+            d="M12 2L13.8 10.2L22 12L13.8 13.8L12 22L10.2 13.8L2 12L10.2 10.2L12 2Z"
+            fill="#EAB308"
+            fillOpacity="0.4"
+          />
+        </svg>
+        <svg
+          className="hidden lg:block absolute bottom-14 left-[23%] w-3.5 h-3.5"
+          viewBox="0 0 24 24"
+          fill="none"
+        >
+          <path
+            d="M12 2L13.8 10.2L22 12L13.8 13.8L12 22L10.2 13.8L2 12L10.2 10.2L12 2Z"
+            style={{ fill: `color-mix(in srgb, ${themeBaseColor} 28%, transparent)` }}
+          />
+        </svg>
+      </div>
+
+      <div className="relative z-10 mx-auto w-full max-w-[1200px] px-6 pt-24 pb-4 lg:pt-[96px] lg:pb-3 lg:h-screen lg:overflow-hidden">
 
       {/* Container utama */}
       <div className="relative flex h-full flex-col gap-8 lg:block">
@@ -473,6 +545,7 @@ export default function LayananClient({ initialCategory }: { initialCategory?: s
           </div>
         </div>
 
+      </div>
       </div>
     </div>
   )

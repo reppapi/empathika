@@ -1,9 +1,11 @@
 import app from "./app"
 import { env } from "./config/env"
+import { startExpiredBookingCleanupJob } from "./jobs/expired-booking.job"
 import { isDevDummyAuthEnabled } from "./middlewares/dev-bypass"
 
 const start = async () => {
   try {
+    startExpiredBookingCleanupJob(app)
     await app.listen({ port: env.PORT, host: "0.0.0.0" })
     app.log.info(`Server running at http://0.0.0.0:${env.PORT} (env: ${env.NODE_ENV})`)
     if (isDevDummyAuthEnabled()) {
