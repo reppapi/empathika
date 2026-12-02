@@ -468,18 +468,30 @@ export class PsikotesPengerjaanRepository {
           )
         }
 
+        const existingMeta = (booking.riwayat_kesehatan as Record<string, any>) || {}
+        const asesmenMetaPreserve = existingMeta?.is_asesmen_online
+          ? {
+              is_asesmen_online: true,
+              id_layanan_asesmen: existingMeta.id_layanan_asesmen,
+              nama_layanan_asesmen: existingMeta.nama_layanan_asesmen,
+            }
+          : {}
+        const mergedRiwayat = (input as any).riwayat_kesehatan
+          ? { ...((input as any).riwayat_kesehatan as Record<string, any>), ...asesmenMetaPreserve }
+          : booking.riwayat_kesehatan
+
         if (booking.id_paket !== targetBookingPaketId) {
           booking = await tx.bookingPsikotes.update({
             where: { id: booking.id },
             data: {
               id_paket: targetBookingPaketId,
-              riwayat_kesehatan: (input as any).riwayat_kesehatan || booking.riwayat_kesehatan,
+              riwayat_kesehatan: mergedRiwayat,
             },
           })
         } else if ((input as any).riwayat_kesehatan) {
           booking = await tx.bookingPsikotes.update({
             where: { id: booking.id },
-            data: { riwayat_kesehatan: (input as any).riwayat_kesehatan },
+            data: { riwayat_kesehatan: mergedRiwayat },
           })
         }
       } else {

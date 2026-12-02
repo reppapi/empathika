@@ -42,6 +42,7 @@ import {
   ColumnDef,
 } from "@/components/shared/AdminDataTable"
 import { AdminDeleteModal } from "@/components/shared/AdminDeleteModal"
+import AdminAsesmenPesertaSection from "./AdminAsesmenPesertaSection"
 
 function parseRupiahNumber(val: any): number {
   if (typeof val === "number") return isNaN(val) ? 0 : val
@@ -865,6 +866,16 @@ export default function AdminLayananView() {
           />
         )}
       </AdminTableContainer>
+
+      {/* ── DAFTAR PESERTA ASESMEN ONLINE (KHUSUS KATEGORI ASESMEN 05) ── */}
+      {activeCategory === "05" && (
+        <AdminAsesmenPesertaSection
+          asesmenNames={layananList
+            .filter((item) => item.kategoriId === "05")
+            .map((item) => item.layanan)}
+          onNotify={(msg) => setToastMsg(msg)}
+        />
+      )}
 
       {/* ── DETAIL MODAL ── */}
       {selectedDetail && (

@@ -43,12 +43,13 @@ export function buildAsesmenPackageFromLayanan(item: any): AsesmenPackage {
   const metodeLower = String(item?.metode || "").toLowerCase().trim()
   const isOnlyOnline = metodeLower.includes("online") && !metodeLower.includes("offline")
 
-  const onlineNum = Number(
+  const rawOnline =
     item?.tarif_asesmen?.online ??
+    item?.harga_online ??
     t?.asesmen?.online ??
-    t?.online ??
-    (isOnlyOnline ? item?.harga_weekday : 0)
-  ) || 0
+    t?.online
+  const onlineNum =
+    (Number(rawOnline) > 0 ? Number(rawOnline) : Number(item?.harga_weekday ?? 0)) || 0
 
   const offlineWkNum = Number(
     item?.tarif_asesmen?.offline_weekday ??

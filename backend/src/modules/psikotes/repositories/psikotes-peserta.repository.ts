@@ -236,11 +236,15 @@ export class PsikotesPesertaRepository {
       items: filteredItems.map((b) => {
         const tglPengerjaan = b.hasil_tes?.tanggal_selesai || b.createdAt
         const batasReview = addWorkingDays(new Date(tglPengerjaan), 3)
+        const riwayatMeta = (b.riwayat_kesehatan as Record<string, any>) || {}
 
         return {
           id: b.id,
           id_paket: b.id_paket,
-          nama_paket: b.paket.judul,
+          nama_paket: riwayatMeta?.nama_layanan_asesmen || b.paket.judul,
+          is_asesmen_online: Boolean(riwayatMeta?.is_asesmen_online),
+          id_layanan_asesmen: riwayatMeta?.id_layanan_asesmen || null,
+          nama_layanan_asesmen: riwayatMeta?.nama_layanan_asesmen || null,
           kode_akses: b.kode_akses || (b.transaksi as any)?.kode_transaksi || null,
           jenis_akses: b.paket.jenis_akses === 'GRATIS' ? 'Gratis' : 'Berbayar',
           harga: b.paket.harga,

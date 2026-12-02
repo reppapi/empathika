@@ -69,7 +69,8 @@ export default function AdminPsikotesClient({ isBiroContext = false }: AdminPsik
       if (res && res.success && res.data) {
         setPesertaSummary(res.data.summary);
         const rawItems = Array.isArray(res.data.items) ? res.data.items : [];
-        const mapped: AdminPsikotesPeserta[] = rawItems.map((it: any) => ({
+        const psikotesOnly = rawItems.filter((it: any) => !it.is_asesmen_online);
+        const mapped: AdminPsikotesPeserta[] = psikotesOnly.map((it: any) => ({
           id: it.id,
           nama: it.nama_peserta,
           noHp: it.no_hp ? formatToIndonesianPhone(it.no_hp) : it.no_hp,

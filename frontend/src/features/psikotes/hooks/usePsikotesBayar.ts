@@ -203,6 +203,13 @@ export function usePsikotesBayar() {
       if (createdBookingId) {
         params.set("bookingId", createdBookingId)
       }
+      const resolvedPaketId =
+        res?.data?.booking?.id_paket ||
+        (res?.data as any)?.paket?.id ||
+        (res?.data as any)?.id_paket
+      if (resolvedPaketId) {
+        params.set("testId", String(resolvedPaketId))
+      }
     } catch (err) {
       console.warn("Sinkronisasi booking psikotes ke backend:", err)
     } finally {
