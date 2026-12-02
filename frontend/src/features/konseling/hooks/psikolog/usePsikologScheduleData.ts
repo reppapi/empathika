@@ -10,6 +10,11 @@ import {
 } from "@/features/konseling/utils/cancellationSync"
 import { BookedSession, MetodeKonsultasi } from "../../components/psikolog/types"
 import { formatDateKey, matchPsikologSession } from "../../components/psikolog/utils/psikologDateUtils"
+import {
+  isAsesmenSession,
+  isDifferentRescheduleClient,
+  normalizeMetodeKonsultasi,
+} from "@/features/konseling/utils/scheduleSyncHelpers"
 
 interface ScheduleDataProps {
   user: any
@@ -54,8 +59,7 @@ export function usePsikologScheduleData({
     const dates: Date[] = []
     const dateSet = new Set<string>()
     bookedSessions.forEach((s) => {
-      const tipe = (s.tipe_jadwal || "").toUpperCase()
-      if (tipe === "ASESMEN" || (tipe !== "KONSULTASI" && (s.layanan || "").toLowerCase().includes("asesmen"))) return
+      if (isAsesmenSession(s)) return
 
       if (s.date && s.date >= todayKey && !s.isCancelled && s.status !== "Dibatalkan") {
         dateSet.add(s.date)
@@ -133,15 +137,7 @@ export function usePsikologScheduleData({
               date: s.date,
               waktu: s.waktu,
               layanan: isAvailable ? "Slot Tersedia" : s.booking?.layanan || "Konsultasi Psikologi",
-              metode: (s.booking?.metode
-                ? s.booking.metode === "OFFLINE"
-                  ? "Offline"
-                  : "Online"
-                : s.metode === "OFFLINE"
-                ? "Offline"
-                : s.metode === "KEDUANYA"
-                ? "Keduanya"
-                : "Online") as MetodeKonsultasi,
+              metode: normalizeMetodeKonsultasi(s.booking?.metode || s.metode),
               namaKlien: isAvailable ? "Tersedia" : s.booking?.nama_klien || "Tersedia",
               kontak: isAvailable ? undefined : clientPhone,
               klienId: isAvailable ? undefined : s.booking?.klien_id,
@@ -339,8 +335,8 @@ export function usePsikologScheduleData({
               const oldKey = `${r.date}_${r.waktu}`
               const existing = sessionMap.get(oldKey)
               const isDifferentActiveBooking =
-                Boolean(existing && !existing.isAvailableSlot && existing.namaKlien && r.namaKlien) &&
-                existing!.namaKlien!.toLowerCase() !== r.namaKlien!.toLowerCase()
+                Boolean(existing && !existing.isAvailableSlot) &&
+                isDifferentRescheduleClient(existing?.namaKlien, r.namaKlien)
               const targetOldKey = existing?.isAvailableSlot || isDifferentActiveBooking ? `resched_${oldKey}` : oldKey
 
               sessionMap.set(targetOldKey, {

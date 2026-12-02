@@ -17,6 +17,10 @@ import {
   findOriginalRescheduledRecord,
   canRescheduleSession,
 } from "@/features/konseling/utils/cancellationSync"
+import {
+  isAsesmenSession,
+  isDifferentRescheduleClient,
+} from "@/features/konseling/utils/scheduleSyncHelpers"
 
 import {
   BookedAssessment,
@@ -822,10 +826,7 @@ export function useJadwalAdmin(options?: { isBiroContext?: boolean }) {
           const deduplicatedWeekly = Array.from(gridMap.values())
 
           const mappedWeekly: BookedAssessment[] = deduplicatedWeekly.map((w: any) => {
-            const tipeSlot = (w.tipe_jadwal || "").toUpperCase()
-            const isAsesmen =
-              tipeSlot === "ASESMEN" ||
-              (tipeSlot !== "KONSULTASI" && (w.layanan || "").toLowerCase().includes("asesmen"))
+            const isAsesmen = isAsesmenSession({ tipe_jadwal: w.tipe_jadwal, layanan: w.layanan })
             const isAvailable = w.statusSlot === "TERSEDIA" && (!w.clientName || w.clientName === "Tersedia")
 
             // Cek apakah slot ini merupakan tanggal & jam awal dari sesi yang di-reschedule
@@ -836,12 +837,7 @@ export function useJadwalAdmin(options?: { isBiroContext?: boolean }) {
                   rescheduledList
                 )
               : undefined
-            const isDifferentClient = Boolean(
-              reschedRecord?.namaKlien &&
-              w.clientName &&
-              w.clientName !== "Tersedia" &&
-              w.clientName.toLowerCase() !== reschedRecord.namaKlien.toLowerCase()
-            )
+            const isDifferentClient = isDifferentRescheduleClient(w.clientName, reschedRecord?.namaKlien)
             const isResched = Boolean(reschedRecord) && !isDifferentClient
             const isCanc = !isAvailable && !isResched && (
               isSessionCancelled(
