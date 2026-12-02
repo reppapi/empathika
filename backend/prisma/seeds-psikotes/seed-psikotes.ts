@@ -120,7 +120,7 @@ export async function seedPsikotes(customPrisma?: PrismaClient) {
   console.log(`3. "${paketDASS42.judul}" -> BERBAYAR (Rp ${Number(paketDASS42.harga).toLocaleString('id-ID')}) [Alat: DASS-42]`)
   console.log(`4. "Tes Kecanduan Game (IGDS9-SF)" -> GRATIS (Rp 0) [Alat: IGDS9-SF]`)
   console.log(`5. "${paketRCMAS.judul}" -> GRATIS (Rp 0) [Alat: RCMAS]`)
-  console.log(`6. "${paketPBQ.judul}" -> GRATIS (Rp 0) [Alat: PBQ]`)
+  console.log(`6. "${paketPBQ.judul}" -> BERBAYAR (Rp ${Number(paketPBQ.harga).toLocaleString('id-ID')}) [Alat: PBQ]`)
   console.log(`7. "Tes Gejala Depresi Anak & Remaja (CDI)" -> GRATIS (Rp 0) [Alat: CDI]`)
   console.log(`8. "${paketCATS.judul}" -> GRATIS (Rp 0) [Alat: CATS]`)
   console.log(`9. "${paketCHOCI.judul}" -> GRATIS (Rp 0) [Alat: CHOCI-R]`)

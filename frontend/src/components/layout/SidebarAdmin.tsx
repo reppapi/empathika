@@ -90,19 +90,16 @@ export function SidebarAdmin({ isOpen, onClose }: SidebarAdminProps) {
           const items = Array.isArray(res.data.items) ? res.data.items : []
           const count = items.filter((p: any) => {
             const lowerPaket = (p.nama_paket || "").toLowerCase()
-            const isDass =
-              lowerPaket.includes("dass") ||
-              lowerPaket.includes("depresi, kecemasan, dan stres")
-            const isNeedReview =
-              !isDass &&
-              Boolean(
-                p.perlu_review_psikolog ||
-                  lowerPaket.includes("mcmi") ||
-                  lowerPaket.includes("pola klinis") ||
-                  lowerPaket.includes("multiaxial") ||
-                  lowerPaket.includes("choci") ||
-                  lowerPaket.includes("ocd")
-              )
+            const isNeedReview = Boolean(
+              p.perlu_review_psikolog ||
+                lowerPaket.includes("mcmi") ||
+                lowerPaket.includes("pola klinis") ||
+                lowerPaket.includes("multiaxial") ||
+                lowerPaket.includes("dass") ||
+                lowerPaket.includes("depresi, kecemasan, dan stres") ||
+                lowerPaket.includes("choci") ||
+                lowerPaket.includes("ocd")
+            )
             return (
               isNeedReview &&
               (p.status === "Menunggu Review" || p.status_pengerjaan === "MENUNGGU_REVIEW")

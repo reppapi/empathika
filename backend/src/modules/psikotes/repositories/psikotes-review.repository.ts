@@ -42,16 +42,9 @@ export class PsikotesReviewRepository {
       ],
     }
 
-    const nonDassFilter: any = {
-      NOT: [
-        { paket: { judul: { contains: 'dass', mode: 'insensitive' } } },
-        { paket: { judul: { contains: 'depresi, kecemasan, dan stres', mode: 'insensitive' } } },
-      ],
-    }
-
     const baseWhere: any = {
       hasil_tes: { isNot: null },
-      AND: [nonExpiredFilter, nonDassFilter],
+      AND: [nonExpiredFilter],
     }
 
     if (isPsikologPersonal) {
@@ -109,7 +102,7 @@ export class PsikotesReviewRepository {
                 ],
               }),
           hasil_tes: { isNot: null },
-          AND: [nonExpiredFilter, nonDassFilter],
+          AND: [nonExpiredFilter],
         },
       }),
       isPsikologPersonal
@@ -123,7 +116,7 @@ export class PsikotesReviewRepository {
               hasil_tes: { isNot: null },
               status_pengerjaan: 'MENUNGGU_REVIEW',
               id_psikolog: null,
-              AND: [nonExpiredFilter, nonDassFilter],
+              AND: [nonExpiredFilter],
             },
           }),
       this.prisma.bookingPsikotes.count({
@@ -135,7 +128,7 @@ export class PsikotesReviewRepository {
           hasil_tes: { isNot: null },
           status_pengerjaan: 'MENUNGGU_REVIEW',
           id_psikolog: isPsikologPersonal ? resolvedPsikologId! : { not: null },
-          AND: [nonExpiredFilter, nonDassFilter],
+          AND: [nonExpiredFilter],
         },
       }),
       this.prisma.bookingPsikotes.count({
@@ -147,7 +140,7 @@ export class PsikotesReviewRepository {
           hasil_tes: { isNot: null },
           status_pengerjaan: 'SELESAI',
           ...(isPsikologPersonal ? { id_psikolog: resolvedPsikologId! } : {}),
-          AND: [nonExpiredFilter, nonDassFilter],
+          AND: [nonExpiredFilter],
         },
       }),
       this.prisma.bookingPsikotes.findMany({

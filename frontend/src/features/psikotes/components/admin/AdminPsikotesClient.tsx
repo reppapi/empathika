@@ -514,19 +514,16 @@ export default function AdminPsikotesClient({ isBiroContext = false }: AdminPsik
 
               for (const p of pesertaList) {
                 const lowerPaket = (p.paket || "").toLowerCase();
-                const isDass =
-                  lowerPaket.includes("dass") ||
-                  lowerPaket.includes("depresi, kecemasan, dan stres");
-                const isNeedReview =
-                  !isDass &&
-                  Boolean(
-                    p.perlu_review_psikolog ||
-                      lowerPaket.includes("mcmi") ||
-                      lowerPaket.includes("pola klinis") ||
-                      lowerPaket.includes("multiaxial") ||
-                      lowerPaket.includes("choci") ||
-                      lowerPaket.includes("ocd")
-                  );
+                const isNeedReview = Boolean(
+                  p.perlu_review_psikolog ||
+                    lowerPaket.includes("mcmi") ||
+                    lowerPaket.includes("pola klinis") ||
+                    lowerPaket.includes("multiaxial") ||
+                    lowerPaket.includes("dass") ||
+                    lowerPaket.includes("depresi, kecemasan, dan stres") ||
+                    lowerPaket.includes("choci") ||
+                    lowerPaket.includes("ocd")
+                );
                 const isMenungguReview =
                   isNeedReview &&
                   (p.status === "Menunggu Review" || p.status_pengerjaan === "MENUNGGU_REVIEW");
@@ -540,7 +537,7 @@ export default function AdminPsikotesClient({ isBiroContext = false }: AdminPsik
                   } else {
                     belumDitugaskan++;
                   }
-                } else if (isSelesai && !isDass && !p.is_wa_sent && !p.wa_sent_at) {
+                } else if (isSelesai && !p.is_wa_sent && !p.wa_sent_at) {
                   belumKirimWa++;
                 }
               }

@@ -41,17 +41,15 @@ export class PsikotesPengerjaanRepository {
         )
       }
 
-      // Deteksi apakah paket memerlukan telaah klinis psikolog (misal: MCMI-IV / klinis berbayar)
+      // Deteksi apakah paket memerlukan review psikolog (semua paket berbayar: MCMI-IV, PBQ, DASS-42, dll.)
       const isNeedReview = Boolean(
-        !(
-          paket.alat_ukur?.kode === 'DASS-42' ||
-          paket.alat_ukur?.kode === 'DASS_42' ||
-          paket.judul?.toLowerCase().includes('dass') ||
-          paket.judul?.toLowerCase().includes('depresi, kecemasan, dan stres')
-        ) &&
-        ((paket as any).perlu_review_psikolog ||
+        (paket as any).perlu_review_psikolog ||
         paket.alat_ukur?.kode === 'MCMI_4' ||
-        paket.judul?.toLowerCase().includes('mcmi'))
+        paket.alat_ukur?.kode === 'DASS-42' ||
+        paket.alat_ukur?.kode === 'DASS_42' ||
+        paket.judul?.toLowerCase().includes('mcmi') ||
+        paket.judul?.toLowerCase().includes('dass') ||
+        paket.judul?.toLowerCase().includes('depresi, kecemasan, dan stres')
       )
       const targetStatusPengerjaan = isNeedReview ? 'MENUNGGU_REVIEW' : 'SELESAI'
 

@@ -354,7 +354,7 @@ export default function PsikotesHasilBerbayarClient({ params }: { params: { test
 
   // Status Menunggu Review Psikolog (SLA Maks. 3 Hari)
   // Menahan tampilan hasil analitik mentah/grafik klinis sebelum verifikasi psikolog diterbitkan
-  const isKlinisPerluReview = Boolean((dbPackage as any)?.perlu_review_psikolog) || isMCMI || isCHOCI;
+  const isKlinisPerluReview = Boolean((dbPackage as any)?.perlu_review_psikolog) || isMCMI || isCHOCI || isDASS;
   const isMenungguReview =
     bookingReport?.statusPengerjaan === "MENUNGGU_REVIEW" ||
     (isKlinisPerluReview &&

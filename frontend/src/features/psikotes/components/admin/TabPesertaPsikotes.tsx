@@ -21,13 +21,13 @@ import type { AdminPsikotesPeserta } from "../../types/adminPsikotes";
 
 function isReviewRequiredPaket(paketName?: string | null, perluReviewFlag?: boolean): boolean {
   const lower = (paketName || "").toLowerCase();
-  const isDass = lower.includes("dass") || lower.includes("depresi, kecemasan, dan stres");
-  if (isDass) return false;
   return Boolean(
     perluReviewFlag ||
     lower.includes("mcmi") ||
     lower.includes("pola klinis") ||
     lower.includes("multiaxial") ||
+    lower.includes("dass") ||
+    lower.includes("depresi, kecemasan, dan stres") ||
     lower.includes("choci") ||
     lower.includes("ocd")
   );
@@ -447,21 +447,6 @@ Terima kasih banyak atas bantuan dan dedikasinya! 🙏`;
             header: "Pengiriman WA",
             align: "center" as const,
             render: (peserta: AdminPsikotesPeserta) => {
-              const isDass = Boolean(
-                peserta.paket?.toLowerCase().includes("dass") ||
-                peserta.paket?.toLowerCase().includes("depresi, kecemasan, dan stres")
-              );
-              if (isDass) {
-                return (
-                  <span
-                    className="text-gray-300 text-xs font-mono select-none"
-                    title="Hasil tes otomatis tampil di web untuk peserta (tidak perlu dikirim WA)"
-                  >
-                    —
-                  </span>
-                );
-              }
-
               const isMenungguReview =
                 peserta.status === "Menunggu Review" ||
                 peserta.status === "MENUNGGU_REVIEW";
