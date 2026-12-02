@@ -464,10 +464,10 @@ export function DetailPsikologContent({ psikolog }: DetailContentProps) {
                           </div>
 
                           {/* Bubble Kotak Ulasan */}
-                          <div className="flex-1 rounded-2xl border border-gray-200 bg-white p-3.5 flex flex-col justify-between gap-2 shadow-2xs">
-                            <div className="space-y-1.5">
+                          <div className="flex-1 min-w-0 rounded-2xl border border-gray-200 bg-white p-3.5 flex flex-col justify-between gap-2 shadow-2xs">
+                            <div className="space-y-1.5 min-w-0">
                               <p
-                                className={`text-xs sm:text-sm text-gray-800 leading-relaxed ${
+                                className={`text-xs sm:text-sm text-gray-800 leading-relaxed break-words [overflow-wrap:anywhere] ${
                                   !isExpanded ? 'line-clamp-3' : ''
                                 }`}
                               >
