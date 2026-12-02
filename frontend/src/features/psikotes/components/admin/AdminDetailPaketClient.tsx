@@ -559,37 +559,51 @@ export default function AdminDetailPaketClient({ paketId }: Props) {
                 </div>
               </div>
 
-              <div className="border-t border-gray-100 pt-5">
-                <span className="text-xs font-medium text-gray-400 block mb-2.5">
-                  Dimensi yang Diukur
-                </span>
-                {dimensiList.length > 0 ? (
-                  <div className="space-y-3">
-                    <span className="font-semibold text-gray-900 block">
+              <div className="border-t border-gray-100 pt-5 space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-medium text-gray-400">
+                    Dimensi yang Diukur
+                  </span>
+                  {dimensiList.length > 0 && (
+                    <span className="text-xs text-gray-400 font-medium">
                       {dimensiList.length} Dimensi / Subskala
                     </span>
-                    <div className="divide-y divide-gray-100">
-                      {dimensiList.map((dim, idx) => (
-                        <div
-                          key={idx}
-                          className="py-2.5 first:pt-0 last:pb-0 flex flex-col sm:flex-row sm:items-start justify-between gap-2"
-                        >
-                          <div className="space-y-0.5 min-w-0">
-                            <span className="font-bold text-gray-900 block">
-                              {idx + 1}. {dim.nama}
-                            </span>
-                            {dim.deskripsi && (
-                              <p className="text-xs text-gray-500 leading-relaxed">
-                                {dim.deskripsi}
-                              </p>
-                            )}
-                          </div>
-                          <span className="text-xs text-gray-400 font-medium whitespace-nowrap shrink-0 self-start sm:self-auto">
-                            {dim.jumlahSoal} Butir · Skor {dim.skorMin}–{dim.skorMax}
-                          </span>
-                        </div>
-                      ))}
-                    </div>
+                  )}
+                </div>
+                {dimensiList.length > 0 ? (
+                  <div className="overflow-x-auto rounded-2xl border border-gray-200/80 bg-white">
+                    <table className="w-full text-left text-xs sm:text-sm">
+                      <thead className="bg-gray-50">
+                        <tr className="border-b border-gray-200 text-gray-500 font-semibold text-[11px] uppercase tracking-wider">
+                          <th scope="col" className="px-4 py-3 w-12">No</th>
+                          <th scope="col" className="px-4 py-3 w-56">Dimensi / Subskala</th>
+                          <th scope="col" className="px-4 py-3">Deskripsi</th>
+                          <th scope="col" className="px-4 py-3 w-28 whitespace-nowrap">Jumlah Butir</th>
+                          <th scope="col" className="px-4 py-3 w-32 whitespace-nowrap">Rentang Skor</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-gray-100">
+                        {dimensiList.map((dim, idx) => (
+                          <tr key={idx} className="hover:bg-gray-50/40 transition-colors">
+                            <td className="px-4 py-3 font-mono text-gray-400 align-top">
+                              {idx + 1}
+                            </td>
+                            <td className="px-4 py-3 font-bold text-gray-900 align-top">
+                              {dim.nama}
+                            </td>
+                            <td className="px-4 py-3 text-gray-600 text-xs leading-relaxed align-top">
+                              {dim.deskripsi || "—"}
+                            </td>
+                            <td className="px-4 py-3 text-gray-800 font-semibold whitespace-nowrap align-top">
+                              {dim.jumlahSoal} Butir
+                            </td>
+                            <td className="px-4 py-3 font-mono font-semibold text-gray-900 whitespace-nowrap align-top">
+                              {dim.skorMin}–{dim.skorMax}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
                   </div>
                 ) : (
                   <span className="text-gray-500">Skala Tunggal (Unidimensi)</span>
