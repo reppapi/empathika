@@ -54,7 +54,8 @@ export function usePsikologScheduleData({
     const dates: Date[] = []
     const dateSet = new Set<string>()
     bookedSessions.forEach((s) => {
-      if ((s as any).tipe_jadwal === "ASESMEN" || (s.layanan || "").toLowerCase().includes("asesmen")) return
+      const tipe = (s.tipe_jadwal || "").toUpperCase()
+      if (tipe === "ASESMEN" || (tipe !== "KONSULTASI" && (s.layanan || "").toLowerCase().includes("asesmen"))) return
 
       if (s.date && s.date >= todayKey && !s.isCancelled && s.status !== "Dibatalkan") {
         dateSet.add(s.date)
@@ -150,6 +151,7 @@ export function usePsikologScheduleData({
               isAvailableSlot: isAvailable,
               isCancelled: false,
               status: isAvailable ? "TERSEDIA" : "Aktif",
+              tipe_jadwal: s.tipe_jadwal || "KONSULTASI",
             })
           }
         })

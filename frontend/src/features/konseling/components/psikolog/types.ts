@@ -29,4 +29,5 @@ export interface BookedSession {
   status?: string
   isCancelled?: boolean
   isRescheduled?: boolean
+  tipe_jadwal?: string
 }

@@ -154,12 +154,13 @@ export function PsikologJadwalMingguanSection({
           <div className="grid grid-cols-7 min-h-[360px] divide-x divide-gray-200">
             {weekDays.map((wd, i) => {
               const sessions = bookedSessions
-                .filter(
-                  (s) =>
-                    s.date === wd.dateKey &&
-                    (s as any).tipe_jadwal !== "ASESMEN" &&
-                    !(s.layanan || "").toLowerCase().includes("asesmen")
-                )
+                .filter((s) => {
+                  if (s.date !== wd.dateKey) return false
+                  const tipe = (s.tipe_jadwal || "").toUpperCase()
+                  if (tipe === "ASESMEN") return false
+                  if (tipe !== "KONSULTASI" && (s.layanan || "").toLowerCase().includes("asesmen")) return false
+                  return true
+                })
                 .sort((a, b) => a.waktu.localeCompare(b.waktu))
 
               const isTodayColumn = wd.dateKey === formatDateKey(today)

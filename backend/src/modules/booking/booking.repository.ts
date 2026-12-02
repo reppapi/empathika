@@ -1223,7 +1223,28 @@ export class BookingRepository {
         }
 
         if (!layanan) {
-          layanan = await tx.layanan.findFirst({ where: { aktif: true } })
+          const reqName = (data.layanan || data.nama_layanan || '').replace(/\s*\((weekday|weekend)\)/i, '').trim()
+          if (reqName && !reqName.toLowerCase().includes('semua layanan')) {
+            layanan = await tx.layanan.findFirst({
+              where: {
+                kategori: 'KONSULTASI',
+                nama: { contains: reqName, mode: 'insensitive' },
+              },
+            })
+          }
+          if (!layanan) {
+            layanan = await tx.layanan.findFirst({
+              where: { kategori: 'KONSULTASI', aktif: true },
+            })
+          }
+          if (!layanan) {
+            layanan = await tx.layanan.findFirst({
+              where: { kategori: 'KONSULTASI' },
+            })
+          }
+          if (!layanan) {
+            layanan = await tx.layanan.findFirst({ where: { aktif: true } })
+          }
           if (!layanan) {
             layanan = await tx.layanan.findFirst()
           }
