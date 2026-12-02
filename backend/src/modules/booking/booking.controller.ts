@@ -212,7 +212,11 @@ export class BookingController {
     reply: FastifyReply
   ) => {
     try {
-      const data = await this.service.updateBookingStatus(request.params.id, request.body.status)
+      const data = await this.service.updateBookingStatus(
+        request.params.id,
+        request.body.status,
+        (request as any).user
+      )
       reply.send(data)
     } catch (err: any) {
       reply.code(err.statusCode || 400).send({ message: err.message })
@@ -224,7 +228,11 @@ export class BookingController {
     reply: FastifyReply
   ) => {
     try {
-      const data = await this.service.updateBookingStatus(request.params.id, 'CANCELLED')
+      const data = await this.service.updateBookingStatus(
+        request.params.id,
+        'CANCELLED',
+        (request as any).user
+      )
       reply.send(data)
     } catch (err: any) {
       reply.code(err.statusCode || 400).send({ message: err.message })
