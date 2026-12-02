@@ -25,10 +25,6 @@ export default function LayananClient({ initialCategory }: { initialCategory?: s
   const [activeCategory, setActiveCategory] = useState<string>(() => {
     if (initialCategory) return initialCategory
     if (categoryQuery) return categoryQuery
-    if (typeof window !== "undefined") {
-      const saved = sessionStorage.getItem("empathika_client_selected_category")
-      if (saved) return saved
-    }
     return "01"
   })
   const [storedAdminLayanan, setStoredAdminLayanan] = useState<AdminLayananItem[]>([])
