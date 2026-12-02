@@ -424,69 +424,69 @@ export function DetailPsikologContent({ psikolog }: DetailContentProps) {
                 >
                   {showAllReviews ? 'Tutup ulasan' : 'Tampilkan lebih banyak'}
                 </button>
+              </div>
 
-                {/* Daftar Semua Ulasan Inline (Referensi Gambar 2) */}
-                {showAllReviews && (
-                  <div className="pt-3 space-y-4">
-                    <h4 className="text-sm sm:text-base font-bold text-gray-900">
-                      Semua ulasan
-                    </h4>
+              {/* Daftar Semua Ulasan Inline - 2 Kolom per Baris (Referensi Gambar 2) */}
+              {showAllReviews && (
+                <div className="pt-3 space-y-4 max-w-5xl">
+                  <h4 className="text-sm sm:text-base font-bold text-gray-900">
+                    Semua ulasan
+                  </h4>
 
-                    <div className="space-y-5">
-                      {psikolog.testimoni.map((testi, idx) => {
-                        const formattedDate = formatReviewDate(testi.tanggal);
-                        return (
-                          <div key={idx} className="space-y-2.5">
-                            {/* Baris Profil Klien + Pill Rating */}
-                            <div className="flex items-center justify-between gap-3">
-                              <div className="flex items-center gap-3 min-w-0">
-                                <div className="w-10 h-10 rounded-full bg-[#561269] text-white font-bold text-sm flex items-center justify-center shrink-0">
-                                  {getInitials(testi.pemberi)}
-                                </div>
-                                <div className="min-w-0">
-                                  <p className="text-sm font-bold text-gray-900 truncate">
-                                    {testi.pemberi || 'Klien Empathika'}
-                                  </p>
-                                  <p className="text-xs text-gray-500 truncate">
-                                    Klien terverifikasi Empathika
-                                  </p>
-                                </div>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                    {psikolog.testimoni.map((testi, idx) => {
+                      const formattedDate = formatReviewDate(testi.tanggal);
+                      return (
+                        <div key={idx} className="flex flex-col gap-2.5">
+                          {/* Baris Profil Klien + Pill Rating */}
+                          <div className="flex items-center justify-between gap-3">
+                            <div className="flex items-center gap-3 min-w-0">
+                              <div className="w-10 h-10 rounded-full bg-[#561269] text-white font-bold text-sm flex items-center justify-center shrink-0">
+                                {getInitials(testi.pemberi)}
                               </div>
-
-                              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full border border-gray-200 bg-white text-xs font-bold text-gray-800 shrink-0">
-                                <span className="text-amber-500 text-xs leading-none">★</span>
-                                {(testi.rating || 5).toFixed(1)}
-                              </span>
+                              <div className="min-w-0">
+                                <p className="text-sm font-bold text-gray-900 truncate">
+                                  {testi.pemberi || 'Klien Empathika'}
+                                </p>
+                                <p className="text-xs text-gray-500 truncate">
+                                  Klien terverifikasi Empathika
+                                </p>
+                              </div>
                             </div>
 
-                            {/* Bubble Kotak Ulasan */}
-                            <div className="rounded-2xl border border-gray-200 bg-white p-4 space-y-2 shadow-2xs">
-                              <p className="text-sm text-gray-800 leading-relaxed">
-                                {testi.kutipan}
-                              </p>
-                              {testi.layanan && (
-                                <div className="flex items-center gap-1.5 text-xs text-gray-500 pt-0.5">
-                                  <svg className="w-3.5 h-3.5 text-gray-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z" />
-                                  </svg>
-                                  <span className="truncate">{testi.layanan}</span>
-                                </div>
-                              )}
-                            </div>
+                            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full border border-gray-200 bg-white text-xs font-bold text-gray-800 shrink-0">
+                              <span className="text-amber-500 text-xs leading-none">★</span>
+                              {(testi.rating || 5).toFixed(1)}
+                            </span>
+                          </div>
 
-                            {/* Tanggal */}
-                            {formattedDate && (
-                              <p className="text-xs text-gray-400 pl-1">
-                                Diulas pada {formattedDate}
-                              </p>
+                          {/* Bubble Kotak Ulasan */}
+                          <div className="flex-1 rounded-2xl border border-gray-200 bg-white p-4 flex flex-col justify-between gap-2 shadow-2xs">
+                            <p className="text-sm text-gray-800 leading-relaxed">
+                              {testi.kutipan}
+                            </p>
+                            {testi.layanan && (
+                              <div className="flex items-center gap-1.5 text-xs text-gray-500 pt-0.5">
+                                <svg className="w-3.5 h-3.5 text-gray-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z" />
+                                </svg>
+                                <span className="truncate">{testi.layanan}</span>
+                              </div>
                             )}
                           </div>
-                        );
-                      })}
-                    </div>
+
+                          {/* Tanggal */}
+                          {formattedDate && (
+                            <p className="text-xs text-gray-400 pl-1">
+                              Diulas pada {formattedDate}
+                            </p>
+                          )}
+                        </div>
+                      );
+                    })}
                   </div>
-                )}
-              </div>
+                </div>
+              )}
             </section>
           );
         })()}
