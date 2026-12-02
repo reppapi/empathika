@@ -230,7 +230,50 @@ export default function LayananClient({ initialCategory }: { initialCategory?: s
   }
 
   return (
-    <div className="mx-auto w-full max-w-[1200px] px-6 pt-24 pb-4 lg:pt-[96px] lg:pb-3 lg:h-screen lg:overflow-hidden font-poppins">
+    <div className="relative w-full overflow-hidden font-poppins">
+      {/* Dekorasi Latar Halus (Clean Look) */}
+      <div className="pointer-events-none fixed inset-0 overflow-hidden select-none -z-10" aria-hidden="true">
+        {/* Soft ambient glow ungu & emas */}
+        <div
+          className="absolute -top-24 -left-24 w-[420px] h-[420px] rounded-full blur-3xl opacity-70"
+          style={{ background: "radial-gradient(circle, rgba(86,18,105,0.06) 0%, transparent 70%)" }}
+        />
+        <div
+          className="absolute bottom-8 left-[14%] w-[340px] h-[340px] rounded-full blur-3xl opacity-80"
+          style={{ background: "radial-gradient(circle, rgba(234,179,8,0.08) 0%, transparent 70%)" }}
+        />
+        <div
+          className="absolute top-[22%] right-[-60px] w-[380px] h-[380px] rounded-full blur-3xl opacity-60"
+          style={{ background: "radial-gradient(circle, rgba(86,18,105,0.05) 0%, transparent 70%)" }}
+        />
+
+        {/* Garis lengkung tipis & micro-dot grid minimalis di sisi kiri bawah */}
+        <svg
+          className="hidden lg:block absolute bottom-6 left-8 w-56 h-56 opacity-90"
+          viewBox="0 0 220 220"
+          fill="none"
+        >
+          <path
+            d="M 16 140 C 34 185, 86 206, 146 196"
+            stroke="#561269"
+            strokeOpacity="0.12"
+            strokeWidth="1.25"
+            strokeLinecap="round"
+          />
+          <circle cx="164" cy="186" r="4" stroke="#EAB308" strokeOpacity="0.45" strokeWidth="1.25" />
+          <circle cx="24" cy="116" r="2.5" fill="#561269" fillOpacity="0.18" />
+          <g fill="#561269" fillOpacity="0.14">
+            <circle cx="32" cy="170" r="1.75" />
+            <circle cx="46" cy="170" r="1.75" />
+            <circle cx="60" cy="170" r="1.75" />
+            <circle cx="32" cy="184" r="1.75" />
+            <circle cx="46" cy="184" r="1.75" />
+            <circle cx="60" cy="184" r="1.75" />
+          </g>
+        </svg>
+      </div>
+
+      <div className="mx-auto w-full max-w-[1200px] px-6 pt-24 pb-4 lg:pt-[96px] lg:pb-3 lg:h-screen lg:overflow-hidden">
 
       {/* Container utama */}
       <div className="relative flex h-full flex-col gap-8 lg:block">
@@ -243,11 +286,20 @@ export default function LayananClient({ initialCategory }: { initialCategory?: s
               <button
                 key={cat.id}
                 onClick={() => handleCategoryChange(cat.id)}
-                className="group flex flex-col items-start text-left cursor-pointer h-[76px] lg:h-[84px] justify-center shrink-0 transition-all duration-300 ease-out"
+                className="group relative flex flex-col items-start text-left cursor-pointer h-[76px] lg:h-[84px] justify-center shrink-0 pl-4 transition-all duration-300 ease-out"
               >
+                {/* Indikator garis vertikal halus pada kategori aktif */}
+                <span
+                  style={{
+                    backgroundColor: isActive ? "var(--biro-theme-color, #561269)" : undefined,
+                  }}
+                  className={`absolute left-0 top-1/2 -translate-y-1/2 w-1 rounded-full transition-all duration-300 ${
+                    isActive ? "h-11 opacity-100" : "h-0 opacity-0 group-hover:h-6 group-hover:bg-[#561269]/25 group-hover:opacity-100"
+                  }`}
+                />
                 <span
                   className={`font-bold transition-all duration-300 ease-out leading-none ${
-                    isActive ? "text-[26px] text-[#EAB308]" : "text-[22px] text-[#EAB308]/40"
+                    isActive ? "text-[26px] text-[#EAB308]" : "text-[22px] text-[#EAB308]/40 group-hover:text-[#EAB308]/70"
                   }`}
                 >
                   {cat.id}
@@ -272,14 +324,32 @@ export default function LayananClient({ initialCategory }: { initialCategory?: s
         {/* Kolom Kanan: Detail Layanan (BISA SCROLL INTERNAL) */}
         <div className="flex w-full flex-col overflow-visible py-3 lg:absolute lg:top-0 lg:right-0 lg:w-[62%] lg:h-full lg:py-0">
           {/* Card Utama */}
-          <div className="flex h-full flex-col rounded-2xl border border-gray-300 bg-white shadow-[0px_4px_16px_rgba(0,0,0,0.1)] p-6 sm:p-8">
+          <div className="relative flex h-full flex-col overflow-hidden rounded-2xl border border-gray-200/90 bg-white/95 backdrop-blur-sm shadow-[0px_6px_24px_rgba(86,18,105,0.07)] p-6 sm:p-8">
+
+            {/* Ornamen sudut kanan atas card yang sangat halus */}
+            <div className="pointer-events-none absolute top-0 right-0 w-44 h-32 overflow-hidden select-none" aria-hidden="true">
+              <div
+                className="absolute -top-12 -right-12 w-36 h-36 rounded-full"
+                style={{ background: "radial-gradient(circle, rgba(86,18,105,0.06) 0%, transparent 72%)" }}
+              />
+              <svg className="absolute top-4 right-5 w-16 h-16 opacity-80" viewBox="0 0 64 64" fill="none">
+                <circle cx="48" cy="14" r="4" stroke="#EAB308" strokeOpacity="0.45" strokeWidth="1.25" />
+                <circle cx="34" cy="10" r="2" fill="#561269" fillOpacity="0.2" />
+                <g fill="#561269" fillOpacity="0.16">
+                  <circle cx="40" cy="28" r="1.5" />
+                  <circle cx="50" cy="28" r="1.5" />
+                  <circle cx="40" cy="38" r="1.5" />
+                  <circle cx="50" cy="38" r="1.5" />
+                </g>
+              </svg>
+            </div>
 
             {/* Header Card Utama - Stabil tanpa re-mount jump */}
-            <div className="mb-6 shrink-0">
+            <div className="relative z-10 mb-5 pb-4 border-b border-gray-100 shrink-0">
               <h2 className="text-2xl font-bold text-[#561269] sm:text-3xl">
                 {CATEGORIES.find(c => c.id === activeCategory)?.title}
               </h2>
-              <p className="mt-1 text-sm font-medium text-[#561269]">
+              <p className="mt-1 text-sm font-medium text-[#561269]/80">
                 pilih jenis {CATEGORIES.find(c => c.id === activeCategory)?.title.toLowerCase()} yang anda mau
               </p>
             </div>
@@ -473,6 +543,7 @@ export default function LayananClient({ initialCategory }: { initialCategory?: s
           </div>
         </div>
 
+      </div>
       </div>
     </div>
   )
