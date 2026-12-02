@@ -822,9 +822,10 @@ export function useJadwalAdmin(options?: { isBiroContext?: boolean }) {
           const deduplicatedWeekly = Array.from(gridMap.values())
 
           const mappedWeekly: BookedAssessment[] = deduplicatedWeekly.map((w: any) => {
+            const tipeSlot = (w.tipe_jadwal || "").toUpperCase()
             const isAsesmen =
-              (w.tipe_jadwal || "").toUpperCase() === "ASESMEN" ||
-              (w.layanan || "").toLowerCase().includes("asesmen")
+              tipeSlot === "ASESMEN" ||
+              (tipeSlot !== "KONSULTASI" && (w.layanan || "").toLowerCase().includes("asesmen"))
             const isAvailable = w.statusSlot === "TERSEDIA" && (!w.clientName || w.clientName === "Tersedia")
 
             // Cek apakah slot ini merupakan tanggal & jam awal dari sesi yang di-reschedule

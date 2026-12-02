@@ -123,9 +123,10 @@ export default function JadwalMingguanGrid({
             {weekDays.map((wd, i) => {
               const sessions = currentWeekAllSessions
                 .filter((s) => {
+                  const tipeJadwal = ((s as any).tipe_jadwal || "").toUpperCase()
                   const isAsesmen =
-                    (s.layanan && s.layanan.toLowerCase().includes("asesmen")) ||
-                    Boolean((s as any).tipe_jadwal && (s as any).tipe_jadwal.toUpperCase() === "ASESMEN")
+                    tipeJadwal === "ASESMEN" ||
+                    (tipeJadwal !== "KONSULTASI" && Boolean(s.layanan && s.layanan.toLowerCase().includes("asesmen")))
                   const isUnbooked =
                     s.isAvailableSlot ||
                     s.status === "Tersedia" ||
@@ -175,9 +176,10 @@ export default function JadwalMingguanGrid({
                       const isCancelled = !isUnbooked && (item.status === "Dibatalkan" || (item as any).isCancelled)
                       const isRescheduled = !isUnbooked && (item.status === "Reschedule" || Boolean(item.isRescheduled))
 
+                      const tipeJadwal = ((item as any).tipe_jadwal || "").toUpperCase()
                       const isAsesmen =
-                        (item.layanan && item.layanan.toLowerCase().includes("asesmen")) ||
-                        Boolean((item as any).tipe_jadwal && (item as any).tipe_jadwal.toUpperCase() === "ASESMEN")
+                        tipeJadwal === "ASESMEN" ||
+                        (tipeJadwal !== "KONSULTASI" && Boolean(item.layanan && item.layanan.toLowerCase().includes("asesmen")))
 
                       const showPsikolog =
                         !isAsesmen &&
