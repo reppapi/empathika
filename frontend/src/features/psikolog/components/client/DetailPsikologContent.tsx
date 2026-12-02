@@ -370,9 +370,14 @@ export function DetailPsikologContent({ psikolog }: DetailContentProps) {
 
           return (
             <section className="space-y-4 pt-3 pb-6">
-              <h3 className="text-base sm:text-lg md:text-xl font-bold text-gray-900">
-                Ulasan dan rating
-              </h3>
+              <div className="flex items-center gap-2">
+                <h3 className="text-base sm:text-lg md:text-xl font-bold text-[#561269] uppercase tracking-wider">
+                  TESTIMONI KLIEN
+                </h3>
+                <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-purple-100 text-[#561269]">
+                  {totalReviews}
+                </span>
+              </div>
 
               {/* Card Ringkasan Rating (Referensi Gambar 3) */}
               <div className="max-w-2xl space-y-3">
