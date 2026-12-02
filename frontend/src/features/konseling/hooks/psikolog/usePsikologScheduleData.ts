@@ -358,6 +358,7 @@ export function usePsikologScheduleData({
                 isAvailableSlot: false,
                 status: "Reschedule",
                 isRescheduled: true,
+                tipe_jadwal: existing?.tipe_jadwal || "KONSULTASI",
               })
 
               if (r.newDate && r.newWaktu) {
@@ -384,6 +385,7 @@ export function usePsikologScheduleData({
                   isAvailableSlot: false,
                   status: "Aktif",
                   isRescheduled: false,
+                  tipe_jadwal: existingNew?.tipe_jadwal || existing?.tipe_jadwal || "KONSULTASI",
                 })
               }
             }
