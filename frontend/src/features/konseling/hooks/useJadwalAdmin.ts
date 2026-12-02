@@ -828,11 +828,20 @@ export function useJadwalAdmin(options?: { isBiroContext?: boolean }) {
             const isAvailable = w.statusSlot === "TERSEDIA" && (!w.clientName || w.clientName === "Tersedia")
 
             // Cek apakah slot ini merupakan tanggal & jam awal dari sesi yang di-reschedule
-            const reschedRecord = findOriginalRescheduledRecord(
-              { id: w.id, date: w.date, waktu: w.timeSlot, namaKlien: w.clientName },
-              rescheduledList
+            // Jangan timpa slot yang sudah kembali TERSEDIA atau sudah dibooking klien baru yang berbeda
+            const reschedRecord = !isAvailable
+              ? findOriginalRescheduledRecord(
+                  { id: w.id, date: w.date, waktu: w.timeSlot, namaKlien: w.clientName },
+                  rescheduledList
+                )
+              : undefined
+            const isDifferentClient = Boolean(
+              reschedRecord?.namaKlien &&
+              w.clientName &&
+              w.clientName !== "Tersedia" &&
+              w.clientName.toLowerCase() !== reschedRecord.namaKlien.toLowerCase()
             )
-            const isResched = Boolean(reschedRecord)
+            const isResched = Boolean(reschedRecord) && !isDifferentClient
             const isCanc = !isAvailable && !isResched && (
               isSessionCancelled(
                 { id: w.id, date: w.date, waktu: w.timeSlot, namaKlien: w.clientName, status: w.status, isBooked: w.isBooked },
@@ -894,15 +903,15 @@ export function useJadwalAdmin(options?: { isBiroContext?: boolean }) {
             }
           })
 
-          // Pastikan sesi reschedule pada tanggal awal muncul di weekly grid walaupun slotnya tidak ada di database
+          // Pastikan sesi reschedule pada tanggal awal muncul di weekly grid tanpa menimpa slot TERSEDIA
           rescheduledList.forEach((r) => {
             if (!r.date || !r.waktu) return
             const exists = mappedWeekly.some(
-              (w) => w.date === r.date && (w.waktu === r.waktu || (r.id && w.id === r.id))
+              (w) => w.isRescheduled && w.date === r.date && (w.waktu === r.waktu || (r.id && w.id === r.id))
             )
             if (!exists) {
               mappedWeekly.push({
-                id: r.id || `resched-${r.date}-${r.waktu}`,
+                id: `resched-${r.date}-${r.waktu}-${r.id || "item"}`,
                 date: r.date,
                 waktu: r.waktu,
                 layanan: r.layanan || "Konsultasi Psikologi",
