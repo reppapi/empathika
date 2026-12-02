@@ -338,9 +338,13 @@ export function usePsikologScheduleData({
             if (!r.psikolog || isMatch) {
               const oldKey = `${r.date}_${r.waktu}`
               const existing = sessionMap.get(oldKey)
+              const isDifferentActiveBooking =
+                Boolean(existing && !existing.isAvailableSlot && existing.namaKlien && r.namaKlien) &&
+                existing!.namaKlien!.toLowerCase() !== r.namaKlien!.toLowerCase()
+              const targetOldKey = existing?.isAvailableSlot || isDifferentActiveBooking ? `resched_${oldKey}` : oldKey
 
-              sessionMap.set(oldKey, {
-                id: r.id || existing?.id || `resched-${r.date}-${r.waktu}`,
+              sessionMap.set(targetOldKey, {
+                id: targetOldKey === oldKey ? (r.id || existing?.id || `resched-${r.date}-${r.waktu}`) : `resched-${r.date}-${r.waktu}`,
                 date: r.date,
                 waktu: r.waktu,
                 layanan: r.layanan || existing?.layanan || "Konsultasi Psikologi",
