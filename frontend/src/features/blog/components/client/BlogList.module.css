@@ -151,9 +151,9 @@
 }
 
 .blogCard:hover {
-  box-shadow: 0 6px 18px rgba(101, 24, 119, 0.08);
-  border-left-color: #8B3A9C;
+  box-shadow: 0 6px 18px rgba(101, 24, 119, 0.15);
   border-color: #d1d5db;
+  border-left-color: #8B3A9C;
 }
 
 .blogCardImg {
