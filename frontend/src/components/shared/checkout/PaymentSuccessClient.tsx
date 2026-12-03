@@ -198,6 +198,12 @@ function PaymentSuccessContent({ type }: { type: PaymentType }) {
     if (em) q.set("email", em)
     const bookingId = searchParams.get("bookingId")
     if (bookingId) q.set("bookingId", bookingId)
+    const tok =
+      searchParams.get("token") ||
+      (bookingId && typeof window !== "undefined"
+        ? localStorage.getItem(`empathika_psikotes_token_${bookingId}`) || ""
+        : "")
+    if (tok) q.set("token", tok)
     if (orderId) q.set("orderId", orderId)
 
     const queryString = q.toString()

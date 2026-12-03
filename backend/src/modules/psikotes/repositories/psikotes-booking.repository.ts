@@ -409,6 +409,7 @@ export class PsikotesBookingRepository {
       }
 
       return {
+        access_token: createHasilAccessToken(booking.id),
         booking: {
           id: booking.id,
           id_paket: booking.id_paket,

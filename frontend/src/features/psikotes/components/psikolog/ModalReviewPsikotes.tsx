@@ -25,6 +25,7 @@ import {
 import { useAuthStore } from "@/store/authStore";
 import { psikotesService, type ReviewPsikotesItem } from "@/services/psikotes.service";
 import { uploadService } from "@/services/upload.service";
+import { getAuthCookie } from "@/lib/cookie";
 import RekapJawabanPasienView from "./RekapJawabanPasienView";
 import ModalRekapJawabanFullscreen from "./ModalRekapJawabanFullscreen";
 
@@ -266,6 +267,26 @@ export default function ModalReviewPsikotes({
     } finally {
       setIsUploadingPdf(false);
     }
+  };
+
+  const handleOpenPdfPreview = async () => {
+    if (!fileLaporanUrl) return;
+    try {
+      const authToken = getAuthCookie("access_token");
+      const res = await fetch(fileLaporanUrl, {
+        headers: authToken ? { Authorization: `Bearer ${authToken}` } : undefined,
+      });
+      if (res.ok) {
+        const blob = await res.blob();
+        const blobUrl = URL.createObjectURL(blob);
+        window.open(blobUrl, "_blank", "noopener,noreferrer");
+        setTimeout(() => URL.revokeObjectURL(blobUrl), 60000);
+        return;
+      }
+    } catch {
+      // Fallback jika fetch terhalang CORS
+    }
+    window.open(fileLaporanUrl, "_blank", "noopener,noreferrer");
   };
 
   const handleSaveDraft = async () => {
@@ -1011,15 +1032,14 @@ export default function ModalReviewPsikotes({
                   </p>
                 </div>
                 {fileLaporanUrl && (
-                  <a
-                    href={fileLaporanUrl}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-gray-200 hover:bg-gray-50 text-xs font-semibold text-gray-700 transition"
+                  <button
+                    type="button"
+                    onClick={handleOpenPdfPreview}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-gray-200 hover:bg-gray-50 text-xs font-semibold text-gray-700 transition cursor-pointer"
                   >
                     <ExternalLink className="w-3.5 h-3.5" />
                     <span>Buka di Tab Baru</span>
-                  </a>
+                  </button>
                 )}
               </div>
 
@@ -1088,14 +1108,13 @@ export default function ModalReviewPsikotes({
                         <FileText className="w-4 h-4" />
                       </div>
                       <div className="min-w-0">
-                        <a
-                          href={fileLaporanUrl}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="text-xs font-semibold text-gray-900 hover:text-[#561269] hover:underline truncate block"
+                        <button
+                          type="button"
+                          onClick={handleOpenPdfPreview}
+                          className="text-xs font-semibold text-gray-900 hover:text-[#561269] hover:underline truncate block text-left w-full cursor-pointer"
                         >
                           {uploadedFileName || "Laporan-Hasil-Asesmen.pdf"}
-                        </a>
+                        </button>
                         <p className="text-[10px] text-gray-400">PDF siap diterbitkan</p>
                       </div>
                     </div>

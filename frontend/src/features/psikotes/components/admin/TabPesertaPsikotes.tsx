@@ -14,6 +14,7 @@ import {
   Calendar,
   Clock,
   CheckCircle2,
+  RefreshCw,
 } from "lucide-react";
 import { formatToIndonesianPhone } from "@/components/shared/checkout/FormDataPeserta";
 import { calculateReviewSla } from "../../utils/reviewSla";
@@ -30,6 +31,7 @@ export interface TabPesertaPsikotesProps {
   isLoading: boolean;
   onSelectPeserta: (peserta: AdminPsikotesPeserta) => void;
   onToggleWaStatus?: (bookingId: string, currentSent?: boolean) => void;
+  onRefresh?: () => void;
   isBiroContext?: boolean;
 }
 
@@ -43,6 +45,7 @@ export default function TabPesertaPsikotes({
   isLoading,
   onSelectPeserta,
   onToggleWaStatus,
+  onRefresh,
   isBiroContext = false,
 }: TabPesertaPsikotesProps) {
   // Local state jika prop eksternal tidak dipass
@@ -772,6 +775,18 @@ Terima kasih banyak atas bantuan dan dedikasinya! 🙏`;
               className="!w-full lg:!w-full"
             />
           </div>
+          {onRefresh && (
+            <button
+              type="button"
+              onClick={onRefresh}
+              disabled={isLoading}
+              title="Perbarui Data"
+              aria-label="Perbarui Data"
+              className="p-2.5 rounded-full border border-gray-200 bg-white text-gray-600 hover:text-[#561269] hover:bg-purple-50 hover:border-purple-200 shadow-2xs transition-all active:scale-95 disabled:opacity-50 cursor-pointer shrink-0"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? "animate-spin text-[#561269]" : ""}`} />
+            </button>
+          )}
         </div>
       </div>
 
