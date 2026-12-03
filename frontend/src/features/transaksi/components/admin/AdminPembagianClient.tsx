@@ -166,7 +166,10 @@ export default function AdminPembagianClient() {
       "Sudah Dibayarkan",
       "Status",
     ]
-    const rows = displayedPsikologList.map((p) => [
+    const sortedList = [...displayedPsikologList].sort((a, b) =>
+      (a.namaPsikolog || "").localeCompare(b.namaPsikolog || "", "id-ID", { sensitivity: "base" })
+    )
+    const rows = sortedList.map((p) => [
       `"${(p.namaPsikolog || "").replace(/"/g, '""')}"`,
       `"${(p.rekeningBank || "-").replace(/"/g, '""')}"`,
       p.jumlahSesi,

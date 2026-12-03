@@ -148,6 +148,12 @@ export class TransaksiController {
     reply: FastifyReply
   ) => {
     try {
+      if (process.env.NODE_ENV === 'production') {
+        return reply.code(403).send({
+          error: 'Forbidden',
+          message: 'Simulasi pembayaran tidak tersedia di mode production',
+        })
+      }
       const result = await this.service.confirmSimulation(request.params.id)
       reply.send({
         success: true,
