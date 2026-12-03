@@ -203,21 +203,33 @@ export class KerjaSamaController {
         })
       }
 
-      const ALLOWED_MIME = [
-        'application/pdf',
-        'application/msword',
-        'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-        'application/vnd.ms-excel',
-        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-        'image/jpeg',
-        'image/png',
-        'image/webp',
-      ]
+      const ALLOWED_MIME_EXTENSIONS: Record<string, string[]> = {
+        'application/pdf': ['.pdf'],
+        'application/msword': ['.doc'],
+        'application/vnd.openxmlformats-officedocument.wordprocessingml.document': ['.docx'],
+        'application/vnd.ms-excel': ['.xls'],
+        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': ['.xlsx'],
+        'image/jpeg': ['.jpg', '.jpeg'],
+        'image/png': ['.png'],
+        'image/webp': ['.webp'],
+      }
 
-      if (!ALLOWED_MIME.includes(data.mimetype)) {
+      const allowedExts = ALLOWED_MIME_EXTENSIONS[data.mimetype]
+      if (!allowedExts) {
         return reply.code(400).send({
           success: false,
-          message: 'Format file tidak didukung. Harap unggah file PDF, Word (DOC/DOCX), atau Gambar.',
+          message:
+            'Format file tidak didukung. Harap unggah file PDF, Word (DOC/DOCX), Excel (XLS/XLSX), atau Gambar (JPG/PNG/WEBP).',
+        })
+      }
+
+      const originalName = data.filename || ''
+      const ext = extname(originalName).toLowerCase()
+      if (!ext || !allowedExts.includes(ext)) {
+        return reply.code(400).send({
+          success: false,
+          message:
+            'Ekstensi file tidak valid atau tidak sesuai dengan tipe file yang diizinkan.',
         })
       }
 
@@ -236,18 +248,16 @@ export class KerjaSamaController {
         chunks.push(chunk)
       }
 
-      const originalName = data.filename || 'proposal.pdf'
-      const ext = extname(originalName) || '.pdf'
       const cleanBaseName = originalName
-        .replace(ext, '')
+        .slice(0, -ext.length)
         .replace(/[^a-zA-Z0-9_-]/g, '_')
         .slice(0, 40)
-      const filename = `${Date.now()}_${cleanBaseName}${ext}`
+      const filename = `${Date.now()}_${cleanBaseName || 'proposal'}${ext}`
 
       const { url } = await uploadToStorage({
         buffer: Buffer.concat(chunks),
         key: `proposals/${filename}`,
-        contentType: data.mimetype || 'application/pdf',
+        contentType: data.mimetype,
         visibility: 'private',
         localSubdir: 'proposals',
         filename,
