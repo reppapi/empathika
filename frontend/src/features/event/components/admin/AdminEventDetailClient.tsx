@@ -90,6 +90,10 @@ export default function AdminEventDetailClient({ eventId }: Props) {
   const [loading, setLoading] = useState(true)
   const [bookings, setBookings] = useState<EventBookingClientApi[]>([])
   const [bookingsLoading, setBookingsLoading] = useState(false)
+  const [showCancelModal, setShowCancelModal] = useState(false)
+  const [cancelReason, setCancelReason] = useState("")
+  const [cancelError, setCancelError] = useState<string | null>(null)
+  const [cancelling, setCancelling] = useState(false)
 
   useEffect(() => {
     const loadData = async () => {
@@ -161,23 +165,11 @@ export default function AdminEventDetailClient({ eventId }: Props) {
     }
   }
 
-  const handleCancelEvent = async () => {
+  const handleCancelEvent = () => {
     if (!event) return
-    const alasan = window.prompt(
-      `Batalkan event "${event.judul}" dan kembalikan dana 100% ke seluruh peserta yang sudah membayar?\n\nMasukkan alasan pembatalan:`
-    )
-    if (!alasan || alasan.trim().length < 3) {
-      if (alasan !== null) alert("Alasan pembatalan minimal 3 karakter.")
-      return
-    }
-    try {
-      const res = await eventService.cancelEvent(event.id, alasan.trim())
-      alert(res.message || "Event dibatalkan dan seluruh peserta yang sudah membayar di-refund 100%.")
-      router.refresh()
-      window.location.reload()
-    } catch (err: any) {
-      alert(err.response?.data?.message || "Gagal membatalkan event")
-    }
+    setCancelReason("")
+    setCancelError(null)
+    setShowCancelModal(true)
   }
 
   // Hitung ringkasan pembayaran
@@ -566,6 +558,91 @@ export default function AdminEventDetailClient({ eventId }: Props) {
           )}
         </div>
       </div>
+
+      {/* Modal Konfirmasi Pembatalan Event & Refund 100% */}
+      {showCancelModal && (
+        <div
+          className="fixed inset-0 z-[10000] flex items-center justify-center bg-black/60 backdrop-blur-xs p-4"
+          onClick={() => !cancelling && setShowCancelModal(false)}
+        >
+          <div
+            className="w-full max-w-md rounded-2xl bg-white shadow-2xl border border-gray-100 overflow-hidden font-poppins"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start gap-3 bg-red-50 px-6 py-4 border-b border-red-100">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-red-100 text-red-600">
+                <XCircle className="h-5 w-5" />
+              </div>
+              <div>
+                <h3 className="text-base font-bold text-gray-900">Batalkan Event & Refund 100%</h3>
+                <p className="text-xs text-gray-600 mt-0.5">
+                  Seluruh peserta yang sudah membayar akan otomatis menerima pengembalian dana 100%.
+                </p>
+              </div>
+            </div>
+
+            <div className="p-6 flex flex-col gap-4">
+              <div>
+                <div className="flex items-center justify-between mb-1.5">
+                  <label htmlFor="cancel-reason-detail" className="block text-xs font-semibold text-gray-700">
+                    Alasan Pembatalan <span className="text-red-500">*</span>
+                  </label>
+                  <span className="text-[11px] text-gray-400">{cancelReason.length}/200</span>
+                </div>
+                <textarea
+                  id="cancel-reason-detail"
+                  rows={3}
+                  maxLength={200}
+                  value={cancelReason}
+                  onChange={(e) => {
+                    setCancelReason(e.target.value)
+                    if (cancelError) setCancelError(null)
+                  }}
+                  className="w-full rounded-xl border border-gray-200 px-3.5 py-2.5 text-sm text-gray-800 focus:outline-none focus:ring-2 focus:ring-red-500/20 focus:border-red-500 resize-none"
+                />
+                {cancelError && (
+                  <p className="mt-1.5 text-xs font-medium text-red-600">{cancelError}</p>
+                )}
+              </div>
+
+              <div className="flex items-center justify-end gap-2.5 pt-2">
+                <button
+                  type="button"
+                  disabled={cancelling}
+                  onClick={() => setShowCancelModal(false)}
+                  className="rounded-full border border-gray-200 bg-white px-4 py-2 text-xs font-semibold text-gray-700 hover:bg-gray-50 transition cursor-pointer disabled:opacity-50"
+                >
+                  Kembali
+                </button>
+                <button
+                  type="button"
+                  disabled={cancelling}
+                  onClick={async () => {
+                    if (cancelReason.trim().length < 3) {
+                      setCancelError("Alasan pembatalan wajib diisi (minimal 3 karakter).")
+                      return
+                    }
+                    try {
+                      setCancelling(true)
+                      await eventService.cancelEvent(event.id, cancelReason.trim())
+                      setShowCancelModal(false)
+                      router.refresh()
+                      window.location.reload()
+                    } catch (err: any) {
+                      setCancelError(err.response?.data?.message || "Gagal membatalkan event.")
+                    } finally {
+                      setCancelling(false)
+                    }
+                  }}
+                  className="inline-flex items-center gap-2 rounded-full bg-red-600 hover:bg-red-700 px-5 py-2 text-xs font-bold text-white shadow-sm transition cursor-pointer disabled:opacity-50"
+                >
+                  {cancelling ? "Memproses..." : "Ya, Batalkan & Refund"}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

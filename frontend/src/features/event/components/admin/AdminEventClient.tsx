@@ -33,18 +33,18 @@ export default function AdminEventClient() {
   }
 
   // 2. Tab Filter internal Event Baru
-  const tabParam = searchParams.get("tab") as "semua" | "seminar" | "workshop" | "selesai" | null
+  const tabParam = searchParams.get("tab") as "semua" | "seminar" | "workshop" | "kolaborasi" | "selesai" | "dibatalkan" | null
 
   const [events, setEvents] = useState<AdminEventData[]>([])
   const [loading, setLoading] = useState(true)
-  const [activeTab, setActiveTab] = useState<"semua" | "seminar" | "workshop" | "selesai">(
-    tabParam === "selesai" || tabParam === "seminar" || tabParam === "workshop" ? tabParam : "semua"
+  const [activeTab, setActiveTab] = useState<"semua" | "seminar" | "workshop" | "kolaborasi" | "selesai" | "dibatalkan">(
+    tabParam === "selesai" || tabParam === "seminar" || tabParam === "workshop" || tabParam === "kolaborasi" || tabParam === "dibatalkan" ? tabParam : "semua"
   )
   const [searchQuery, setSearchQuery] = useState("")
   const [selectedEventForModal, setSelectedEventForModal] = useState<AdminEventData | null>(null)
 
   useEffect(() => {
-    if (tabParam && ["semua", "seminar", "workshop", "selesai"].includes(tabParam)) {
+    if (tabParam && ["semua", "seminar", "workshop", "kolaborasi", "selesai", "dibatalkan"].includes(tabParam)) {
       setActiveTab(tabParam)
     }
   }, [tabParam])
@@ -112,8 +112,10 @@ export default function AdminEventClient() {
   const filteredEvents = events.filter((event) => {
     if (activeTab === "seminar" && event.jenis !== "Seminar") return false
     if (activeTab === "workshop" && event.jenis !== "Workshop") return false
+    if (activeTab === "kolaborasi" && event.jenis !== "Kolaborasi") return false
     // Tab "selesai" = event yang sudah diarsipkan (status Selesai)
     if (activeTab === "selesai" && event.status !== "Selesai") return false
+    if (activeTab === "dibatalkan" && (event.status as string) !== "Dibatalkan") return false
     // Tab "semua" = semua event (termasuk arsip) — tidak perlu filter
 
     if (searchQuery.trim()) {
@@ -266,6 +268,21 @@ export default function AdminEventClient() {
 
                 <button
                   type="button"
+                  onClick={() => setActiveTab("kolaborasi")}
+                  className={`relative pb-2 font-bold whitespace-nowrap transition-colors ${
+                    activeTab === "kolaborasi"
+                      ? "text-[#561269]"
+                      : "text-gray-600 hover:text-gray-900"
+                  }`}
+                >
+                  Kolaborasi
+                  {activeTab === "kolaborasi" && (
+                    <span className="absolute bottom-0 left-0 right-0 h-[3px] rounded-full bg-[#561269]" />
+                  )}
+                </button>
+
+                <button
+                  type="button"
                   onClick={() => setActiveTab("selesai")}
                   className={`relative pb-2 font-bold whitespace-nowrap transition-colors ${
                     activeTab === "selesai"
@@ -275,6 +292,21 @@ export default function AdminEventClient() {
                 >
                   Selesai
                   {activeTab === "selesai" && (
+                    <span className="absolute bottom-0 left-0 right-0 h-[3px] rounded-full bg-[#561269]" />
+                  )}
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setActiveTab("dibatalkan")}
+                  className={`relative pb-2 font-bold whitespace-nowrap transition-colors ${
+                    activeTab === "dibatalkan"
+                      ? "text-[#561269]"
+                      : "text-gray-600 hover:text-gray-900"
+                  }`}
+                >
+                  Dibatalkan
+                  {activeTab === "dibatalkan" && (
                     <span className="absolute bottom-0 left-0 right-0 h-[3px] rounded-full bg-[#561269]" />
                   )}
                 </button>
