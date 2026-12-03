@@ -168,8 +168,8 @@ export default function PsikotesSummaryCards({ summary, isBiroContext = false }:
           <span className="text-xl sm:text-2xl lg:text-3xl font-extrabold text-rose-600 mt-0.5 block tracking-tight">
             {summary.total_belum_kirim_wa ?? 0}
           </span>
-          <span className="text-[11px] text-gray-500 mt-0.5 block truncate">
-            PDF siap, belum dikirim WA
+          <span className="text-[11px] text-gray-500 mt-0.5 block leading-snug">
+            Belum dikirim ke peserta
           </span>
         </div>
         <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center font-bold shrink-0">

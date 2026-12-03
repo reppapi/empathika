@@ -274,6 +274,17 @@ Terima kasih banyak atas bantuan dan dedikasinya! 🙏`;
 
   const columns: ColumnDef<AdminPsikotesPeserta>[] = [
     {
+      key: "no",
+      header: "No",
+      align: "center",
+      width: "60px",
+      render: (_peserta: AdminPsikotesPeserta, index: number) => (
+        <span className="text-xs font-bold text-gray-500 tabular-nums">
+          {index + 1}
+        </span>
+      ),
+    },
+    {
       key: "peserta",
       header: "Nama Peserta",
       render: (peserta: AdminPsikotesPeserta) => {
@@ -791,7 +802,7 @@ Terima kasih banyak atas bantuan dan dedikasinya! 🙏`;
                   : "text-gray-700 hover:bg-gray-200/70"
               }`}
             >
-              Semua ({statusStats.total})
+              Semua
             </button>
 
             {/* 2. Menunggu Review */}
@@ -806,14 +817,14 @@ Terima kasih banyak atas bantuan dan dedikasinya! 🙏`;
             >
               <span>Menunggu Review</span>
               {isBiroContext ? (
-                <span>({statusStats.menungguTinjau})</span>
+                statusStats.menungguTinjau > 0 ? (
+                  <span>({statusStats.menungguTinjau})</span>
+                ) : null
               ) : statusStats.menungguTinjau > 0 ? (
                 <span className="inline-flex items-center justify-center px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-rose-500 text-white shadow-xs animate-pulse shrink-0">
                   {statusStats.menungguTinjau > 99 ? "99+" : statusStats.menungguTinjau}
                 </span>
-              ) : (
-                <span className="opacity-70">(0)</span>
-              )}
+              ) : null}
             </button>
 
             {/* 3. Sedang Direview */}
@@ -828,14 +839,14 @@ Terima kasih banyak atas bantuan dan dedikasinya! 🙏`;
             >
               <span>Sedang Direview</span>
               {isBiroContext ? (
-                <span>({statusStats.sedangDitinjau})</span>
+                statusStats.sedangDitinjau > 0 ? (
+                  <span>({statusStats.sedangDitinjau})</span>
+                ) : null
               ) : statusStats.sedangDitinjau > 0 ? (
                 <span className="inline-flex items-center justify-center px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-rose-500 text-white shadow-xs animate-pulse shrink-0">
                   {statusStats.sedangDitinjau > 99 ? "99+" : statusStats.sedangDitinjau}
                 </span>
-              ) : (
-                <span className="opacity-70">(0)</span>
-              )}
+              ) : null}
             </button>
 
             {/* 4. Selesai */}
@@ -848,7 +859,7 @@ Terima kasih banyak atas bantuan dan dedikasinya! 🙏`;
                   : "text-gray-700 hover:bg-gray-200/70"
               }`}
             >
-              Selesai ({statusStats.selesai})
+              Selesai
             </button>
           </div>
         )}
