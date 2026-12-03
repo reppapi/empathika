@@ -55,6 +55,18 @@ export class InternshipService {
     if (!pos || !pos.isOpen) {
       throw new Error('Posisi internship tidak ditemukan atau sudah ditutup')
     }
+
+    const recentDuplicate = await this.repo.findRecentApplicationByEmailAndPosition(
+      data.email,
+      data.positionId,
+      24
+    )
+    if (recentDuplicate) {
+      throw new Error(
+        'Email ini sudah mengirimkan lamaran untuk posisi tersebut dalam 24 jam terakhir.'
+      )
+    }
+
     return this.repo.createApplication({
       ...data,
       positionTitle: pos.judul || data.positionTitle,

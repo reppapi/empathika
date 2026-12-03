@@ -141,6 +141,23 @@ export class InternshipRepository {
     return row ? formatApplication(row) : null
   }
 
+  async findRecentApplicationByEmailAndPosition(
+    email: string,
+    positionId: string,
+    withinHours = 24
+  ) {
+    const cutoff = new Date(Date.now() - withinHours * 60 * 60 * 1000)
+    const row = await this.prisma.internshipApplication.findFirst({
+      where: {
+        positionId,
+        email: { equals: email.trim(), mode: 'insensitive' },
+        createdAt: { gte: cutoff },
+      },
+      orderBy: { createdAt: 'desc' },
+    })
+    return row ? formatApplication(row) : null
+  }
+
   async createApplication(data: CreateInternshipApplicationInput) {
     const id = `app-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`
     const row = await this.prisma.internshipApplication.create({

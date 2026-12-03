@@ -1,5 +1,6 @@
 import type { FastifyInstance, FastifyPluginAsync } from 'fastify'
 import { adminGuard } from '../../middlewares/admin-guard'
+import { createIpRateLimiter } from '../../utils/rate-limit'
 import { InternshipRepository } from './internship.repository'
 import { InternshipService } from './internship.service'
 import { InternshipController } from './internship.controller'
@@ -111,7 +112,22 @@ export const internshipRoutes: FastifyPluginAsync = async (fastify: FastifyInsta
     handler: controller.syncPositions,
   })
 
+  const applyRateLimiter = createIpRateLimiter({
+    keyPrefix: 'internship-apply',
+    max: 5,
+    windowMs: 15 * 60 * 1000,
+    message: 'Terlalu banyak percobaan pengiriman lamaran. Silakan coba lagi dalam beberapa menit.',
+  })
+
+  const uploadRateLimiter = createIpRateLimiter({
+    keyPrefix: 'internship-upload',
+    max: 10,
+    windowMs: 15 * 60 * 1000,
+    message: 'Terlalu banyak percobaan unggah berkas. Silakan coba lagi dalam beberapa menit.',
+  })
+
   fastify.post('/apply', {
+    preHandler: [applyRateLimiter],
     schema: {
       tags: ['Admin - Internship'],
       summary: 'Klien mengirimkan formulir lamaran magang dan jawaban pertanyaan',
@@ -121,6 +137,7 @@ export const internshipRoutes: FastifyPluginAsync = async (fastify: FastifyInsta
   })
 
   fastify.post('/upload-file', {
+    preHandler: [uploadRateLimiter],
     schema: {
       tags: ['Admin - Internship'],
       summary:

@@ -32,6 +32,12 @@ export class InternshipController {
     fallbackMessage: string,
     notFoundStatus: 400 | 404 = 404
   ) => {
+    if (err?.message?.includes('sudah mengirimkan lamaran')) {
+      return reply.code(409).send({
+        success: false,
+        message: err.message,
+      })
+    }
     if (err?.message?.includes('tidak ditemukan')) {
       return reply.code(notFoundStatus).send({
         success: false,
