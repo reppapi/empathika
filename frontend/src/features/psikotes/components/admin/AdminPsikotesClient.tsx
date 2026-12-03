@@ -13,6 +13,10 @@ import type {
   PaketDetailItem,
 } from "../../types/adminPsikotes";
 import { mapApiResponseToJudul } from "../../utils/adminPsikotesMapper";
+import {
+  buildPesertaReviewSummary,
+  isReviewRequiredPaket,
+} from "../../utils/adminPsikotesHelpers";
 import { printLaporanPsikotes } from "../../utils/printLaporanPsikotes";
 import PsikotesSummaryCards from "./PsikotesSummaryCards";
 import TabPesertaPsikotes from "./TabPesertaPsikotes";
@@ -478,23 +482,11 @@ export default function AdminPsikotesClient({ isBiroContext = false }: AdminPsik
 
       {/* ── 1. Top Bar: Tab Switcher ── */}
       {(() => {
-        const countReviewPsikotes = pesertaList.filter((p) => {
-          const lowerPaket = (p.paket || "").toLowerCase();
-          const isNeedReview = Boolean(
-            p.perlu_review_psikolog ||
-              lowerPaket.includes("mcmi") ||
-              lowerPaket.includes("pola klinis") ||
-              lowerPaket.includes("multiaxial") ||
-              lowerPaket.includes("dass") ||
-              lowerPaket.includes("depresi, kecemasan, dan stres") ||
-              lowerPaket.includes("choci") ||
-              lowerPaket.includes("ocd")
-          );
-          return (
-            isNeedReview &&
+        const countReviewPsikotes = pesertaList.filter(
+          (p) =>
+            isReviewRequiredPaket(p.paket, p.perlu_review_psikolog) &&
             (p.status === "Menunggu Review" || p.status_pengerjaan === "MENUNGGU_REVIEW")
-          );
-        }).length;
+        ).length;
 
         const countReviewAsesmen = asesmenPesertaList.filter(
           (p) => p.status === "Menunggu Review" || p.status_pengerjaan === "MENUNGGU_REVIEW"
@@ -606,39 +598,7 @@ export default function AdminPsikotesClient({ isBiroContext = false }: AdminPsik
         <div className="flex flex-col gap-6">
           <PsikotesSummaryCards
             isBiroContext={isBiroContext}
-            summary={(() => {
-              let belumDitugaskan = 0;
-              let sedangDitinjau = 0;
-              let belumKirimWa = 0;
-
-              for (const p of asesmenPesertaList) {
-                const isMenungguReview =
-                  p.status === "Menunggu Review" || p.status_pengerjaan === "MENUNGGU_REVIEW";
-                const isSelesai =
-                  !isMenungguReview &&
-                  (p.status === "Selesai" || p.status_pengerjaan === "SELESAI" || Boolean(p.hasil));
-
-                if (isMenungguReview) {
-                  if (p.id_psikolog || p.psikolog) sedangDitinjau++;
-                  else belumDitugaskan++;
-                } else if (isSelesai && !p.is_wa_sent && !p.wa_sent_at) {
-                  belumKirimWa++;
-                }
-              }
-
-              return {
-                total_peserta: asesmenPesertaList.length,
-                total_gratis: 0,
-                total_berbayar: asesmenPesertaList.length,
-                total_selesai: asesmenPesertaList.filter(
-                  (p) => p.status === "Selesai" || p.status_pengerjaan === "SELESAI"
-                ).length,
-                total_menunggu_review: belumDitugaskan + sedangDitinjau,
-                total_belum_ditugaskan: belumDitugaskan,
-                total_sedang_ditinjau: sedangDitinjau,
-                total_belum_kirim_wa: belumKirimWa,
-              };
-            })()}
+            summary={buildPesertaReviewSummary(asesmenPesertaList, { isAsesmen: true })}
           />
 
           <TabPesertaPsikotes
@@ -664,49 +624,7 @@ export default function AdminPsikotesClient({ isBiroContext = false }: AdminPsik
           {/* Ringkasan Statistik Peserta */}
           <PsikotesSummaryCards
             isBiroContext={isBiroContext}
-            summary={(() => {
-              let belumDitugaskan = 0;
-              let sedangDitinjau = 0;
-              let belumKirimWa = 0;
-
-              for (const p of pesertaList) {
-                const lowerPaket = (p.paket || "").toLowerCase();
-                const isNeedReview = Boolean(
-                  p.perlu_review_psikolog ||
-                    lowerPaket.includes("mcmi") ||
-                    lowerPaket.includes("pola klinis") ||
-                    lowerPaket.includes("multiaxial") ||
-                    lowerPaket.includes("dass") ||
-                    lowerPaket.includes("depresi, kecemasan, dan stres") ||
-                    lowerPaket.includes("choci") ||
-                    lowerPaket.includes("ocd")
-                );
-                const isMenungguReview =
-                  isNeedReview &&
-                  (p.status === "Menunggu Review" || p.status_pengerjaan === "MENUNGGU_REVIEW");
-                const isSelesai =
-                  !isMenungguReview &&
-                  (p.status === "Selesai" || p.status_pengerjaan === "SELESAI" || Boolean(p.hasil));
-
-                if (isMenungguReview) {
-                  if (p.id_psikolog || p.psikolog) {
-                    sedangDitinjau++;
-                  } else {
-                    belumDitugaskan++;
-                  }
-                } else if (isSelesai && !p.is_wa_sent && !p.wa_sent_at) {
-                  belumKirimWa++;
-                }
-              }
-
-              return {
-                ...pesertaSummary,
-                total_menunggu_review: belumDitugaskan + sedangDitinjau,
-                total_belum_ditugaskan: belumDitugaskan,
-                total_sedang_ditinjau: sedangDitinjau,
-                total_belum_kirim_wa: belumKirimWa,
-              };
-            })()}
+            summary={buildPesertaReviewSummary(pesertaList, { baseSummary: pesertaSummary })}
           />
 
           {/* Tabel Data Klien */}

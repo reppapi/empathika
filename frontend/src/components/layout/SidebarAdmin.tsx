@@ -8,6 +8,7 @@ import { adminService } from "@/services/admin.service"
 import { kerjaSamaService } from "@/services/kerja-sama.service"
 import { internshipService } from "@/services/internship.service"
 import { psikotesService } from "@/services/psikotes.service"
+import { isReviewRequiredPaket } from "@/features/psikotes/utils/adminPsikotesHelpers"
 import {
   getUnreadKerjaSamaCount,
   getPengajuanKerjaSama,
@@ -96,18 +97,10 @@ export function SidebarAdmin({ isOpen, onClose }: SidebarAdminProps) {
           const psikotesItems = Array.isArray(psikotesRes?.data?.items) ? psikotesRes.data.items : []
           const psikotesCount = psikotesItems.filter((p: any) => {
             if (p.is_asesmen_online) return false
-            const lowerPaket = (p.nama_paket || "").toLowerCase()
-            const isNeedReview = Boolean(
-              p.perlu_review_psikolog ||
-                lowerPaket.includes("mcmi") ||
-                lowerPaket.includes("pola klinis") ||
-                lowerPaket.includes("multiaxial") ||
-                lowerPaket.includes("dass") ||
-                lowerPaket.includes("depresi, kecemasan, dan stres") ||
-                lowerPaket.includes("choci") ||
-                lowerPaket.includes("ocd")
+            return (
+              isReviewRequiredPaket(p.nama_paket, p.perlu_review_psikolog) &&
+              isPendingOrInReview(p)
             )
-            return isNeedReview && isPendingOrInReview(p)
           }).length
 
           const asesmenItems = Array.isArray(asesmenRes?.data?.items) ? asesmenRes.data.items : []

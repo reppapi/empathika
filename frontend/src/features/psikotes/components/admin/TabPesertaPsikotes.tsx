@@ -17,21 +17,8 @@ import {
 } from "lucide-react";
 import { formatToIndonesianPhone } from "@/components/shared/checkout/FormDataPeserta";
 import { calculateReviewSla } from "../../utils/reviewSla";
+import { isReviewRequiredPaket } from "../../utils/adminPsikotesHelpers";
 import type { AdminPsikotesPeserta } from "../../types/adminPsikotes";
-
-function isReviewRequiredPaket(paketName?: string | null, perluReviewFlag?: boolean): boolean {
-  const lower = (paketName || "").toLowerCase();
-  return Boolean(
-    perluReviewFlag ||
-    lower.includes("mcmi") ||
-    lower.includes("pola klinis") ||
-    lower.includes("multiaxial") ||
-    lower.includes("dass") ||
-    lower.includes("depresi, kecemasan, dan stres") ||
-    lower.includes("choci") ||
-    lower.includes("ocd")
-  );
-}
 
 export interface TabPesertaPsikotesProps {
   pesertaList: AdminPsikotesPeserta[];
