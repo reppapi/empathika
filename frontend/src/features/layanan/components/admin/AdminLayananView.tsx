@@ -26,7 +26,6 @@ import {
   saveStoredLayanan,
 } from "../../data/adminLayananData"
 import { layananService } from "@/services/layanan.service"
-import { psikotesService } from "@/services/psikotes.service"
 import ClientErrorState from "@/components/shared/ClientErrorState"
 import {
   ActionButtonDetail,

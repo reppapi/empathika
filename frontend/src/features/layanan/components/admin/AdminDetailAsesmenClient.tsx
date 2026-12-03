@@ -70,30 +70,12 @@ function formatRupiah(val: any): string {
   return `Rp ${n.toLocaleString("id-ID")}`;
 }
 
-function formatDateIndo(dateStr?: string): string {
-  if (!dateStr) return "-";
-  try {
-    const d = new Date(dateStr);
-    if (isNaN(d.getTime())) return "-";
-    return d.toLocaleDateString("id-ID", {
-      day: "numeric",
-      month: "short",
-      year: "numeric",
-      hour: "2-digit",
-      minute: "2-digit",
-    });
-  } catch {
-    return dateStr;
-  }
-}
-
 export default function AdminDetailAsesmenClient({ layananId }: Props) {
   const [layanan, setLayanan] = useState<LayananApiResponse | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isEditing, setIsEditing] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
-  const [paketOptions, setPaketOptions] = useState<Array<{ id: string; judul: string; status?: string }>>([]);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const [toastMessage, setToastMessage] = useState<{
@@ -313,7 +295,6 @@ export default function AdminDetailAsesmenClient({ layananId }: Props) {
     );
   }
 
-  const matchedPaketName = paketOptions.find((p) => p.id === form.idPaketPsikotes)?.judul;
   const isAktif = Boolean(layanan.aktif);
 
   return (

@@ -16,7 +16,6 @@ import {
   Package,
   ListOrdered,
   Scale,
-  ExternalLink,
   ChevronLeft,
   ChevronRight,
   Loader2,
