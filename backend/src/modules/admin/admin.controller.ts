@@ -524,23 +524,20 @@ export class AdminController {
     }
   }
 
-  getInternshipById = async (
-    request: FastifyRequest<{ Params: InternshipIdParams }>,
-    reply: FastifyReply
-  ) => {
+  private fetchInternshipById = async (id: string, onlyOpen: boolean, reply: FastifyReply) => {
     try {
-      const data = await this.service.getInternshipById(request.params.id)
-      if (!data) {
-        return reply.code(404).send({
-          success: false,
-          message: 'Posisi internship tidak ditemukan',
-        })
-      }
+      const data = await this.service.getInternshipById(id, onlyOpen)
       return reply.code(200).send({
         success: true,
         data,
       })
     } catch (err: any) {
+      if (err?.message?.includes('tidak ditemukan')) {
+        return reply.code(404).send({
+          success: false,
+          message: err.message,
+        })
+      }
       return reply.code(500).send({
         success: false,
         message: 'Gagal mengambil detail posisi internship',
@@ -548,6 +545,16 @@ export class AdminController {
       })
     }
   }
+
+  getInternshipPublicById = async (
+    request: FastifyRequest<{ Params: InternshipIdParams }>,
+    reply: FastifyReply
+  ) => this.fetchInternshipById(request.params.id, true, reply)
+
+  getInternshipById = async (
+    request: FastifyRequest<{ Params: InternshipIdParams }>,
+    reply: FastifyReply
+  ) => this.fetchInternshipById(request.params.id, false, reply)
 
   createInternship = async (
     request: FastifyRequest<{ Body: CreateInternshipPositionInput }>,
@@ -699,6 +706,12 @@ export class AdminController {
         data: created,
       })
     } catch (err: any) {
+      if (err?.message?.includes('tidak ditemukan')) {
+        return reply.code(400).send({
+          success: false,
+          message: err.message,
+        })
+      }
       return reply.code(500).send({
         success: false,
         message: 'Gagal mengirimkan lamaran internship',

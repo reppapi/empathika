@@ -989,9 +989,11 @@ export class AdminService {
     return this.repo.getInternshipPositions(onlyOpen)
   }
 
-  async getInternshipById(id: string): Promise<any> {
+  async getInternshipById(id: string, onlyOpen = false): Promise<any> {
     const pos = await this.repo.getInternshipPositionById(id)
-    if (!pos) throw new Error("Posisi internship tidak ditemukan")
+    if (!pos || (onlyOpen && !pos.isOpen)) {
+      throw new Error("Posisi internship tidak ditemukan atau sudah ditutup")
+    }
     return pos
   }
 
@@ -1027,7 +1029,14 @@ export class AdminService {
   }
 
   async createInternshipApplication(data: any): Promise<any> {
-    return this.repo.createInternshipApplication(data)
+    const pos = await this.repo.getInternshipPositionById(data.positionId)
+    if (!pos || !pos.isOpen) {
+      throw new Error("Posisi internship tidak ditemukan atau sudah ditutup")
+    }
+    return this.repo.createInternshipApplication({
+      ...data,
+      positionTitle: pos.judul || data.positionTitle,
+    })
   }
 
   async updateInternshipApplicationStatus(id: string, status: string, catatanAdmin?: string | null): Promise<any> {

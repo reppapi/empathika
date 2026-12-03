@@ -247,6 +247,18 @@ export const internshipIdParamsSchema = z.object({
   id: z.string().trim().min(1, 'ID posisi wajib diisi'),
 })
 
+const isSafeDocumentUrl = (value: string) => {
+  if (value.startsWith('/uploads/') || value.startsWith('/upload/')) {
+    return true
+  }
+  try {
+    const parsed = new URL(value)
+    return parsed.protocol === 'https:' || parsed.protocol === 'http:'
+  } catch {
+    return false
+  }
+}
+
 // Schema Pengajuan Pelamar Magang (Internship Applications)
 export const createInternshipApplicationSchema = z.object({
   positionId: z.string().trim().min(1, 'ID posisi wajib diisi'),
@@ -257,8 +269,17 @@ export const createInternshipApplicationSchema = z.object({
   universitas: z.string().trim().min(1, 'Asal universitas/institusi wajib diisi'),
   jurusan: z.string().trim().optional().nullable(),
   semester: z.string().trim().optional().nullable(),
-  cvUrl: z.string().trim().min(1, 'Link CV/Resume wajib diisi'),
-  portfolioUrl: z.string().trim().optional().nullable(),
+  cvUrl: z
+    .string()
+    .trim()
+    .min(1, 'Link CV/Resume wajib diisi')
+    .refine(isSafeDocumentUrl, 'Format URL CV/Resume tidak valid'),
+  portfolioUrl: z
+    .string()
+    .trim()
+    .optional()
+    .nullable()
+    .refine((val) => !val || isSafeDocumentUrl(val), 'Format URL portofolio tidak valid'),
   jawaban: z
     .array(
       z.object({

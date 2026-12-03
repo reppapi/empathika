@@ -153,7 +153,7 @@ export default async function adminRoutes(fastify: FastifyInstance) {
       summary: 'Mendapatkan detail satu posisi internship untuk publik / apply dari database',
       params: internshipIdParamsSchema,
     },
-    handler: controller.getInternshipById,
+    handler: controller.getInternshipPublicById,
   })
 
   // 2. Terproteksi: Admin mengambil seluruh daftar posisi internship dari database
