@@ -18,6 +18,15 @@ export class KerjaSamaController {
     this.service = new KerjaSamaService(fastify)
   }
 
+  private handleError = (reply: FastifyReply, err: any, fallbackMessage: string) => {
+    const statusCode = typeof err?.statusCode === 'number' ? err.statusCode : 500
+    if (statusCode >= 400 && statusCode < 500) {
+      return reply.code(statusCode).send({ success: false, message: err.message })
+    }
+    reply.log.error(err)
+    return reply.code(500).send({ success: false, message: fallbackMessage })
+  }
+
   // ── 1. Pengajuan Kerja Sama (Leads) ─────────────────────────────────────────
 
   createPengajuan = async (
@@ -28,7 +37,7 @@ export class KerjaSamaController {
       const result = await this.service.createPengajuan(request.body)
       reply.code(201).send(result)
     } catch (err: any) {
-      reply.code(err.statusCode || 400).send({ success: false, message: err.message })
+      return this.handleError(reply, err, 'Gagal mengirimkan pengajuan kerja sama')
     }
   }
 
@@ -40,7 +49,7 @@ export class KerjaSamaController {
       const result = await this.service.getPengajuanList(request.query)
       reply.send(result)
     } catch (err: any) {
-      reply.code(err.statusCode || 500).send({ success: false, message: err.message })
+      return this.handleError(reply, err, 'Gagal mengambil daftar pengajuan kerja sama')
     }
   }
 
@@ -52,7 +61,7 @@ export class KerjaSamaController {
       const result = await this.service.getPengajuanById(request.params.id)
       reply.send(result)
     } catch (err: any) {
-      reply.code(err.statusCode || 404).send({ success: false, message: err.message })
+      return this.handleError(reply, err, 'Gagal mengambil detail pengajuan kerja sama')
     }
   }
 
@@ -67,7 +76,7 @@ export class KerjaSamaController {
       const result = await this.service.updatePengajuanStatus(request.params.id, request.body)
       reply.send(result)
     } catch (err: any) {
-      reply.code(err.statusCode || 400).send({ success: false, message: err.message })
+      return this.handleError(reply, err, 'Gagal memperbarui status pengajuan kerja sama')
     }
   }
 
@@ -83,7 +92,7 @@ export class KerjaSamaController {
       const result = await this.service.deletePengajuan(request.params.id, isHard)
       reply.send(result)
     } catch (err: any) {
-      reply.code(err.statusCode || 400).send({ success: false, message: err.message })
+      return this.handleError(reply, err, 'Gagal menghapus pengajuan kerja sama')
     }
   }
 
@@ -95,7 +104,7 @@ export class KerjaSamaController {
       const result = await this.service.restorePengajuan(request.params.id)
       reply.send(result)
     } catch (err: any) {
-      reply.code(err.statusCode || 400).send({ success: false, message: err.message })
+      return this.handleError(reply, err, 'Gagal memulihkan pengajuan kerja sama')
     }
   }
 
@@ -106,7 +115,7 @@ export class KerjaSamaController {
       const result = await this.service.getAllPrograms()
       reply.send(result)
     } catch (err: any) {
-      reply.code(err.statusCode || 500).send({ success: false, message: err.message })
+      return this.handleError(reply, err, 'Gagal mengambil daftar program kerja sama')
     }
   }
 
@@ -118,7 +127,7 @@ export class KerjaSamaController {
       const result = await this.service.getProgramByIdOrSlug(request.params.idOrSlug)
       reply.send(result)
     } catch (err: any) {
-      reply.code(err.statusCode || 404).send({ success: false, message: err.message })
+      return this.handleError(reply, err, 'Gagal mengambil detail program kerja sama')
     }
   }
 
@@ -130,7 +139,7 @@ export class KerjaSamaController {
       const result = await this.service.createProgram(request.body)
       reply.code(201).send(result)
     } catch (err: any) {
-      reply.code(err.statusCode || 400).send({ success: false, message: err.message })
+      return this.handleError(reply, err, 'Gagal menambahkan program kerja sama')
     }
   }
 
@@ -142,7 +151,7 @@ export class KerjaSamaController {
       const result = await this.service.updateProgram(request.params.id, request.body)
       reply.send(result)
     } catch (err: any) {
-      reply.code(err.statusCode || 400).send({ success: false, message: err.message })
+      return this.handleError(reply, err, 'Gagal memperbarui program kerja sama')
     }
   }
 
@@ -154,7 +163,7 @@ export class KerjaSamaController {
       const result = await this.service.deleteProgram(request.params.id)
       reply.send(result)
     } catch (err: any) {
-      reply.code(err.statusCode || 400).send({ success: false, message: err.message })
+      return this.handleError(reply, err, 'Gagal menghapus program kerja sama')
     }
   }
 
@@ -165,7 +174,7 @@ export class KerjaSamaController {
       const result = await this.service.getAllFormulir()
       reply.send(result)
     } catch (err: any) {
-      reply.code(err.statusCode || 500).send({ success: false, message: err.message })
+      return this.handleError(reply, err, 'Gagal mengambil daftar konfigurasi formulir')
     }
   }
 
@@ -177,7 +186,7 @@ export class KerjaSamaController {
       const result = await this.service.getFormulirBySlug(request.params.slug)
       reply.send(result)
     } catch (err: any) {
-      reply.code(err.statusCode || 404).send({ success: false, message: err.message })
+      return this.handleError(reply, err, 'Gagal mengambil konfigurasi formulir')
     }
   }
 
@@ -189,7 +198,7 @@ export class KerjaSamaController {
       const result = await this.service.updateFormulir(request.params.slug, request.body)
       reply.send(result)
     } catch (err: any) {
-      reply.code(err.statusCode || 400).send({ success: false, message: err.message })
+      return this.handleError(reply, err, 'Gagal memperbarui konfigurasi formulir')
     }
   }
 
