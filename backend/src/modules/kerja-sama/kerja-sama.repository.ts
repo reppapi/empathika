@@ -186,8 +186,9 @@ export class KerjaSamaRepository {
 
   // ── 2. Program Kerja Sama ───────────────────────────────────────────────────
 
-  async findAllPrograms() {
+  async findAllPrograms(onlyActive = false) {
     return this.prisma.programKerjaSama.findMany({
+      where: onlyActive ? { status: 'AKTIF' } : undefined,
       orderBy: [{ urutan: 'asc' }, { createdAt: 'asc' }],
     })
   }

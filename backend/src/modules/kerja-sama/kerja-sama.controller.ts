@@ -110,9 +110,20 @@ export class KerjaSamaController {
 
   // ── 2. Program Kerja Sama ───────────────────────────────────────────────────
 
-  getAllPrograms = async (_request: FastifyRequest, reply: FastifyReply) => {
+  private isAdminRequest = async (request: FastifyRequest): Promise<boolean> => {
+    if (!request.headers.authorization?.startsWith('Bearer ')) return false
     try {
-      const result = await this.service.getAllPrograms()
+      const payload = (await (request as any).jwtVerify()) as { role?: string }
+      return payload?.role === 'ADMIN'
+    } catch {
+      return false
+    }
+  }
+
+  getAllPrograms = async (request: FastifyRequest, reply: FastifyReply) => {
+    try {
+      const isAdmin = await this.isAdminRequest(request)
+      const result = await this.service.getAllPrograms(!isAdmin)
       reply.send(result)
     } catch (err: any) {
       return this.handleError(reply, err, 'Gagal mengambil daftar program kerja sama')
@@ -124,7 +135,8 @@ export class KerjaSamaController {
     reply: FastifyReply
   ) => {
     try {
-      const result = await this.service.getProgramByIdOrSlug(request.params.idOrSlug)
+      const isAdmin = await this.isAdminRequest(request)
+      const result = await this.service.getProgramByIdOrSlug(request.params.idOrSlug, !isAdmin)
       reply.send(result)
     } catch (err: any) {
       return this.handleError(reply, err, 'Gagal mengambil detail program kerja sama')
