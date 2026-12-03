@@ -12,19 +12,6 @@ const heroHeadingFont = Plus_Jakarta_Sans({
   display: 'swap',
 })
 
-/** Memastikan judul default banner terpecah menjadi dua baris: "Mulai dari Diri," lalu "Tumbuh Lebih Baik!". */
-function renderHeroTitle(title: string) {
-  if (title.trim() === 'Mulai dari Diri, Tumbuh Lebih Baik!') {
-    return (
-      <>
-        Mulai dari Diri,
-        <span className="block">Tumbuh Lebih Baik!</span>
-      </>
-    )
-  }
-  return title
-}
-
 import { PsikologCard } from '@/features/psikolog/components/client/PsikologCard'
 import {
   getStoredBanners,
@@ -56,7 +43,6 @@ export default function HomeClient() {
   const [psychologists, setPsychologists] = useState<PsikologUI[]>([])
   const [loadingPsychologists, setLoadingPsychologists] = useState(true)
   const [promoBanners, setPromoBanners] = useState<BannerPromoItem[]>([])
-  const [loadingBanners, setLoadingBanners] = useState(true)
   const [heroDefaultSlide, setHeroDefaultSlide] = useState<DefaultSlideConfig>(DEFAULT_HERO_SLIDE)
   const [directorInfo, setDirectorInfo] = useState<{ foto: string; nama: string }>({ foto: "", nama: "" })
   const [adminProfile, setAdminProfile] = useState<{
@@ -219,8 +205,6 @@ export default function HomeClient() {
         }
       } catch (err) {
         console.warn("Gagal memuat banner dari server:", err)
-      } finally {
-        setLoadingBanners(false)
       }
     }
     loadBanners()
@@ -324,27 +308,13 @@ export default function HomeClient() {
       {/* ======================================= */}
       <section
         className={`relative w-full overflow-hidden transition-all duration-700 ${
-          loadingBanners || isCurrentWhiteDefault
+          isCurrentWhiteDefault
             ? "h-[540px] sm:h-[580px] md:h-[525px] lg:h-[610px] bg-white"
             : "h-[380px] sm:h-[440px] md:h-[525px] lg:h-[610px] bg-gray-900"
         }`}
         onMouseEnter={() => setIsHovered(true)}
         onMouseLeave={() => setIsHovered(false)}
       >
-        {loadingBanners ? (
-          <div className="w-full h-full bg-white flex items-center justify-center">
-            <div className="w-full max-w-6xl mx-auto px-6 sm:px-10 md:px-14 lg:px-16 pt-14 lg:pt-16">
-              <div className="max-w-xl space-y-4 animate-pulse">
-                <div className="h-10 sm:h-12 w-4/5 rounded-2xl bg-purple-100/70" />
-                <div className="h-10 sm:h-12 w-3/5 rounded-2xl bg-purple-100/60" />
-                <div className="h-4 w-full rounded-lg bg-gray-100 mt-4" />
-                <div className="h-4 w-5/6 rounded-lg bg-gray-100" />
-                <div className="h-11 w-40 rounded-full bg-amber-100/80 mt-6" />
-              </div>
-            </div>
-          </div>
-        ) : (
-        <>
         {activeSlides.map((slide, idx) => {
           const isWhiteDefault = !slide.isCustomPromo && !slide.image
           return (
@@ -387,7 +357,7 @@ export default function HomeClient() {
                       style={{ lineHeight: 1.36 }}
                       className={`${heroHeadingFont.className} text-2xl sm:text-3xl md:text-4xl lg:text-[2.65rem] xl:text-[2.85rem] font-extrabold tracking-tight mb-4 lg:mb-5 max-w-2xl`}
                     >
-                      {renderHeroTitle(heroDefaultSlide.title || "Mulai dari Diri, Tumbuh Lebih Baik!")}
+                      {heroDefaultSlide.title || "Mulai dari Diri, Tumbuh Lebih Baik!"}
                     </h1>
                     <p className="text-sm sm:text-base md:text-[17px] lg:text-lg mb-6 lg:mb-7 max-w-xl font-light leading-relaxed">
                       {heroDefaultSlide.subtitle || "Temukan ruang aman untuk memahami diri, berkonsultasi dengan psikolog profesional, dan menjaga kesehatan mentalmu."}
@@ -404,7 +374,7 @@ export default function HomeClient() {
                             : "text-white drop-shadow-md"
                         }`}
                       >
-                        {renderHeroTitle(slide.title)}
+                        {slide.title}
                       </h1>
                       <p
                         className={`text-sm sm:text-base md:text-[17px] lg:text-lg mb-6 lg:mb-7 max-w-xl font-light leading-relaxed ${
@@ -579,8 +549,6 @@ export default function HomeClient() {
               ))}
             </div>
           )}
-        </>
-        )}
         </section>
 
       {/* ======================================= */}
