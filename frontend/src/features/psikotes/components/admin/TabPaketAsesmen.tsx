@@ -90,7 +90,7 @@ export default function TabPaketAsesmen({
           </div>
           <div className="flex flex-col">
             <Link
-              href={`/admin/layanan/asesmen/${item.id}` as any}
+              href={`/admin/psikotes/asesmen/${item.id}` as any}
               className="font-extrabold text-gray-900 leading-tight hover:text-[#561269] transition-colors"
             >
               {item.nama}
@@ -162,7 +162,7 @@ export default function TabPaketAsesmen({
           onClick={(e) => e.stopPropagation()}
         >
           <ActionButtonDetail
-            href={`/admin/layanan/asesmen/${item.id}`}
+            href={`/admin/psikotes/asesmen/${item.id}`}
             title="Detail Paket Asesmen"
           />
           <ActionButtonDelete
@@ -201,7 +201,7 @@ export default function TabPaketAsesmen({
           columns={columns}
           data={filteredList}
           keyExtractor={(item) => String(item.id)}
-          onRowClick={(item) => router.push(`/admin/layanan/asesmen/${item.id}` as any)}
+          onRowClick={(item) => router.push(`/admin/psikotes/asesmen/${item.id}` as any)}
           isLoading={isLoading}
           loadingMessage="Memuat katalog paket asesmen..."
           emptyMessage="Belum ada paket asesmen yang terdaftar."
