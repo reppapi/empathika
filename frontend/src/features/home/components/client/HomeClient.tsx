@@ -43,6 +43,7 @@ export default function HomeClient() {
   const [psychologists, setPsychologists] = useState<PsikologUI[]>([])
   const [loadingPsychologists, setLoadingPsychologists] = useState(true)
   const [promoBanners, setPromoBanners] = useState<BannerPromoItem[]>([])
+  const [loadingBanners, setLoadingBanners] = useState(true)
   const [heroDefaultSlide, setHeroDefaultSlide] = useState<DefaultSlideConfig>(DEFAULT_HERO_SLIDE)
   const [directorInfo, setDirectorInfo] = useState<{ foto: string; nama: string }>({ foto: "", nama: "" })
   const [adminProfile, setAdminProfile] = useState<{
@@ -205,6 +206,8 @@ export default function HomeClient() {
         }
       } catch (err) {
         console.warn("Gagal memuat banner dari server:", err)
+      } finally {
+        setLoadingBanners(false)
       }
     }
     loadBanners()
@@ -308,13 +311,27 @@ export default function HomeClient() {
       {/* ======================================= */}
       <section
         className={`relative w-full overflow-hidden transition-all duration-700 ${
-          isCurrentWhiteDefault
+          loadingBanners || isCurrentWhiteDefault
             ? "h-[540px] sm:h-[580px] md:h-[525px] lg:h-[610px] bg-white"
             : "h-[380px] sm:h-[440px] md:h-[525px] lg:h-[610px] bg-gray-900"
         }`}
         onMouseEnter={() => setIsHovered(true)}
         onMouseLeave={() => setIsHovered(false)}
       >
+        {loadingBanners ? (
+          <div className="w-full h-full bg-white flex items-center justify-center">
+            <div className="w-full max-w-6xl mx-auto px-6 sm:px-10 md:px-14 lg:px-16 pt-14 lg:pt-16">
+              <div className="max-w-xl space-y-4 animate-pulse">
+                <div className="h-10 sm:h-12 w-4/5 rounded-2xl bg-purple-100/70" />
+                <div className="h-10 sm:h-12 w-3/5 rounded-2xl bg-purple-100/60" />
+                <div className="h-4 w-full rounded-lg bg-gray-100 mt-4" />
+                <div className="h-4 w-5/6 rounded-lg bg-gray-100" />
+                <div className="h-11 w-40 rounded-full bg-amber-100/80 mt-6" />
+              </div>
+            </div>
+          </div>
+        ) : (
+        <>
         {activeSlides.map((slide, idx) => {
           const isWhiteDefault = !slide.isCustomPromo && !slide.image
           return (
@@ -549,6 +566,8 @@ export default function HomeClient() {
               ))}
             </div>
           )}
+        </>
+        )}
         </section>
 
       {/* ======================================= */}
