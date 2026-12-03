@@ -473,6 +473,9 @@ export default function AdminInternshipClient() {
           onDeleteApp={(app) => setAppToDelete(app)}
           onQuickUpdateStatus={handleQuickUpdateAppStatus}
           formatDateTime={formatDateTime}
+          onExportCsvSuccess={(count) =>
+            showToast(`${count} data pelamar berhasil diexport ke CSV!`)
+          }
         />
       )}
 
