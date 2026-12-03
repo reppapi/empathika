@@ -544,7 +544,7 @@ export default function EditLayananView({ layananId }: EditLayananViewProps) {
           sessionStorage.removeItem("empathika_edit_item")
           window.dispatchEvent(new Event("layanan_updated"))
         }
-        router.push(`/admin/layanan?category=${selectedCategory}`)
+        router.push(selectedCategory === "05" ? "/admin/psikotes?tab=paket" : `/admin/layanan?category=${selectedCategory}`)
       }, 1000)
     } else {
       alert("Gagal memperbarui layanan.")
@@ -565,7 +565,7 @@ export default function EditLayananView({ layananId }: EditLayananViewProps) {
         <p className="text-gray-800 font-bold text-lg mb-2">Layanan tidak ditemukan</p>
         <p className="text-gray-500 text-sm mb-6">ID layanan tidak valid atau data sudah dihapus.</p>
         <Link
-          href={`/admin/layanan?category=${selectedCategory}`}
+          href={selectedCategory === "05" ? "/admin/psikotes?tab=paket" : `/admin/layanan?category=${selectedCategory}`}
           className="inline-flex items-center gap-2 px-6 py-2.5 bg-[#561269] text-white rounded-full text-sm font-bold shadow-sm hover:bg-[#430d52] transition-colors"
         >
           <ArrowLeft className="w-4 h-4" />
@@ -585,7 +585,7 @@ export default function EditLayananView({ layananId }: EditLayananViewProps) {
             if (typeof window !== "undefined") {
               localStorage.setItem("empathika_admin_layanan_category", selectedCategory)
             }
-            router.push(`/admin/layanan?category=${selectedCategory}`)
+            router.push(selectedCategory === "05" ? "/admin/psikotes?tab=paket" : `/admin/layanan?category=${selectedCategory}`)
           }}
           className="p-2 text-gray-600 hover:text-gray-900 hover:bg-gray-100 rounded-full transition cursor-pointer"
           title="Kembali ke Daftar Layanan"
@@ -1292,7 +1292,7 @@ export default function EditLayananView({ layananId }: EditLayananViewProps) {
                   localStorage.setItem("empathika_admin_layanan_category", selectedCategory)
                   sessionStorage.removeItem("empathika_edit_item")
                 }
-                router.push(`/admin/layanan?category=${selectedCategory}`)
+                router.push(selectedCategory === "05" ? "/admin/psikotes?tab=paket" : `/admin/layanan?category=${selectedCategory}`)
               }}
               className="px-6 py-2.5 border border-gray-300 rounded-full text-sm font-medium text-gray-700 hover:bg-gray-50 transition cursor-pointer"
             >

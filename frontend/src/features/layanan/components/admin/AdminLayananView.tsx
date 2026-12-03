@@ -43,7 +43,6 @@ import {
   ColumnDef,
 } from "@/components/shared/AdminDataTable"
 import { AdminDeleteModal } from "@/components/shared/AdminDeleteModal"
-import AdminAsesmenPesertaSection from "./AdminAsesmenPesertaSection"
 
 function parseRupiahNumber(val: any): number {
   if (typeof val === "number") return isNaN(val) ? 0 : val
@@ -81,8 +80,8 @@ export default function AdminLayananView() {
   const router = useRouter()
   const searchParams = useSearchParams()
 
-  // Kategori yang diizinkan di admin
-  const allowedCategories = ["01", "03", "04", "05"]
+  // Kategori yang diizinkan di admin (Asesmen kini dikelola di menu Psikotes & Asesmen)
+  const allowedCategories = ["01", "03", "04"]
   const adminCategories = CATEGORIES.filter((cat) => allowedCategories.includes(cat.id))
 
   const categoryParam = searchParams ? (searchParams.get("category") || searchParams.get("kategori")) : null
@@ -129,35 +128,6 @@ export default function AdminLayananView() {
   const [isDeleting, setIsDeleting] = useState(false)
   const [toastMsg, setToastMsg] = useState<string | null>(null)
   const [expandedRowId, setExpandedRowId] = useState<string | number | null>(null)
-  const [pendingAsesmenCount, setPendingAsesmenCount] = useState<number>(0)
-
-  useEffect(() => {
-    let isMounted = true
-    const fetchPendingAsesmen = () => {
-      psikotesService
-        .getPeserta({ jenis_akses: "BERBAYAR", is_asesmen_online: true, limit: 200 })
-        .then((res) => {
-          if (!isMounted || !res?.success || !res?.data) return
-          const items = Array.isArray(res.data.items) ? res.data.items : []
-          const count = items.filter(
-            (p: any) =>
-              Boolean(p.is_asesmen_online) &&
-              (p.status === "Menunggu Review" || p.status_pengerjaan === "MENUNGGU_REVIEW")
-          ).length
-          setPendingAsesmenCount(count)
-        })
-        .catch(() => {})
-    }
-
-    fetchPendingAsesmen()
-    window.addEventListener("focus", fetchPendingAsesmen)
-    window.addEventListener("empathika_psikotes_updated", fetchPendingAsesmen)
-    return () => {
-      isMounted = false
-      window.removeEventListener("focus", fetchPendingAsesmen)
-      window.removeEventListener("empathika_psikotes_updated", fetchPendingAsesmen)
-    }
-  }, [])
 
   useEffect(() => {
     if (!toastMsg) return
@@ -728,18 +698,7 @@ export default function AdminLayananView() {
             {adminCategories.map((cat) => (
               <AdminFilterTabItem
                 key={cat.id}
-                label={
-                  cat.id === "05" && pendingAsesmenCount > 0 ? (
-                    <span className="inline-flex items-center gap-2">
-                      <span>{cat.title}</span>
-                      <span className="inline-flex items-center justify-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-rose-500 text-white shadow-xs animate-pulse">
-                        {pendingAsesmenCount > 99 ? "99+" : pendingAsesmenCount}
-                      </span>
-                    </span>
-                  ) : (
-                    cat.title
-                  )
-                }
+                label={cat.title}
                 isActive={activeCategory === cat.id}
                 onClick={() => handleCategoryChange(cat.id)}
               />
@@ -919,16 +878,6 @@ export default function AdminLayananView() {
           />
         )}
       </AdminTableContainer>
-
-      {/* ── DAFTAR PESERTA ASESMEN ONLINE (KHUSUS KATEGORI ASESMEN 05) ── */}
-      {activeCategory === "05" && (
-        <AdminAsesmenPesertaSection
-          asesmenNames={layananList
-            .filter((item) => item.kategoriId === "05")
-            .map((item) => item.layanan)}
-          onNotify={(msg) => setToastMsg(msg)}
-        />
-      )}
 
       {/* ── DETAIL MODAL ── */}
       {selectedDetail && (

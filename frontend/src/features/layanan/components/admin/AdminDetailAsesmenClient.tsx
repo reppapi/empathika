@@ -285,11 +285,11 @@ export default function AdminDetailAsesmenClient({ layananId }: Props) {
         <h2 className="text-lg font-bold text-gray-900">Layanan Tidak Ditemukan</h2>
         <p className="text-xs sm:text-sm text-gray-500">{errorMessage}</p>
         <Link
-          href="/admin/layanan?category=05"
+          href="/admin/psikotes?tab=paket"
           className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#561269] text-white text-xs font-bold"
         >
           <ArrowLeft className="w-4 h-4" />
-          <span>Kembali ke Daftar Layanan</span>
+          <span>Kembali ke Katalog Paket</span>
         </Link>
       </div>
     );
@@ -322,11 +322,11 @@ export default function AdminDetailAsesmenClient({ layananId }: Props) {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="space-y-1">
           <Link
-            href="/admin/layanan?category=05"
+            href="/admin/psikotes?tab=paket"
             className="inline-flex items-center gap-1.5 text-xs font-bold text-gray-500 hover:text-[#561269] transition-colors"
           >
             <ArrowLeft className="w-4 h-4" />
-            <span>Kembali ke Daftar Layanan Asesmen</span>
+            <span>Kembali ke Psikotes &amp; Asesmen</span>
           </Link>
           <h1 className="text-xl sm:text-2xl font-extrabold text-gray-900 tracking-tight">
             {layanan.nama}

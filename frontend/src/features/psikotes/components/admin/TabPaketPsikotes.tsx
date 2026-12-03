@@ -64,6 +64,17 @@ export default function TabPaketPsikotes({
 
   const columns: ColumnDef<JudulPsikotesItem>[] = [
     {
+      key: "no",
+      header: "No",
+      align: "center",
+      width: "60px",
+      render: (_item: JudulPsikotesItem, index: number) => (
+        <span className="text-xs font-bold text-gray-500 tabular-nums">
+          {index + 1}
+        </span>
+      ),
+    },
+    {
       key: "judul",
       header: "Judul Psikotes",
       render: (item: JudulPsikotesItem) => (

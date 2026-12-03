@@ -26,7 +26,7 @@ export const navItems: NavItem[] = [
   { name: "Pembagian Komisi", path: "/admin/pembagian" },
   { name: "Jadwal & Sesi", path: "/admin/jadwal" },
   { name: "Event", path: "/admin/event" },
-  { name: "Psikotes", path: "/admin/psikotes" },
+  { name: "Psikotes & Asesmen", path: "/admin/psikotes" },
   { name: "Data psikolog", path: "/admin/psikolog" },
   { name: "Blog", path: "/admin/blog" },
   { name: "Layanan", path: "/admin/layanan" },
@@ -290,10 +290,8 @@ export function SidebarAdmin({ isOpen, onClose }: SidebarAdminProps) {
                   ? unreadKerjaSamaCount
                   : item.name === "Internship"
                   ? pendingInternshipCount
-                  : item.name === "Psikotes"
-                  ? pendingPsikotesCount
-                  : item.name === "Layanan"
-                  ? pendingAsesmenCount
+                  : item.name === "Psikotes & Asesmen"
+                  ? pendingPsikotesCount + pendingAsesmenCount
                   : item.badge
 
               return (
