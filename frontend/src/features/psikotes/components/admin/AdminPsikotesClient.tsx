@@ -231,8 +231,7 @@ export default function AdminPsikotesClient({ isBiroContext = false }: AdminPsik
       if (res && res.success) {
         setNotification({
           type: "success",
-          message: `Status paket berhasil diubah menjadi ${nextStatus === "PUBLISHED" ? "Dipublikasi (Aktif)" : "Draf (Nonaktif)"
-            }.`,
+          message: `Status paket berhasil diubah menjadi ${nextStatus === "PUBLISHED" ? "Aktif" : "Nonaktif"}.`,
         });
         await loadDataFromBackend();
         if (selectedJudul) {

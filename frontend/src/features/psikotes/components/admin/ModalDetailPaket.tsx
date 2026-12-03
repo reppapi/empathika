@@ -240,7 +240,7 @@ export default function ModalDetailPaket({
                               : "bg-amber-50 text-amber-700 border border-amber-200"
                               }`}
                           >
-                            {isAktif ? "● Dipublikasi" : "○ Draf (Nonaktif)"}
+                            {isAktif ? "● Aktif" : "○ Nonaktif"}
                           </span>
                         </div>
 
@@ -271,7 +271,7 @@ export default function ModalDetailPaket({
                             isAktif ? "bg-emerald-100 text-emerald-800" : "bg-gray-100 text-gray-600"
                           }`}
                         >
-                          {isAktif ? "Aktif" : "Draf"}
+                          {isAktif ? "Aktif" : "Nonaktif"}
                         </span>
                       ) : (
                         <button
@@ -283,7 +283,7 @@ export default function ModalDetailPaket({
                               : "bg-[#EAB308] hover:bg-[#CA8A04] text-gray-950 shadow-xs"
                           }`}
                         >
-                          {isAktif ? "Jadikan Draf" : "Publikasikan"}
+                          {isAktif ? "Nonaktifkan" : "Aktifkan"}
                         </button>
                       )}
                     </div>

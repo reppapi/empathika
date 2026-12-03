@@ -8,7 +8,7 @@
  */
 "use client";
 
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useEffect, useMemo, useRef } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -25,8 +25,10 @@ import {
   CheckCircle2,
   Pencil,
   X,
+  CloudUpload,
 } from "lucide-react";
 import { psikotesService, PaketPsikotesApiResponse } from "@/services/psikotes.service";
+import { processAndUploadImage } from "@/lib/imageCompressor";
 
 interface Props {
   paketId: string;
@@ -92,6 +94,7 @@ export default function AdminDetailPaketClient({ paketId }: Props) {
   const [isUpdatingStatus, setIsUpdatingStatus] = useState(false);
 
   // Edit Informasi Paket State
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const [isEditingInfo, setIsEditingInfo] = useState(false);
   const [isSavingInfo, setIsSavingInfo] = useState(false);
   const [editForm, setEditForm] = useState<{
@@ -99,11 +102,13 @@ export default function AdminDetailPaketClient({ paketId }: Props) {
     tentang_tes: string;
     harga: string;
     status: "PUBLISHED" | "DRAFT";
+    banner_url: string;
   }>({
     judul: "",
     tentang_tes: "",
     harga: "0",
     status: "PUBLISHED",
+    banner_url: "",
   });
 
   const handleStartEditInfo = () => {
@@ -113,12 +118,28 @@ export default function AdminDetailPaketClient({ paketId }: Props) {
       tentang_tes: paket.tentang_tes || "",
       harga: String(Number(paket.harga) || 0),
       status: paket.status === "DRAFT" ? "DRAFT" : "PUBLISHED",
+      banner_url: paket.banner_url || "",
     });
     setIsEditingInfo(true);
   };
 
   const handleCancelEditInfo = () => {
     setIsEditingInfo(false);
+  };
+
+  const handleBannerUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const result = await processAndUploadImage(file, {
+        maxWidth: 1200,
+        maxHeight: 675,
+        quality: 0.85,
+      });
+      setEditForm((prev) => ({ ...prev, banner_url: result.url }));
+    } catch (err: any) {
+      showToast(err?.message || "Gagal mengunggah gambar banner.", "error");
+    }
   };
 
   const handleSaveInfo = async (e: React.FormEvent) => {
@@ -145,6 +166,7 @@ export default function AdminDetailPaketClient({ paketId }: Props) {
         tentang_tes: editForm.tentang_tes.trim() || null,
         harga: parsedHarga,
         status: editForm.status,
+        banner_url: editForm.banner_url.trim() || null,
       };
       const res = await psikotesService.update(paket.id, payload);
       if (res && res.success) {
@@ -186,7 +208,7 @@ export default function AdminDetailPaketClient({ paketId }: Props) {
       if (res && res.success) {
         showToast(
           `Status paket berhasil diubah menjadi ${
-            targetStatus === "PUBLISHED" ? "Published" : "Draft"
+            targetStatus === "PUBLISHED" ? "Aktif" : "Nonaktif"
           }`
         );
         setPaket((prev) => (prev ? { ...prev, status: targetStatus } : null));
@@ -400,108 +422,127 @@ export default function AdminDetailPaketClient({ paketId }: Props) {
               )}
             </div>
 
-            {/* Bagian 1: Pengaturan Paket (Dapat Diedit Admin) */}
-            <div className="space-y-4 text-xs sm:text-sm">
-              {/* Nama paket psikotes */}
-              <div>
-                <label className="text-xs font-medium text-gray-400 block mb-1">
-                  Nama Paket Psikotes
-                </label>
-                {isEditingInfo ? (
-                  <input
-                    type="text"
-                    value={editForm.judul}
-                    onChange={(e) => setEditForm((prev) => ({ ...prev, judul: e.target.value }))}
-                    placeholder="Masukkan nama paket psikotes"
-                    className="w-full px-3.5 py-2 rounded-xl border border-gray-200 text-xs sm:text-sm font-semibold text-gray-900 focus:outline-none focus:border-[#561269] transition"
-                    required
-                  />
-                ) : (
-                  <p className="font-bold text-gray-900 text-sm sm:text-base">{paket.judul}</p>
-                )}
-              </div>
-
-              {/* Tentang Tes */}
-              <div>
-                <label className="text-xs font-medium text-gray-400 block mb-1">
-                  Tentang Tes
-                </label>
-                {isEditingInfo ? (
-                  <textarea
-                    rows={4}
-                    value={editForm.tentang_tes}
-                    onChange={(e) => setEditForm((prev) => ({ ...prev, tentang_tes: e.target.value }))}
-                    placeholder="Tuliskan penjelasan singkat tentang tes untuk ditampilkan ke klien..."
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-xs sm:text-sm text-gray-800 leading-relaxed focus:outline-none focus:border-[#561269] transition"
-                  />
-                ) : (
-                  <p className="text-gray-700 leading-relaxed whitespace-pre-line">
-                    {paket.tentang_tes || "Keterangan tentang tes belum diisi."}
-                  </p>
-                )}
-              </div>
-
-              {/* Grid 2 Kolom: Harga Paket & Status */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
-                <div>
-                  <label className="text-xs font-medium text-gray-400 block mb-1">
-                    Harga Paket
+            {/* Bagian 1: Pengaturan Paket (Form Fields, disabled saat belum Edit) */}
+            <div className="space-y-5 text-xs sm:text-sm">
+              {/* Baris 1: Banner (Kiri) + Nama Paket & Harga Paket (Kanan) */}
+              <div className="flex flex-col lg:flex-row gap-5 items-start">
+                {/* Banner Paket (16:9) */}
+                <div className="w-full lg:w-72 shrink-0 space-y-2">
+                  <label className="text-xs font-semibold text-gray-500 block">
+                    Banner Paket (16:9)
                   </label>
-                  {isEditingInfo ? (
+                  <div className="relative w-full aspect-[16/9] rounded-xl overflow-hidden border border-gray-200 bg-gray-50 flex items-center justify-center">
+                    {(isEditingInfo ? editForm.banner_url : paket.banner_url) ? (
+                      <img
+                        src={(isEditingInfo ? editForm.banner_url : paket.banner_url) || ""}
+                        alt={paket.judul}
+                        className="w-full h-full object-cover"
+                      />
+                    ) : (
+                      <span className="text-xs text-gray-400">Belum ada banner</span>
+                    )}
+                  </div>
+                  {isEditingInfo && (
+                    <div className="flex items-center gap-3 pt-0.5">
+                      <input
+                        ref={fileInputRef}
+                        type="file"
+                        accept="image/*"
+                        onChange={handleBannerUpload}
+                        className="hidden"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => fileInputRef.current?.click()}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-gray-200 bg-white text-xs font-semibold text-gray-700 hover:bg-gray-50 cursor-pointer"
+                      >
+                        <CloudUpload className="w-3.5 h-3.5" />
+                        <span>Unggah Banner</span>
+                      </button>
+                      {editForm.banner_url && (
+                        <button
+                          type="button"
+                          onClick={() => setEditForm((prev) => ({ ...prev, banner_url: "" }))}
+                          className="text-xs font-semibold text-red-600 hover:underline cursor-pointer"
+                        >
+                          Hapus
+                        </button>
+                      )}
+                    </div>
+                  )}
+                </div>
+
+                {/* Nama Paket & Harga Paket */}
+                <div className="flex-1 w-full grid grid-cols-1 gap-4">
+                  <div>
+                    <label className="text-xs font-semibold text-gray-500 block mb-1.5">
+                      Nama Paket Psikotes
+                    </label>
+                    <input
+                      type="text"
+                      disabled={!isEditingInfo}
+                      value={isEditingInfo ? editForm.judul : paket.judul || ""}
+                      onChange={(e) => setEditForm((prev) => ({ ...prev, judul: e.target.value }))}
+                      placeholder="Masukkan nama paket psikotes"
+                      required
+                      className={`w-full px-3.5 py-2.5 rounded-xl border text-xs sm:text-sm font-semibold transition focus:outline-none ${
+                        !isEditingInfo
+                          ? "bg-gray-50/80 border-gray-200/80 text-gray-800 cursor-default"
+                          : "bg-white border-gray-300 text-gray-900 focus:border-[#561269]"
+                      }`}
+                    />
+                  </div>
+
+                  <div>
+                    <label className="text-xs font-semibold text-gray-500 block mb-1.5">
+                      Harga Paket
+                    </label>
                     <div className="relative">
                       <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-xs font-semibold text-gray-400">
                         Rp
                       </span>
                       <input
-                        type="number"
-                        min={0}
-                        step={1000}
-                        disabled={isGratis}
-                        value={isGratis ? "0" : editForm.harga}
+                        type="text"
+                        disabled={!isEditingInfo || isGratis}
+                        value={
+                          isEditingInfo
+                            ? isGratis
+                              ? "0"
+                              : editForm.harga
+                            : isGratis || !paket.harga || Number(paket.harga) === 0
+                              ? "-"
+                              : Number(paket.harga).toLocaleString("id-ID")
+                        }
                         onChange={(e) => setEditForm((prev) => ({ ...prev, harga: e.target.value }))}
                         placeholder="Contoh: 150000"
-                        className="w-full pl-9 pr-3.5 py-2 rounded-xl border border-gray-200 text-xs sm:text-sm font-semibold text-gray-900 focus:outline-none focus:border-[#561269] transition disabled:bg-gray-50 disabled:text-gray-400"
+                        className={`w-full pl-9 pr-3.5 py-2.5 rounded-xl border text-xs sm:text-sm font-semibold transition focus:outline-none ${
+                          !isEditingInfo || isGratis
+                            ? "bg-gray-50/80 border-gray-200/80 text-gray-800 cursor-default"
+                            : "bg-white border-gray-300 text-gray-900 focus:border-[#561269]"
+                        }`}
                       />
                     </div>
-                  ) : (
-                    <p
-                      className={
-                        isGratis || !paket.harga || Number(paket.harga) === 0
-                          ? "font-semibold text-gray-400"
-                          : "font-extrabold text-gray-900"
-                      }
-                    >
-                      {isGratis || !paket.harga || Number(paket.harga) === 0
-                        ? "-"
-                        : `Rp ${Number(paket.harga).toLocaleString("id-ID")}`}
-                    </p>
-                  )}
+                  </div>
                 </div>
+              </div>
 
-                <div>
-                  <label className="text-xs font-medium text-gray-400 block mb-1">
-                    Status
-                  </label>
-                  {isEditingInfo ? (
-                    <select
-                      value={editForm.status}
-                      onChange={(e) =>
-                        setEditForm((prev) => ({
-                          ...prev,
-                          status: e.target.value as "PUBLISHED" | "DRAFT",
-                        }))
-                      }
-                      className="w-full px-3.5 py-2 rounded-xl border border-gray-200 bg-white text-xs sm:text-sm font-semibold text-gray-900 focus:outline-none focus:border-[#561269] transition"
-                    >
-                      <option value="PUBLISHED">Published</option>
-                      <option value="DRAFT">Draft</option>
-                    </select>
-                  ) : (
-                    <p className="font-semibold text-gray-900">
-                      {isPublished ? "Published" : "Draft"}
-                    </p>
-                  )}
-                </div>
+              {/* Tentang Tes */}
+              <div>
+                <label className="text-xs font-semibold text-gray-500 block mb-1.5">
+                  Tentang Tes
+                </label>
+                <textarea
+                  rows={3}
+                  disabled={!isEditingInfo}
+                  value={isEditingInfo ? editForm.tentang_tes : paket.tentang_tes || ""}
+                  onChange={(e) => setEditForm((prev) => ({ ...prev, tentang_tes: e.target.value }))}
+                  placeholder="Keterangan tentang tes belum diisi."
+                  className={`w-full px-3.5 py-2.5 rounded-xl border text-xs sm:text-sm leading-relaxed transition focus:outline-none ${
+                    !isEditingInfo
+                      ? "bg-gray-50/80 border-gray-200/80 text-gray-700 cursor-default resize-none"
+                      : "bg-white border-gray-300 text-gray-900 focus:border-[#561269]"
+                  }`}
+                />
               </div>
             </div>
           </form>
@@ -518,7 +559,7 @@ export default function AdminDetailPaketClient({ paketId }: Props) {
               <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
                 <div>
                   <span className="text-xs font-medium text-gray-400 block mb-1">Alat Ukur</span>
-                  <p className="font-semibold text-gray-900">
+                  <p className="font-semibold text-gray-900 leading-snug">
                     {alatUkur?.nama || "Instrumen Psikometri Baku"}
                   </p>
                 </div>
@@ -537,7 +578,7 @@ export default function AdminDetailPaketClient({ paketId }: Props) {
 
                 <div>
                   <span className="text-xs font-medium text-gray-400 block mb-1">Target Usia</span>
-                  <p className="font-semibold text-gray-900">
+                  <p className="font-semibold text-gray-900 leading-snug">
                     {alatUkur?.targetResponden || alatUkur?.targetUsia || "Remaja & Dewasa"}
                   </p>
                 </div>
@@ -855,10 +896,10 @@ export default function AdminDetailPaketClient({ paketId }: Props) {
                   </div>
                   <div>
                     <h3 className="text-base font-bold text-gray-900">
-                      Konfirmasi Status Paket
+                      Nonaktifkan Paket
                     </h3>
                     <p className="text-xs text-gray-500">
-                      Ubah status paket menjadi Draf
+                      Ubah status paket menjadi Nonaktif
                     </p>
                   </div>
                 </div>
@@ -882,12 +923,12 @@ export default function AdminDetailPaketClient({ paketId }: Props) {
                       <span>{activeParticipants} Peserta Sedang Mengikuti Tes</span>
                     </p>
                     <p className="text-amber-700">
-                      Saat ini terdapat peserta yang sedang mengerjakan tes ini. Mengubah status menjadi <strong>Draf</strong> akan menyembunyikan paket dari katalog publik, namun peserta yang sedang berlangsung tetap dapat menyelesaikan tesnya hingga selesai.
+                      Saat ini terdapat peserta yang sedang mengerjakan tes ini. Mengubah status menjadi <strong>Nonaktif</strong> akan menyembunyikan paket dari katalog publik, namun peserta yang sedang berlangsung tetap dapat menyelesaikan tesnya hingga selesai.
                     </p>
                   </div>
                 ) : (
                   <p>
-                    Apakah Anda yakin ingin mengubah status paket <strong>&ldquo;{paket.judul}&rdquo;</strong> menjadi <strong>Draf</strong>? Paket ini tidak akan muncul di katalog publik dan klien tidak dapat memulai sesi tes baru.
+                    Apakah Anda yakin ingin menonaktifkan paket <strong>&ldquo;{paket.judul}&rdquo;</strong>? Paket ini tidak akan muncul di katalog publik dan klien tidak dapat memulai sesi tes baru.
                   </p>
                 )}
               </div>
@@ -910,7 +951,7 @@ export default function AdminDetailPaketClient({ paketId }: Props) {
                 className="px-4 py-2 rounded-xl text-xs font-bold text-white bg-amber-600 hover:bg-amber-700 transition shadow-xs cursor-pointer flex items-center gap-1.5 disabled:opacity-60"
               >
                 {isUpdatingStatus && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-                <span>Ya, Jadikan Draf</span>
+                <span>Ya, Nonaktifkan</span>
               </button>
             </div>
           </div>

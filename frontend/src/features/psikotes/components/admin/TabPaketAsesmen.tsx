@@ -181,7 +181,7 @@ export default function TabPaketAsesmen({
           Katalog Paket Asesmen
         </h2>
         <p className="text-xs text-gray-500 mt-0.5">
-          Kelola paket layanan asesmen Online &amp; Offline beserta harga dan tautan instrumen skrining.
+          Kelola paket layanan asesmen Online &amp; Offline, harga, spesifikasi layanan, dan status ketersediaannya.
         </p>
       </div>
 

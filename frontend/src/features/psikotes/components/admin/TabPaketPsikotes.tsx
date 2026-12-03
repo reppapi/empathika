@@ -116,7 +116,7 @@ export default function TabPaketPsikotes({
               <span className="font-semibold text-gray-700">
                 Gratis
                 {gratis.status === "Draf" && (
-                  <span className="text-[10px] text-amber-600 font-medium ml-1">(Draf)</span>
+                  <span className="text-[10px] text-amber-600 font-medium ml-1">(Nonaktif)</span>
                 )}
               </span>
             )}
@@ -125,7 +125,7 @@ export default function TabPaketPsikotes({
               <span className="font-semibold text-[#561269]">
                 Berbayar
                 {berbayar.status === "Draf" && (
-                  <span className="text-[10px] text-amber-600 font-medium ml-1">(Draf)</span>
+                  <span className="text-[10px] text-amber-600 font-medium ml-1">(Nonaktif)</span>
                 )}
               </span>
             )}
@@ -161,20 +161,20 @@ export default function TabPaketPsikotes({
         if (hasDraft && hasAktif) {
           return (
             <AdminStatusBadge variant="warning" className="w-32">
-              Aktif &amp; Draf
+              Aktif &amp; Nonaktif
             </AdminStatusBadge>
           );
         }
         if (hasDraft) {
           return (
-            <AdminStatusBadge variant="warning" className="w-28">
-              Draf (Nonaktif)
+            <AdminStatusBadge variant="neutral" className="w-24">
+              Nonaktif
             </AdminStatusBadge>
           );
         }
         return (
-          <AdminStatusBadge variant="success" className="w-28">
-            Dipublikasi
+          <AdminStatusBadge variant="success" className="w-24">
+            Aktif
           </AdminStatusBadge>
         );
       },
