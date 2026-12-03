@@ -146,7 +146,16 @@ export default function PsikotesMulaiClient({ params }: { params: { testId: stri
     setIsLoading(true);
     setErrorMessage(null);
     try {
-      const res = await psikotesService.getById(params.testId);
+      const rawBooking = searchParams.get("bookingId") || searchParams.get("orderId") || "";
+      const savedToken =
+        searchParams.get("token") ||
+        (rawBooking && typeof window !== "undefined"
+          ? localStorage.getItem(`empathika_psikotes_token_${rawBooking}`) || ""
+          : "");
+      const res = await psikotesService.getById(
+        params.testId,
+        rawBooking && savedToken ? { bookingId: rawBooking, token: savedToken } : undefined
+      );
       if (res && res.success && res.data) {
         setDbData(res.data);
       } else {

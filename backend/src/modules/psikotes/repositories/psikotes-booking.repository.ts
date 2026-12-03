@@ -14,6 +14,22 @@ import { resolvePaketForAsesmenLayanan, type AsesmenOnlineMeta } from './layanan
 export class PsikotesBookingRepository {
   constructor(private prisma: PrismaClient) {}
 
+  async canAccessPaidQuestions(bookingId: string, token: string): Promise<boolean> {
+    if (!bookingId || !token) return false
+    if (!verifyHasilAccessToken(bookingId, token)) return false
+    const booking = await this.prisma.bookingPsikotes.findUnique({
+      where: { id: bookingId },
+      select: {
+        id: true,
+        id_paket: true,
+        transaksi: { select: { status_pembayaran: true } },
+      },
+    })
+    if (!booking) return false
+    const txStatus = String(booking.transaksi?.status_pembayaran || '').toUpperCase()
+    return txStatus === 'LUNAS' || txStatus === 'PAID'
+  }
+
   async createBooking(input: CreateBookingPsikotesInput) {
     return this.prisma.$transaction(async (tx) => {
       const rawPaketId = (input.id_paket || input.testId || '').trim()

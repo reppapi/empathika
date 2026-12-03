@@ -10,6 +10,7 @@ export interface PaketPsikotesApiResponse {
   tentang_tes?: string | null
   status: "PUBLISHED" | "DRAFT"
   perlu_review_psikolog?: boolean
+  jumlah_soal?: number
   createdAt: string
   updatedAt: string
   alat_ukur?: {
@@ -199,7 +200,10 @@ export const psikotesService = {
   getList: (params?: { search?: string; status?: string; jenis_akses?: string; include_draft?: boolean | string }) =>
     apiClient.get<{ success: boolean; message: string; data: PaketPsikotesApiResponse[] }>("/psikotes", { params }).then((r) => r.data),
 
-  getById: (testId: string, params?: { allowDraft?: boolean | string }) =>
+  getById: (
+    testId: string,
+    params?: { allowDraft?: boolean | string; bookingId?: string; token?: string }
+  ) =>
     apiClient.get<{ success: boolean; message: string; data: PaketPsikotesApiResponse }>(`/psikotes/${testId}`, { params }).then((r) => r.data),
 
   create: (data: any) =>
