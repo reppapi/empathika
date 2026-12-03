@@ -279,7 +279,7 @@ export class InternshipController {
         })
       }
 
-      const MAX_SIZE = 15 * 1024 * 1024 // 15MB
+      const MAX_SIZE = 25 * 1024 * 1024 // 25MB
       let totalBytes = 0
       const chunks: Buffer[] = []
 
@@ -288,7 +288,7 @@ export class InternshipController {
         if (totalBytes > MAX_SIZE) {
           return reply.code(413).send({
             success: false,
-            message: 'Ukuran berkas terlalu besar. Maksimal 15MB.',
+            message: 'Ukuran berkas terlalu besar. Maksimal 25MB.',
           })
         }
         chunks.push(chunk)

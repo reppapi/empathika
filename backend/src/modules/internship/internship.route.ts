@@ -141,7 +141,7 @@ export const internshipRoutes: FastifyPluginAsync = async (fastify: FastifyInsta
     schema: {
       tags: ['Admin - Internship'],
       summary:
-        'Upload berkas CV atau portofolio pelamar internship (PDF, DOC, DOCX, Gambar, maks 15MB)',
+        'Upload berkas CV atau portofolio pelamar internship (PDF, DOC, DOCX, Gambar, maks 25MB)',
       consumes: ['multipart/form-data'],
     },
     validatorCompiler: () => () => true,
