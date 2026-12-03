@@ -51,9 +51,6 @@ export interface InternshipApplication {
   updatedAt?: string
 }
 
-export const STORAGE_KEY_INTERNSHIP = "empathika_internship_positions"
-export const STORAGE_KEY_INTERNSHIP_APPLICATIONS = "empathika_internship_applications"
-
 export const internshipService = {
   /**
    * Mengambil posisi internship yang aktif/terbuka untuk halaman client (publik) langsung dari Database
@@ -208,10 +205,7 @@ export const internshipService = {
       )
       if (res.data?.success && Array.isArray(res.data.data)) {
         if (typeof window !== "undefined") {
-          try {
-            localStorage.setItem(STORAGE_KEY_INTERNSHIP, JSON.stringify(res.data.data))
-            window.dispatchEvent(new CustomEvent("empathika_internship_updated", { detail: res.data.data }))
-          } catch {}
+          window.dispatchEvent(new CustomEvent("empathika_internship_updated", { detail: res.data.data }))
         }
         return res.data.data
       }

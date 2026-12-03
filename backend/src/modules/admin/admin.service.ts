@@ -562,12 +562,20 @@ export class AdminService {
       incomeChange = '+100% dari bulan lalu'
     }
 
-    // Hitung perubahan klien aktif vs kemarin
+    // Hitung perubahan klien aktif vs kemarin (untuk Biro) dan antrean review psikotes (untuk Super Admin)
     const isBiro = Boolean(biroId)
     const clientDiff = rawMetrics.newClientsSinceYesterday
     const clientChange = isBiro
       ? (rawMetrics.totalClients > 0 ? `${rawMetrics.totalClients} klien aktif` : 'Belum ada klien terdaftar')
       : (clientDiff > 0 ? `+${clientDiff} dari kemarin` : 'Klien beraktivitas aktif')
+
+    const reviewDiff = rawMetrics.newPendingReviewSinceYesterday
+    const reviewChange =
+      reviewDiff > 0
+        ? `+${reviewDiff} dari kemarin`
+        : rawMetrics.pendingReviewCount > 0
+          ? 'Perlu direview psikolog'
+          : 'Semua tes sudah direview'
 
     return {
       pendapatanBulanIni: {
@@ -579,16 +587,16 @@ export class AdminService {
       },
       menungguReview: {
         title: isBiro ? 'Klien Aktif Biro' : 'Menunggu Review',
-        value: isBiro ? `${rawMetrics.totalClients} Klien` : `${rawMetrics.totalClients} Tes`,
-        rawValue: rawMetrics.totalClients,
-        change: clientChange,
+        value: isBiro ? `${rawMetrics.totalClients} Klien` : `${rawMetrics.pendingReviewCount} Tes`,
+        rawValue: isBiro ? rawMetrics.totalClients : rawMetrics.pendingReviewCount,
+        change: isBiro ? clientChange : reviewChange,
         color: '#5D205E',
       },
       totalKlienAktif: {
         title: isBiro ? 'Klien Aktif Biro' : 'Menunggu Review',
-        value: isBiro ? `${rawMetrics.totalClients} Klien` : `${rawMetrics.totalClients} Tes`,
-        rawValue: rawMetrics.totalClients,
-        change: clientChange,
+        value: isBiro ? `${rawMetrics.totalClients} Klien` : `${rawMetrics.pendingReviewCount} Tes`,
+        rawValue: isBiro ? rawMetrics.totalClients : rawMetrics.pendingReviewCount,
+        change: isBiro ? clientChange : reviewChange,
         color: '#5D205E',
       },
       sesiKonselingSelesai: {
@@ -974,60 +982,6 @@ export class AdminService {
     await this.repo.upsertSiteSetting('hero_banners', dataToSave)
 
     return dataToSave
-  }
-
-  // ── Modul Manajemen Internship (Database Murni) ──────────────────
-  async getInternship(onlyOpen = false): Promise<any[]> {
-    return this.repo.getInternshipPositions(onlyOpen)
-  }
-
-  async getInternshipById(id: string): Promise<any> {
-    const pos = await this.repo.getInternshipPositionById(id)
-    if (!pos) throw new Error("Posisi internship tidak ditemukan")
-    return pos
-  }
-
-  async createInternship(data: any): Promise<any> {
-    return this.repo.createInternshipPosition(data)
-  }
-
-  async updateInternshipPosition(id: string, data: any): Promise<any> {
-    return this.repo.updateInternshipPosition(id, data)
-  }
-
-  async toggleInternshipStatus(id: string): Promise<any> {
-    return this.repo.toggleInternshipPosition(id)
-  }
-
-  async deleteInternship(id: string): Promise<void> {
-    await this.repo.deleteInternshipPosition(id)
-  }
-
-  async syncAllInternshipPositions(positions: any[]): Promise<any[]> {
-    return this.repo.syncAllInternshipPositions(positions)
-  }
-
-  // ── Modul Pengajuan Pelamar Magang (Internship Applications) ──────
-  async getInternshipApplications(): Promise<any[]> {
-    return this.repo.getInternshipApplications()
-  }
-
-  async getInternshipApplicationById(id: string): Promise<any> {
-    const app = await this.repo.getInternshipApplicationById(id)
-    if (!app) throw new Error("Lamaran internship tidak ditemukan")
-    return app
-  }
-
-  async createInternshipApplication(data: any): Promise<any> {
-    return this.repo.createInternshipApplication(data)
-  }
-
-  async updateInternshipApplicationStatus(id: string, status: string, catatanAdmin?: string | null): Promise<any> {
-    return this.repo.updateInternshipApplicationStatus(id, status, catatanAdmin)
-  }
-
-  async deleteInternshipApplication(id: string): Promise<void> {
-    await this.repo.deleteInternshipApplication(id)
   }
 }
 

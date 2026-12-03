@@ -18,6 +18,15 @@ export class KerjaSamaController {
     this.service = new KerjaSamaService(fastify)
   }
 
+  private handleError = (reply: FastifyReply, err: any, fallbackMessage: string) => {
+    const statusCode = typeof err?.statusCode === 'number' ? err.statusCode : 500
+    if (statusCode >= 400 && statusCode < 500) {
+      return reply.code(statusCode).send({ success: false, message: err.message })
+    }
+    reply.log.error(err)
+    return reply.code(500).send({ success: false, message: fallbackMessage })
+  }
+
   // ── 1. Pengajuan Kerja Sama (Leads) ─────────────────────────────────────────
 
   createPengajuan = async (
@@ -28,7 +37,7 @@ export class KerjaSamaController {
       const result = await this.service.createPengajuan(request.body)
       reply.code(201).send(result)
     } catch (err: any) {
-      reply.code(err.statusCode || 400).send({ success: false, message: err.message })
+      return this.handleError(reply, err, 'Gagal mengirimkan pengajuan kerja sama')
     }
   }
 
@@ -40,7 +49,7 @@ export class KerjaSamaController {
       const result = await this.service.getPengajuanList(request.query)
       reply.send(result)
     } catch (err: any) {
-      reply.code(err.statusCode || 500).send({ success: false, message: err.message })
+      return this.handleError(reply, err, 'Gagal mengambil daftar pengajuan kerja sama')
     }
   }
 
@@ -52,7 +61,7 @@ export class KerjaSamaController {
       const result = await this.service.getPengajuanById(request.params.id)
       reply.send(result)
     } catch (err: any) {
-      reply.code(err.statusCode || 404).send({ success: false, message: err.message })
+      return this.handleError(reply, err, 'Gagal mengambil detail pengajuan kerja sama')
     }
   }
 
@@ -67,7 +76,7 @@ export class KerjaSamaController {
       const result = await this.service.updatePengajuanStatus(request.params.id, request.body)
       reply.send(result)
     } catch (err: any) {
-      reply.code(err.statusCode || 400).send({ success: false, message: err.message })
+      return this.handleError(reply, err, 'Gagal memperbarui status pengajuan kerja sama')
     }
   }
 
@@ -83,7 +92,7 @@ export class KerjaSamaController {
       const result = await this.service.deletePengajuan(request.params.id, isHard)
       reply.send(result)
     } catch (err: any) {
-      reply.code(err.statusCode || 400).send({ success: false, message: err.message })
+      return this.handleError(reply, err, 'Gagal menghapus pengajuan kerja sama')
     }
   }
 
@@ -95,18 +104,29 @@ export class KerjaSamaController {
       const result = await this.service.restorePengajuan(request.params.id)
       reply.send(result)
     } catch (err: any) {
-      reply.code(err.statusCode || 400).send({ success: false, message: err.message })
+      return this.handleError(reply, err, 'Gagal memulihkan pengajuan kerja sama')
     }
   }
 
   // ── 2. Program Kerja Sama ───────────────────────────────────────────────────
 
-  getAllPrograms = async (_request: FastifyRequest, reply: FastifyReply) => {
+  private isAdminRequest = async (request: FastifyRequest): Promise<boolean> => {
+    if (!request.headers.authorization?.startsWith('Bearer ')) return false
     try {
-      const result = await this.service.getAllPrograms()
+      const payload = (await (request as any).jwtVerify()) as { role?: string }
+      return payload?.role === 'ADMIN'
+    } catch {
+      return false
+    }
+  }
+
+  getAllPrograms = async (request: FastifyRequest, reply: FastifyReply) => {
+    try {
+      const isAdmin = await this.isAdminRequest(request)
+      const result = await this.service.getAllPrograms(!isAdmin)
       reply.send(result)
     } catch (err: any) {
-      reply.code(err.statusCode || 500).send({ success: false, message: err.message })
+      return this.handleError(reply, err, 'Gagal mengambil daftar program kerja sama')
     }
   }
 
@@ -115,10 +135,11 @@ export class KerjaSamaController {
     reply: FastifyReply
   ) => {
     try {
-      const result = await this.service.getProgramByIdOrSlug(request.params.idOrSlug)
+      const isAdmin = await this.isAdminRequest(request)
+      const result = await this.service.getProgramByIdOrSlug(request.params.idOrSlug, !isAdmin)
       reply.send(result)
     } catch (err: any) {
-      reply.code(err.statusCode || 404).send({ success: false, message: err.message })
+      return this.handleError(reply, err, 'Gagal mengambil detail program kerja sama')
     }
   }
 
@@ -130,7 +151,7 @@ export class KerjaSamaController {
       const result = await this.service.createProgram(request.body)
       reply.code(201).send(result)
     } catch (err: any) {
-      reply.code(err.statusCode || 400).send({ success: false, message: err.message })
+      return this.handleError(reply, err, 'Gagal menambahkan program kerja sama')
     }
   }
 
@@ -142,7 +163,7 @@ export class KerjaSamaController {
       const result = await this.service.updateProgram(request.params.id, request.body)
       reply.send(result)
     } catch (err: any) {
-      reply.code(err.statusCode || 400).send({ success: false, message: err.message })
+      return this.handleError(reply, err, 'Gagal memperbarui program kerja sama')
     }
   }
 
@@ -154,7 +175,7 @@ export class KerjaSamaController {
       const result = await this.service.deleteProgram(request.params.id)
       reply.send(result)
     } catch (err: any) {
-      reply.code(err.statusCode || 400).send({ success: false, message: err.message })
+      return this.handleError(reply, err, 'Gagal menghapus program kerja sama')
     }
   }
 
@@ -165,7 +186,7 @@ export class KerjaSamaController {
       const result = await this.service.getAllFormulir()
       reply.send(result)
     } catch (err: any) {
-      reply.code(err.statusCode || 500).send({ success: false, message: err.message })
+      return this.handleError(reply, err, 'Gagal mengambil daftar konfigurasi formulir')
     }
   }
 
@@ -177,7 +198,7 @@ export class KerjaSamaController {
       const result = await this.service.getFormulirBySlug(request.params.slug)
       reply.send(result)
     } catch (err: any) {
-      reply.code(err.statusCode || 404).send({ success: false, message: err.message })
+      return this.handleError(reply, err, 'Gagal mengambil konfigurasi formulir')
     }
   }
 
@@ -189,7 +210,7 @@ export class KerjaSamaController {
       const result = await this.service.updateFormulir(request.params.slug, request.body)
       reply.send(result)
     } catch (err: any) {
-      reply.code(err.statusCode || 400).send({ success: false, message: err.message })
+      return this.handleError(reply, err, 'Gagal memperbarui konfigurasi formulir')
     }
   }
 
@@ -203,25 +224,37 @@ export class KerjaSamaController {
         })
       }
 
-      const ALLOWED_MIME = [
-        'application/pdf',
-        'application/msword',
-        'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-        'application/vnd.ms-excel',
-        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-        'image/jpeg',
-        'image/png',
-        'image/webp',
-      ]
+      const ALLOWED_MIME_EXTENSIONS: Record<string, string[]> = {
+        'application/pdf': ['.pdf'],
+        'application/msword': ['.doc'],
+        'application/vnd.openxmlformats-officedocument.wordprocessingml.document': ['.docx'],
+        'application/vnd.ms-excel': ['.xls'],
+        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': ['.xlsx'],
+        'image/jpeg': ['.jpg', '.jpeg'],
+        'image/png': ['.png'],
+        'image/webp': ['.webp'],
+      }
 
-      if (!ALLOWED_MIME.includes(data.mimetype)) {
+      const allowedExts = ALLOWED_MIME_EXTENSIONS[data.mimetype]
+      if (!allowedExts) {
         return reply.code(400).send({
           success: false,
-          message: 'Format file tidak didukung. Harap unggah file PDF, Word (DOC/DOCX), atau Gambar.',
+          message:
+            'Format file tidak didukung. Harap unggah file PDF, Word (DOC/DOCX), Excel (XLS/XLSX), atau Gambar (JPG/PNG/WEBP).',
         })
       }
 
-      const MAX_SIZE = 15 * 1024 * 1024 // 15MB
+      const originalName = data.filename || ''
+      const ext = extname(originalName).toLowerCase()
+      if (!ext || !allowedExts.includes(ext)) {
+        return reply.code(400).send({
+          success: false,
+          message:
+            'Ekstensi file tidak valid atau tidak sesuai dengan tipe file yang diizinkan.',
+        })
+      }
+
+      const MAX_SIZE = 1000 * 1024 // 1.000 KB
       let totalBytes = 0
       const chunks: Buffer[] = []
 
@@ -230,24 +263,22 @@ export class KerjaSamaController {
         if (totalBytes > MAX_SIZE) {
           return reply.code(413).send({
             success: false,
-            message: 'Ukuran file terlalu besar. Maksimal 15MB.',
+            message: 'Ukuran file terlalu besar. Maksimal 1.000 KB.',
           })
         }
         chunks.push(chunk)
       }
 
-      const originalName = data.filename || 'proposal.pdf'
-      const ext = extname(originalName) || '.pdf'
       const cleanBaseName = originalName
-        .replace(ext, '')
+        .slice(0, -ext.length)
         .replace(/[^a-zA-Z0-9_-]/g, '_')
         .slice(0, 40)
-      const filename = `${Date.now()}_${cleanBaseName}${ext}`
+      const filename = `${Date.now()}_${cleanBaseName || 'proposal'}${ext}`
 
       const { url } = await uploadToStorage({
         buffer: Buffer.concat(chunks),
         key: `proposals/${filename}`,
-        contentType: data.mimetype || 'application/pdf',
+        contentType: data.mimetype,
         visibility: 'private',
         localSubdir: 'proposals',
         filename,

@@ -90,16 +90,21 @@ export default function InternshipApplyClient({ positionId }: Props) {
   const [isDraggingPortfolio, setIsDraggingPortfolio] = useState(false)
   const [portfolioUploadMode, setPortfolioUploadMode] = useState<"file" | "link">("file")
 
+  const formatUploadSize = (bytes: number) =>
+    bytes < 1024 * 1024
+      ? `${Math.max(1, Math.round(bytes / 1024))} KB`
+      : `${(bytes / (1024 * 1024)).toFixed(2)} MB`
+
   const handleCvFileChange = async (file: File) => {
     if (!file) return
-    if (file.size > 15 * 1024 * 1024) {
-      setErrorMessage("Ukuran berkas CV terlalu besar. Maksimal 15 MB.")
+    if (file.size > 500 * 1024) {
+      setErrorMessage("Ukuran berkas CV terlalu besar. Maksimal 500 KB (silakan kompres file terlebih dahulu).")
       return
     }
 
     setCvFile(file)
     setCvFileName(file.name)
-    setCvFileSize((file.size / (1024 * 1024)).toFixed(2) + " MB")
+    setCvFileSize(formatUploadSize(file.size))
     setUploadingCv(true)
     setErrorMessage(null)
 
@@ -118,14 +123,14 @@ export default function InternshipApplyClient({ positionId }: Props) {
 
   const handlePortfolioFileChange = async (file: File) => {
     if (!file) return
-    if (file.size > 25 * 1024 * 1024) {
-      setErrorMessage("Ukuran berkas portofolio terlalu besar. Maksimal 25 MB.")
+    if (file.size > 1000 * 1024) {
+      setErrorMessage("Ukuran berkas portofolio terlalu besar. Maksimal 1.000 KB (silakan kompres file atau gunakan opsi Link).")
       return
     }
 
     setPortfolioFile(file)
     setPortfolioFileName(file.name)
-    setPortfolioFileSize((file.size / (1024 * 1024)).toFixed(2) + " MB")
+    setPortfolioFileSize(formatUploadSize(file.size))
     setUploadingPortfolio(true)
     setErrorMessage(null)
 

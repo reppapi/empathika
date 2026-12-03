@@ -33,8 +33,8 @@ export default function FormProposalUpload({ value, onChange }: FormProposalUplo
     if (!file) return
     setUploadError(null)
 
-    if (file.size > 15 * 1024 * 1024) {
-      setUploadError("Ukuran file terlalu besar. Maksimal 15 MB.")
+    if (file.size > 1000 * 1024) {
+      setUploadError("Ukuran file terlalu besar. Maksimal 1.000 KB (silakan kompres file terlebih dahulu).")
       return
     }
 
@@ -181,7 +181,7 @@ export default function FormProposalUpload({ value, onChange }: FormProposalUplo
             Pilih berkas proposal atau seret ke sini
           </p>
           <p className="text-xs text-gray-500">
-            Format PDF, Word (DOC/DOCX), atau Gambar (Maksimal 15 MB)
+            Format PDF, Word (DOC/DOCX), Excel (XLS/XLSX), atau Gambar (Maksimal 1.000 KB)
           </p>
         </div>
       )}

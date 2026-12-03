@@ -17,11 +17,19 @@ export default async function kerjaSamaRoutes(fastify: FastifyInstance) {
 
   // ── 1. Pengajuan Kerja Sama (Leads) ─────────────────────────────────────────
 
-  // Publik / Klien: Upload Dokumen Proposal Kerja Sama (PDF, Word, Gambar)
+  // Publik / Klien: Upload Dokumen Proposal Kerja Sama (PDF, Word, Excel, Gambar)
   fastify.post('/upload-proposal', {
+    preHandler: [
+      createRateLimiter({
+        windowMs: 15 * 60 * 1000,
+        max: 10,
+        message:
+          'Terlalu banyak percobaan unggah dokumen proposal dari perangkat Anda. Silakan coba lagi dalam beberapa menit.',
+      }),
+    ],
     schema: {
       tags: ['Kerja Sama - Leads'],
-      summary: 'Upload dokumen proposal kerja sama (PDF, DOC, DOCX, maks 15MB)',
+      summary: 'Upload dokumen proposal kerja sama (PDF, DOC, DOCX, XLS, XLSX, Gambar, maks 1.000 KB)',
       consumes: ['multipart/form-data'],
     },
     validatorCompiler: () => () => true,

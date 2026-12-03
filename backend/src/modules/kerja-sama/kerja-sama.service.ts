@@ -126,7 +126,7 @@ const DEFAULT_FORMULIRS = [
         label: 'Upload Proposal Kerja Sama (Opsional)',
         key: 'proposalKerjaSama',
         type: 'file',
-        placeholder: 'Pilih file proposal (PDF, DOC, DOCX, maks 15MB)',
+        placeholder: 'Pilih file proposal (PDF, DOC, DOCX, maks 1.000 KB)',
         required: false,
       },
     ],
@@ -227,8 +227,8 @@ export class KerjaSamaService {
 
   // ── 2. Program Kerja Sama ───────────────────────────────────────────────────
 
-  async getAllPrograms() {
-    const list = await this.repo.findAllPrograms()
+  async getAllPrograms(onlyActive = false) {
+    const list = await this.repo.findAllPrograms(onlyActive)
 
     return {
       success: true,
@@ -236,9 +236,9 @@ export class KerjaSamaService {
     }
   }
 
-  async getProgramByIdOrSlug(idOrSlug: string) {
+  async getProgramByIdOrSlug(idOrSlug: string, onlyActive = false) {
     const item = await this.repo.findProgramByIdOrSlug(idOrSlug)
-    if (!item) {
+    if (!item || (onlyActive && item.status !== 'AKTIF')) {
       throw Object.assign(new Error('Program kerja sama tidak ditemukan'), { statusCode: 404 })
     }
     return {

@@ -183,7 +183,7 @@ export function ApplyUploadSection({
                         Klik untuk unggah atau seret file ke sini
                       </p>
                       <p className="text-[11px] text-gray-500 mt-0.5">
-                        Format PDF, DOC, DOCX (Maksimal 15 MB)
+                        Format PDF, DOC, DOCX (Maksimal 500 KB)
                       </p>
                     </div>
                   </>
@@ -307,7 +307,7 @@ export function ApplyUploadSection({
                         Klik untuk unggah berkas portofolio
                       </p>
                       <p className="text-[11px] text-gray-500 mt-0.5">
-                        Format PDF, ZIP, RAR (Maksimal 25 MB)
+                        Format PDF, ZIP, Gambar (Maksimal 1.000 KB)
                       </p>
                     </div>
                   </>

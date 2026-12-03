@@ -9,6 +9,7 @@ import {
   Eye,
   Trash2,
   Users,
+  Download,
 } from "lucide-react"
 import { InternshipApplication } from "@/services/internship.service"
 
@@ -26,6 +27,23 @@ interface TabApplicationsProps {
   onDeleteApp: (app: InternshipApplication) => void
   onQuickUpdateStatus: (id: string, newStatus: InternshipApplication["status"]) => void
   formatDateTime: (dateStr: string) => string
+  onExportCsvSuccess?: (count: number) => void
+}
+
+function escapeCsvCell(value: unknown): string {
+  const str = String(value ?? "").replace(/"/g, '""').replace(/\r?\n/g, " ")
+  return `"${str}"`
+}
+
+function formatCsvDate(dateStr: string): string {
+  const d = new Date(dateStr)
+  if (Number.isNaN(d.getTime())) return dateStr || "-"
+  const yyyy = d.getFullYear()
+  const mm = String(d.getMonth() + 1).padStart(2, "0")
+  const dd = String(d.getDate()).padStart(2, "0")
+  const hh = String(d.getHours()).padStart(2, "0")
+  const min = String(d.getMinutes()).padStart(2, "0")
+  return `${yyyy}-${mm}-${dd} ${hh}:${min}`
 }
 
 export function TabApplications({
@@ -42,7 +60,72 @@ export function TabApplications({
   onDeleteApp,
   onQuickUpdateStatus,
   formatDateTime,
+  onExportCsvSuccess,
 }: TabApplicationsProps) {
+  const handleExportCsv = () => {
+    if (applications.length === 0) return
+
+    const headers = [
+      "Tanggal Daftar",
+      "Nama Lengkap",
+      "Email",
+      "No. Telepon",
+      "Universitas",
+      "Jurusan",
+      "Semester",
+      "Posisi Dilamar",
+      "Status",
+      "Link CV",
+      "Link Portofolio",
+      "Jawaban Pertanyaan",
+      "Catatan Admin",
+    ]
+
+    // Urutkan dari yang paling awal mendaftar (terlama -> terbaru)
+    const sortedApplications = [...applications].sort(
+      (a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()
+    )
+
+    const rows = sortedApplications.map((app) => {
+      const jawabanText = Array.isArray(app.jawaban)
+        ? app.jawaban
+            .map((item) => `${item.question}: ${item.answer}`)
+            .join(" | ")
+        : ""
+
+      return [
+        escapeCsvCell(formatCsvDate(app.createdAt)),
+        escapeCsvCell(app.nama),
+        escapeCsvCell(app.email),
+        escapeCsvCell(app.telepon),
+        escapeCsvCell(app.universitas),
+        escapeCsvCell(app.jurusan || "-"),
+        escapeCsvCell(app.semester || "-"),
+        escapeCsvCell(app.positionTitle),
+        escapeCsvCell(app.status),
+        escapeCsvCell(app.cvUrl),
+        escapeCsvCell(app.portfolioUrl || "-"),
+        escapeCsvCell(jawabanText || "-"),
+        escapeCsvCell(app.catatanAdmin || "-"),
+      ]
+    })
+
+    const csvContent =
+      "\uFEFF" + "sep=;\n" + [headers.join(";"), ...rows.map((r) => r.join(";"))].join("\n")
+    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" })
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement("a")
+    const dateStamp = new Date().toISOString().slice(0, 10)
+    const statusSuffix =
+      appStatusFilter !== "Semua" ? `-${appStatusFilter.toLowerCase()}` : ""
+    link.href = url
+    link.setAttribute("download", `pelamar-internship${statusSuffix}-${dateStamp}.csv`)
+    document.body.appendChild(link)
+    link.click()
+    document.body.removeChild(link)
+    URL.revokeObjectURL(url)
+    onExportCsvSuccess?.(applications.length)
+  }
   const statusFilterOptions = [
     { label: "Semua Status", value: "Semua" },
     { label: "Menunggu", value: "MENUNGGU" },
@@ -66,52 +149,66 @@ export function TabApplications({
           />
         </div>
 
-        {/* Custom Status Dropdown */}
-        <div className="relative w-full sm:w-auto" ref={statusDropdownRef}>
+        <div className="flex flex-wrap items-center justify-end gap-2.5 w-full sm:w-auto">
+          {/* Custom Status Dropdown */}
+          <div className="relative flex-1 sm:flex-initial" ref={statusDropdownRef}>
+            <button
+              type="button"
+              onClick={() => setIsStatusDropdownOpen((prev) => !prev)}
+              className="w-full sm:w-48 px-3.5 py-2 text-xs sm:text-sm bg-white border border-gray-200 rounded-xl text-gray-700 flex items-center justify-between shadow-2xs hover:border-[#561269] focus:outline-none transition-colors cursor-pointer"
+            >
+              <div className="flex items-center gap-2 truncate">
+                <Filter className="w-3.5 h-3.5 text-gray-400 shrink-0" />
+                <span className="truncate">
+                  {statusFilterOptions.find((opt) => opt.value === appStatusFilter)?.label ||
+                    "Semua Status"}
+                </span>
+              </div>
+              <ChevronDown
+                className={`w-4 h-4 text-gray-400 shrink-0 transition-transform duration-200 ${
+                  isStatusDropdownOpen ? "rotate-180" : ""
+                }`}
+              />
+            </button>
+
+            {isStatusDropdownOpen && (
+              <div className="absolute right-0 mt-1.5 w-full sm:w-48 bg-white border border-gray-100 rounded-xl shadow-lg z-30 py-1 overflow-hidden animate-fadeIn">
+                {statusFilterOptions.map((opt) => {
+                  const isSelected = appStatusFilter === opt.value
+                  return (
+                    <button
+                      key={opt.value}
+                      type="button"
+                      onClick={() => {
+                        setAppStatusFilter(opt.value)
+                        setIsStatusDropdownOpen(false)
+                      }}
+                      className={`w-full text-left px-3.5 py-2 text-xs flex items-center justify-between transition-colors cursor-pointer ${
+                        isSelected
+                          ? "bg-purple-50 text-[#561269] font-bold"
+                          : "text-gray-700 hover:bg-gray-50"
+                      }`}
+                    >
+                      <span>{opt.label}</span>
+                      {isSelected && <Check className="w-3.5 h-3.5 text-[#561269]" />}
+                    </button>
+                  )
+                })}
+              </div>
+            )}
+          </div>
+
+          {/* Tombol Export CSV */}
           <button
             type="button"
-            onClick={() => setIsStatusDropdownOpen((prev) => !prev)}
-            className="w-full sm:w-48 px-3.5 py-2 text-xs sm:text-sm bg-white border border-gray-200 rounded-xl text-gray-700 flex items-center justify-between shadow-2xs hover:border-[#561269] focus:outline-none transition-colors cursor-pointer"
+            onClick={handleExportCsv}
+            disabled={loadingApps || applications.length === 0}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-[#561269] bg-white px-3.5 py-2 text-xs sm:text-sm font-semibold text-[#561269] hover:bg-purple-50 disabled:opacity-50 disabled:cursor-not-allowed transition cursor-pointer shadow-2xs shrink-0"
+            title="Export daftar pelamar internship ke CSV"
           >
-            <div className="flex items-center gap-2 truncate">
-              <Filter className="w-3.5 h-3.5 text-gray-400 shrink-0" />
-              <span className="truncate">
-                {statusFilterOptions.find((opt) => opt.value === appStatusFilter)?.label ||
-                  "Semua Status"}
-              </span>
-            </div>
-            <ChevronDown
-              className={`w-4 h-4 text-gray-400 shrink-0 transition-transform duration-200 ${
-                isStatusDropdownOpen ? "rotate-180" : ""
-              }`}
-            />
+            <Download className="w-4 h-4" />
+            <span>Export CSV</span>
           </button>
-
-          {isStatusDropdownOpen && (
-            <div className="absolute right-0 mt-1.5 w-full sm:w-48 bg-white border border-gray-100 rounded-xl shadow-lg z-30 py-1 overflow-hidden animate-fadeIn">
-              {statusFilterOptions.map((opt) => {
-                const isSelected = appStatusFilter === opt.value
-                return (
-                  <button
-                    key={opt.value}
-                    type="button"
-                    onClick={() => {
-                      setAppStatusFilter(opt.value)
-                      setIsStatusDropdownOpen(false)
-                    }}
-                    className={`w-full text-left px-3.5 py-2 text-xs flex items-center justify-between transition-colors cursor-pointer ${
-                      isSelected
-                        ? "bg-purple-50 text-[#561269] font-bold"
-                        : "text-gray-700 hover:bg-gray-50"
-                    }`}
-                  >
-                    <span>{opt.label}</span>
-                    {isSelected && <Check className="w-3.5 h-3.5 text-[#561269]" />}
-                  </button>
-                )
-              })}
-            </div>
-          )}
         </div>
       </div>
 
