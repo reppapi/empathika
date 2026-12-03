@@ -492,6 +492,25 @@ export class AdminController {
   }
 
   // ── Modul Manajemen Internship ──────────────────────────────────
+  private handleInternshipError = (
+    reply: FastifyReply,
+    err: any,
+    fallbackMessage: string,
+    notFoundStatus: 400 | 404 = 404
+  ) => {
+    if (err?.message?.includes('tidak ditemukan')) {
+      return reply.code(notFoundStatus).send({
+        success: false,
+        message: err.message,
+      })
+    }
+    reply.log.error(err)
+    return reply.code(500).send({
+      success: false,
+      message: fallbackMessage,
+    })
+  }
+
   getInternshipPublic = async (_request: FastifyRequest, reply: FastifyReply) => {
     try {
       const data = await this.service.getInternship(true) // Hanya yang isOpen
@@ -500,11 +519,7 @@ export class AdminController {
         data,
       })
     } catch (err: any) {
-      return reply.code(500).send({
-        success: false,
-        message: 'Gagal mengambil daftar posisi internship publik',
-        error: err.message,
-      })
+      return this.handleInternshipError(reply, err, 'Gagal mengambil daftar posisi internship publik')
     }
   }
 
@@ -516,11 +531,11 @@ export class AdminController {
         data,
       })
     } catch (err: any) {
-      return reply.code(500).send({
-        success: false,
-        message: 'Gagal mengambil daftar posisi internship untuk admin',
-        error: err.message,
-      })
+      return this.handleInternshipError(
+        reply,
+        err,
+        'Gagal mengambil daftar posisi internship untuk admin'
+      )
     }
   }
 
@@ -532,17 +547,7 @@ export class AdminController {
         data,
       })
     } catch (err: any) {
-      if (err?.message?.includes('tidak ditemukan')) {
-        return reply.code(404).send({
-          success: false,
-          message: err.message,
-        })
-      }
-      return reply.code(500).send({
-        success: false,
-        message: 'Gagal mengambil detail posisi internship',
-        error: err.message,
-      })
+      return this.handleInternshipError(reply, err, 'Gagal mengambil detail posisi internship')
     }
   }
 
@@ -568,11 +573,11 @@ export class AdminController {
         data: created,
       })
     } catch (err: any) {
-      return reply.code(500).send({
-        success: false,
-        message: 'Gagal menambahkan posisi internship ke database',
-        error: err.message,
-      })
+      return this.handleInternshipError(
+        reply,
+        err,
+        'Gagal menambahkan posisi internship ke database'
+      )
     }
   }
 
@@ -588,11 +593,7 @@ export class AdminController {
         data: updated,
       })
     } catch (err: any) {
-      return reply.code(500).send({
-        success: false,
-        message: 'Gagal memperbarui posisi internship',
-        error: err.message,
-      })
+      return this.handleInternshipError(reply, err, 'Gagal memperbarui posisi internship')
     }
   }
 
@@ -608,11 +609,7 @@ export class AdminController {
         data: updated,
       })
     } catch (err: any) {
-      return reply.code(500).send({
-        success: false,
-        message: 'Gagal mengubah status posisi internship',
-        error: err.message,
-      })
+      return this.handleInternshipError(reply, err, 'Gagal mengubah status posisi internship')
     }
   }
 
@@ -627,11 +624,7 @@ export class AdminController {
         message: 'Posisi internship berhasil dihapus dari database',
       })
     } catch (err: any) {
-      return reply.code(500).send({
-        success: false,
-        message: 'Gagal menghapus posisi internship',
-        error: err.message,
-      })
+      return this.handleInternshipError(reply, err, 'Gagal menghapus posisi internship')
     }
   }
 
@@ -647,11 +640,7 @@ export class AdminController {
         data: updated,
       })
     } catch (err: any) {
-      return reply.code(500).send({
-        success: false,
-        message: 'Gagal memperbarui posisi internship',
-        error: err.message,
-      })
+      return this.handleInternshipError(reply, err, 'Gagal memperbarui posisi internship')
     }
   }
 
@@ -666,11 +655,7 @@ export class AdminController {
         data,
       })
     } catch (err: any) {
-      return reply.code(500).send({
-        success: false,
-        message: 'Gagal mengambil data pelamar internship',
-        error: err.message,
-      })
+      return this.handleInternshipError(reply, err, 'Gagal mengambil data pelamar internship')
     }
   }
 
@@ -686,11 +671,7 @@ export class AdminController {
         data,
       })
     } catch (err: any) {
-      return reply.code(404).send({
-        success: false,
-        message: 'Pelamar internship tidak ditemukan',
-        error: err.message,
-      })
+      return this.handleInternshipError(reply, err, 'Gagal mengambil detail pelamar internship')
     }
   }
 
@@ -706,17 +687,7 @@ export class AdminController {
         data: created,
       })
     } catch (err: any) {
-      if (err?.message?.includes('tidak ditemukan')) {
-        return reply.code(400).send({
-          success: false,
-          message: err.message,
-        })
-      }
-      return reply.code(500).send({
-        success: false,
-        message: 'Gagal mengirimkan lamaran internship',
-        error: err.message,
-      })
+      return this.handleInternshipError(reply, err, 'Gagal mengirimkan lamaran internship', 400)
     }
   }
 
@@ -739,11 +710,11 @@ export class AdminController {
         data: updated,
       })
     } catch (err: any) {
-      return reply.code(500).send({
-        success: false,
-        message: 'Gagal memperbarui status lamaran internship',
-        error: err.message,
-      })
+      return this.handleInternshipError(
+        reply,
+        err,
+        'Gagal memperbarui status lamaran internship'
+      )
     }
   }
 
@@ -758,11 +729,7 @@ export class AdminController {
         message: 'Data pelamar internship berhasil dihapus dari database',
       })
     } catch (err: any) {
-      return reply.code(500).send({
-        success: false,
-        message: 'Gagal menghapus data pelamar internship',
-        error: err.message,
-      })
+      return this.handleInternshipError(reply, err, 'Gagal menghapus data pelamar internship')
     }
   }
 
