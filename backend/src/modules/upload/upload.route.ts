@@ -5,6 +5,10 @@ import { randomUUID } from 'node:crypto'
 import { authGuard } from '../../middlewares/auth-guard'
 import { hasAllowedDummyToken } from '../../middlewares/dev-bypass'
 import { verifyHasilAccessToken } from '../psikotes/hasil-token'
+import {
+  resolveBiroIdForAccount,
+  isDokumenKeyOwnedByBiro,
+} from '../../lib/biro-access'
 import { uploadToStorage, getSignedR2Url, isR2Configured } from '../../lib/r2-storage'
 
 const ALLOWED_MIME = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp', 'image/gif']
@@ -207,9 +211,14 @@ async function isAuthorizedForPrivateDokumen(
   if (hasAllowedDummyToken(request)) return true
   try {
     await request.jwtVerify()
-    const role = String((request.user as { role?: string } | undefined)?.role || '').toUpperCase()
-    if (role === 'ADMIN' || role === 'BIRO' || role === 'PSIKOLOG') {
+    const jwtUser = request.user as { id?: string; role?: string } | undefined
+    const role = String(jwtUser?.role || '').toUpperCase()
+    if (role === 'ADMIN' || role === 'PSIKOLOG') {
       return true
+    }
+    if (role === 'BIRO') {
+      const biroId = await resolveBiroIdForAccount(request.server.prisma, jwtUser?.id)
+      return isDokumenKeyOwnedByBiro(request.server.prisma, key, biroId)
     }
   } catch {
     // Lanjut cek token akses booking peserta

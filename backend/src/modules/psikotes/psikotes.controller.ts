@@ -2,6 +2,10 @@
 import type { FastifyRequest, FastifyReply, FastifyInstance } from 'fastify'
 import { PsikotesService } from './psikotes.service'
 import { hasAllowedDummyToken } from '../../middlewares/dev-bypass'
+import {
+  resolveBiroIdForAccount,
+  isBookingPsikotesOwnedByBiro,
+} from '../../lib/biro-access'
 import type {
   CreatePsikotesInput,
   UpdatePsikotesInput,
@@ -156,46 +160,7 @@ export class PsikotesController {
   }
 
   private async getBiroIdForUser(userId?: string): Promise<string | undefined> {
-    if (!userId) return undefined
-    try {
-      const account = await (this.fastify as any).prisma.account.findUnique({
-        where: { id: userId },
-        select: {
-          id: true,
-          id_biro: true,
-          biro: { select: { id: true } },
-          owned_biro: { select: { id: true } },
-        },
-      })
-      if (!account) {
-        const directBiro = await (this.fastify as any).prisma.biro.findUnique({
-          where: { id: userId },
-          select: { id: true },
-        })
-        return directBiro?.id
-      }
-      if (account.owned_biro && account.owned_biro.length > 0) {
-        return account.owned_biro[0].id
-      }
-      if (account.id_biro) {
-        return account.id_biro
-      }
-      if (account.biro?.id) {
-        return account.biro.id
-      }
-      const biroFound = await (this.fastify as any).prisma.biro.findFirst({
-        where: {
-          OR: [
-            { id_account: userId },
-            { id: userId },
-          ],
-        },
-        select: { id: true },
-      })
-      return biroFound?.id
-    } catch {
-      return undefined
-    }
+    return resolveBiroIdForAccount((this.fastify as any).prisma, userId)
   }
 
   private async resolveBiroIdFromRequest(request: FastifyRequest): Promise<string | undefined> {
@@ -418,8 +383,25 @@ export class PsikotesController {
       if (!isAdmin && request.headers.authorization) {
         try {
           await (request as any).jwtVerify()
-          const role = ((request as any).user as any)?.role
-          isAdmin = role === 'ADMIN' || role === 'BIRO' || role === 'PSIKOLOG'
+          const jwtUser = (request as any).user as { id?: string; role?: string } | undefined
+          const role = jwtUser?.role
+          if (role === 'ADMIN' || role === 'PSIKOLOG') {
+            isAdmin = true
+          } else if (role === 'BIRO') {
+            const biroId = await this.getBiroIdForUser(jwtUser?.id)
+            const owned = await isBookingPsikotesOwnedByBiro(
+              (this.fastify as any).prisma,
+              request.params.bookingId,
+              biroId
+            )
+            if (!owned) {
+              return reply.code(403).send({
+                success: false,
+                message: 'Akses ditolak - hasil asesmen bukan milik biro Anda',
+              })
+            }
+            isAdmin = true
+          }
         } catch {
           isAdmin = false
         }
