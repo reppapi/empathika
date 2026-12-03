@@ -354,7 +354,7 @@ export async function seedCDI(prisma: PrismaClient) {
 
   // 2. Produk Paket CDI (Gratis - Rp 0)
   console.log('\n--- Menyemai Produk Paket CDI (Gratis) ---')
-  const judulPaket = 'Tes Depresi Anak dan Remaja'
+  const judulPaket = 'Tes Depresi Anak & Remaja (CDI)'
   let paket = await prisma.paketPsikotes.findFirst({
     where: {
       OR: [

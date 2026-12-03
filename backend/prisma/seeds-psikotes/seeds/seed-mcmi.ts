@@ -226,7 +226,7 @@ export async function seedMCMI(prisma: PrismaClient) {
   console.log(`    ✓ AlatUkur: ${alatUkur.nama} (${alatUkur.kode})`)
 
   // 2. Produk Paket MCMI-IV (Berbayar)
-  const judulPaket = 'Tes Kepribadian dan Pola Klinis'
+  const judulPaket = 'Tes Kepribadian dan Pola Klinis (MCMI-IV)'
   let paket = await prisma.paketPsikotes.findFirst({
     where: {
       OR: [
