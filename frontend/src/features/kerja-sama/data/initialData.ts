@@ -335,7 +335,7 @@ export const INITIAL_FORMULIR_CONFIGS: FormulirConfigItem[] = [
         label: "Upload Proposal Kerja Sama (Opsional)",
         key: "proposalKerjaSama",
         type: "file",
-        placeholder: "Pilih file proposal (PDF, DOC, DOCX, maks 15MB)",
+        placeholder: "Pilih file proposal (PDF, DOC, DOCX, maks 1.000 KB)",
         required: false,
       },
     ],

@@ -29,7 +29,7 @@ export default async function kerjaSamaRoutes(fastify: FastifyInstance) {
     ],
     schema: {
       tags: ['Kerja Sama - Leads'],
-      summary: 'Upload dokumen proposal kerja sama (PDF, DOC, DOCX, XLS, XLSX, Gambar, maks 15MB)',
+      summary: 'Upload dokumen proposal kerja sama (PDF, DOC, DOCX, XLS, XLSX, Gambar, maks 1.000 KB)',
       consumes: ['multipart/form-data'],
     },
     validatorCompiler: () => () => true,

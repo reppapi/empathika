@@ -254,7 +254,7 @@ export class KerjaSamaController {
         })
       }
 
-      const MAX_SIZE = 15 * 1024 * 1024 // 15MB
+      const MAX_SIZE = 1000 * 1024 // 1.000 KB
       let totalBytes = 0
       const chunks: Buffer[] = []
 
@@ -263,7 +263,7 @@ export class KerjaSamaController {
         if (totalBytes > MAX_SIZE) {
           return reply.code(413).send({
             success: false,
-            message: 'Ukuran file terlalu besar. Maksimal 15MB.',
+            message: 'Ukuran file terlalu besar. Maksimal 1.000 KB.',
           })
         }
         chunks.push(chunk)
