@@ -90,7 +90,7 @@ export async function seedRCMAS(prisma: PrismaClient) {
 
   // 2. Produk Paket RCMAS (Gratis)
   console.log('\n--- Menyemai Produk Paket RCMAS (Gratis) ---')
-  const judulPaket = 'Tes Kecemasan Anak dan Remaja'
+  const judulPaket = 'Tes Kecemasan Anak & Remaja (RCMAS)'
   let paket = await prisma.paketPsikotes.findFirst({
     where: {
       OR: [

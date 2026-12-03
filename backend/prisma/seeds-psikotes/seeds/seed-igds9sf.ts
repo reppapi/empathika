@@ -90,7 +90,7 @@ export async function seedIGDS9SF(prisma: PrismaClient) {
 
   // 2. Produk Paket IGDS9-SF (Gratis)
   console.log('\n--- Menyemai Produk Paket IGDS9-SF (Gratis) ---')
-  const judulPaket = 'Tes Kebiasaan Bermain Game'
+  const judulPaket = 'Tes Kecanduan Game (IGDS9-SF)'
   let paket = await prisma.paketPsikotes.findFirst({
     where: {
       OR: [

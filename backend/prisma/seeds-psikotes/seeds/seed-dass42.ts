@@ -122,7 +122,7 @@ export async function seedDASS42(prisma: PrismaClient) {
 
   // 2. Produk Paket DASS-42 (Berbayar)
   console.log('\n--- Menyemai Produk Paket DASS-42 (Berbayar) ---')
-  const judulPaketDASS42 = 'Tes Depresi, Kecemasan, dan Stres'
+  const judulPaketDASS42 = 'Tes Depresi, Kecemasan & Stres (DASS-42)'
   let paketDASS42 = await prisma.paketPsikotes.findFirst({
     where: {
       OR: [

@@ -174,7 +174,7 @@ export async function seedPBQ(prisma: PrismaClient) {
   console.log(`    ✓ AlatUkur: ${alatUkur.nama} (${alatUkur.kode})`)
 
   // 2. Produk Paket PBQ (Berbayar - Rp 75.000, perlu review psikolog)
-  const judulPaket = 'Tes Keyakinan dan Pola Kepribadian'
+  const judulPaket = 'Tes Pola Kepribadian (PBQ)'
   let paket = await prisma.paketPsikotes.findFirst({
     where: {
       OR: [
