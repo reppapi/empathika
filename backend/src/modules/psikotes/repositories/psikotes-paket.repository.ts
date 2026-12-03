@@ -6,6 +6,7 @@ import type {
   PsikotesQueryInput,
 } from '../psikotes.schema'
 import { getAlatUkur } from '../alat-ukur'
+import { resolvePaketForAsesmenLayanan } from './layanan-paket.helper'
 
 export class PsikotesPaketRepository {
   constructor(private prisma: PrismaClient) {}
@@ -106,11 +107,10 @@ export class PsikotesPaketRepository {
 
     // Jika id berasal dari Layanan Asesmen, resolve ke PaketPsikotes berbayar terkait
     if (!item) {
-      const layanan = await this.prisma.layanan.findUnique({ where: { id } }).catch(() => null)
-      if (layanan) {
-        const t = (layanan.tarif_tenaga_ahli as any) || {}
-        const linkedPaketId = t?.id_paket_psikotes || t?.asesmen?.id_paket_psikotes || null
-        const includeSpec = {
+      const resolved = await resolvePaketForAsesmenLayanan(this.prisma, id, {
+        allowDraft,
+        fallbackToLatest: true,
+        include: {
           soal_psikotes: {
             include: {
               pilihan_jawaban: { orderBy: { label: 'asc' as const } },
@@ -120,43 +120,9 @@ export class PsikotesPaketRepository {
           interpretasi_psikotes: { orderBy: { min_skor: 'asc' as const } },
           alat_ukur: true,
           _count: { select: { booking_psikotes: true } },
-        }
-
-        if (linkedPaketId) {
-          item = await this.prisma.paketPsikotes.findFirst({
-            where: {
-              id: String(linkedPaketId),
-              ...(allowDraft ? {} : { status: { in: ['PUBLISHED', 'published', 'AKTIF', 'aktif'] } }),
-            },
-            include: includeSpec,
-          })
-        }
-
-        if (!item) {
-          item = await this.prisma.paketPsikotes.findFirst({
-            where: {
-              jenis_akses: 'BERBAYAR',
-              ...(allowDraft ? {} : { status: { in: ['PUBLISHED', 'published', 'AKTIF', 'aktif'] } }),
-              OR: [
-                { judul: { equals: layanan.nama, mode: 'insensitive' } },
-                { judul: { contains: layanan.nama, mode: 'insensitive' } },
-              ],
-            },
-            include: includeSpec,
-          })
-        }
-
-        if (!item) {
-          item = await this.prisma.paketPsikotes.findFirst({
-            where: {
-              jenis_akses: 'BERBAYAR',
-              ...(allowDraft ? {} : { status: { in: ['PUBLISHED', 'published', 'AKTIF', 'aktif'] } }),
-            },
-            orderBy: { createdAt: 'desc' },
-            include: includeSpec,
-          })
-        }
-      }
+        },
+      })
+      item = resolved.paket
     }
 
     if (!item) return null

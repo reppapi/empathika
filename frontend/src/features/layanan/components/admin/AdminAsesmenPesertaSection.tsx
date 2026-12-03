@@ -35,7 +35,7 @@ export default function AdminAsesmenPesertaSection({
   const loadPeserta = useCallback(async () => {
     setIsLoading(true);
     try {
-      const res = await psikotesService.getPeserta({ jenis_akses: "BERBAYAR" });
+      const res = await psikotesService.getPeserta({ jenis_akses: "BERBAYAR", is_asesmen_online: true });
       if (res && res.success && res.data) {
         const rawItems = Array.isArray(res.data.items) ? res.data.items : [];
         const asesmenOnly = rawItems.filter((it: any) => Boolean(it.is_asesmen_online));
@@ -84,6 +84,9 @@ export default function AdminAsesmenPesertaSection({
             : null,
         }));
         setPesertaList(mapped);
+        if (typeof window !== "undefined") {
+          window.dispatchEvent(new Event("empathika_psikotes_updated"));
+        }
       }
     } catch (err) {
       console.error("Gagal memuat daftar peserta asesmen online:", err);
@@ -231,6 +234,7 @@ export default function AdminAsesmenPesertaSection({
       }
     } catch (err: any) {
       onNotify?.(err?.response?.data?.message || "Gagal menugaskan psikolog.");
+      throw err;
     }
   };
 

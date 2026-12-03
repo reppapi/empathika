@@ -145,12 +145,16 @@ export default function AsesmenJadwalClient() {
     }
 
     const finalWeekday = formatRp(
-      weekdayParam || (hariParam === "weekday" && hargaParam ? hargaParam : undefined) || dbOfflineWk,
+      Number(dbOfflineWk) > 0
+        ? dbOfflineWk
+        : weekdayParam || (hariParam === "weekday" && hargaParam ? hargaParam : undefined),
       basePkg.weekday
     )
 
     const finalWeekend = formatRp(
-      weekendParam || (hariParam === "weekend" && hargaParam ? hargaParam : undefined) || dbOfflineWknd,
+      Number(dbOfflineWknd) > 0
+        ? dbOfflineWknd
+        : weekendParam || (hariParam === "weekend" && hargaParam ? hargaParam : undefined),
       basePkg.weekend
     )
 

@@ -65,7 +65,7 @@ export default function AdminPsikotesClient({ isBiroContext = false }: AdminPsik
   const loadPesertaFromBackend = async () => {
     setIsLoadingPeserta(true);
     try {
-      const res = await psikotesService.getPeserta({ jenis_akses: "BERBAYAR" });
+      const res = await psikotesService.getPeserta({ jenis_akses: "BERBAYAR", is_asesmen_online: false });
       if (res && res.success && res.data) {
         setPesertaSummary(res.data.summary);
         const rawItems = Array.isArray(res.data.items) ? res.data.items : [];

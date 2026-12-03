@@ -9,6 +9,7 @@ import type {
 import { createHasilAccessToken, verifyHasilAccessToken } from '../hasil-token'
 import { determineKategoriPeserta } from './peserta-kategori.helper'
 import { purgeExpiredPsikotesData } from './retensi-psikotes.helper'
+import { resolvePaketForAsesmenLayanan, type AsesmenOnlineMeta } from './layanan-paket.helper'
 
 export class PsikotesBookingRepository {
   constructor(private prisma: PrismaClient) {}
@@ -45,50 +46,15 @@ export class PsikotesBookingRepository {
       })
 
       // 1b. Cek apakah rawPaketId berasal dari Layanan Asesmen (Online)
-      let asesmenOnlineMeta: {
-        is_asesmen_online: boolean
-        id_layanan_asesmen: string
-        nama_layanan_asesmen: string
-        online_price?: number
-      } | null = null
+      let asesmenOnlineMeta: AsesmenOnlineMeta | null = null
 
       if (!paket) {
-        const matchedLayanan = await tx.layanan.findFirst({
-          where: isUuid ? { id: rawPaketId } : { nama: { equals: rawPaketId, mode: 'insensitive' as const } },
+        const resolved = await resolvePaketForAsesmenLayanan(tx, rawPaketId, {
+          matchByName: true,
+          fallbackToLatest: true,
         })
-
-        if (matchedLayanan) {
-          const t = (matchedLayanan.tarif_tenaga_ahli as any) || {}
-          const linkedPaketId = t?.id_paket_psikotes || t?.asesmen?.id_paket_psikotes || null
-          const rawOnlinePrice =
-            Number(t?.asesmen?.online ?? t?.online ?? matchedLayanan.harga_weekday ?? 0) || 0
-
-          asesmenOnlineMeta = {
-            is_asesmen_online: true,
-            id_layanan_asesmen: matchedLayanan.id,
-            nama_layanan_asesmen: matchedLayanan.nama,
-            online_price: rawOnlinePrice,
-          }
-
-          if (linkedPaketId) {
-            paket = await tx.paketPsikotes.findFirst({
-              where: { id: String(linkedPaketId), status: 'PUBLISHED' },
-            })
-          }
-
-          if (!paket) {
-            paket = await tx.paketPsikotes.findFirst({
-              where: {
-                jenis_akses: 'BERBAYAR',
-                status: 'PUBLISHED',
-                OR: [
-                  { judul: { equals: matchedLayanan.nama, mode: 'insensitive' } },
-                  { judul: { contains: matchedLayanan.nama, mode: 'insensitive' } },
-                ],
-              },
-            })
-          }
-        }
+        paket = resolved.paket
+        asesmenOnlineMeta = resolved.asesmenOnlineMeta
       }
 
       if (!paket) {
@@ -236,7 +202,8 @@ export class PsikotesBookingRepository {
         (input.status_pembayaran as StatusPembayaran) || 'PAID'
 
       // 6. Buat kode transaksi unik
-      const kodeTransaksi = input.kode_transaksi || `PSI-${generateOrderId()}`
+      const kodePrefix = asesmenOnlineMeta ? 'ASM' : 'PSI'
+      const kodeTransaksi = input.kode_transaksi || `${kodePrefix}-${generateOrderId()}`
 
       // 7. Simpan Transaksi ke tabel transaksis
       const effectiveBiroId = idBiro || client.id_biro || null
@@ -276,10 +243,12 @@ export class PsikotesBookingRepository {
           where: { id: booking.id },
           data: {
             id_transaksi: transaksi.id,
-            kode_akses: booking.kode_akses || kodeTransaksi,
+            kode_akses: asesmenOnlineMeta ? kodeTransaksi : (booking.kode_akses || kodeTransaksi),
             status_pengerjaan: 'BELUM_MULAI',
             ...(asesmenOnlineMeta
               ? {
+                  id_layanan: asesmenOnlineMeta.id_layanan_asesmen,
+                  is_asesmen_online: true,
                   riwayat_kesehatan: {
                     ...((booking.riwayat_kesehatan as Record<string, any>) || {}),
                     is_asesmen_online: true,
@@ -314,6 +283,8 @@ export class PsikotesBookingRepository {
             status_pengerjaan: 'BELUM_MULAI',
             ...(asesmenOnlineMeta
               ? {
+                  id_layanan: asesmenOnlineMeta.id_layanan_asesmen,
+                  is_asesmen_online: true,
                   riwayat_kesehatan: {
                     is_asesmen_online: true,
                     id_layanan_asesmen: asesmenOnlineMeta.id_layanan_asesmen,
@@ -497,6 +468,12 @@ export class PsikotesBookingRepository {
             },
           },
         },
+        layanan: {
+          select: {
+            id: true,
+            nama: true,
+          },
+        },
         client: {
           select: {
             id: true,
@@ -615,8 +592,9 @@ export class PsikotesBookingRepository {
       const paketJudul = normalizeSlug(booking.paket.judul)
 
       const riwayatMeta = (booking.riwayat_kesehatan as Record<string, any>) || {}
-      const layananAsesmenId = riwayatMeta?.id_layanan_asesmen
-        ? normalizeSlug(String(riwayatMeta.id_layanan_asesmen))
+      const resolvedLayananId = booking.id_layanan || riwayatMeta?.id_layanan_asesmen
+      const layananAsesmenId = resolvedLayananId
+        ? normalizeSlug(String(resolvedLayananId))
         : ''
 
       const isMatch =
@@ -727,9 +705,9 @@ export class PsikotesBookingRepository {
       kode_akses: effectiveKode,
       status_pengerjaan: booking.status_pengerjaan,
       test_id: booking.id_paket,
-      id_layanan_asesmen: riwayatMetaOut?.id_layanan_asesmen || null,
-      is_asesmen_online: Boolean(riwayatMetaOut?.is_asesmen_online),
-      judul_paket: riwayatMetaOut?.nama_layanan_asesmen || booking.paket.judul,
+      id_layanan_asesmen: booking.id_layanan || riwayatMetaOut?.id_layanan_asesmen || null,
+      is_asesmen_online: Boolean(booking.is_asesmen_online || riwayatMetaOut?.is_asesmen_online),
+      judul_paket: booking.layanan?.nama || riwayatMetaOut?.nama_layanan_asesmen || booking.paket.judul,
       nama_pembeli: booking.client.nama,
       peserta: booking.peserta_psikotes
         ? {

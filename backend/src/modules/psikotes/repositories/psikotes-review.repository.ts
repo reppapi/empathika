@@ -164,6 +164,12 @@ export class PsikotesReviewRepository {
               perlu_review_psikolog: true,
             },
           },
+          layanan: {
+            select: {
+              id: true,
+              nama: true,
+            },
+          },
           transaksi: {
             include: {
               biro_tenant: {
@@ -234,6 +240,7 @@ export class PsikotesReviewRepository {
         const isClaimed = b.status_pengerjaan === 'MENUNGGU_REVIEW' && Boolean(b.id_psikolog)
         const lockAgeMs = b.updatedAt ? Date.now() - new Date(b.updatedAt).getTime() : 0
         const isStaleClaim = isClaimed && lockAgeMs > 24 * 60 * 60 * 1000
+        const riwayatMeta = (b.riwayat_kesehatan as Record<string, any>) || {}
 
         return {
           id: b.id,
@@ -243,7 +250,8 @@ export class PsikotesReviewRepository {
           claimed_at: b.id_psikolog ? (claimedMap.get(b.id) || b.updatedAt) : null,
           is_stale_claim: isStaleClaim,
           kode_akses: b.kode_akses || b.transaksi?.kode_transaksi || null,
-          nama_paket: b.paket.judul,
+          nama_paket: (b as any).layanan?.nama || riwayatMeta?.nama_layanan_asesmen || b.paket.judul,
+          is_asesmen_online: Boolean((b as any).is_asesmen_online || riwayatMeta?.is_asesmen_online),
           nama_biro: (b.client as any)?.biro?.nama_biro || (b.transaksi as any)?.biro_tenant?.nama_biro || 'Empathika (Pusat)',
           is_biro: Boolean((b.client as any)?.biro?.nama_biro || (b.transaksi as any)?.biro_tenant?.nama_biro),
           jenis_akses: b.paket.jenis_akses === 'GRATIS' ? 'Gratis' : 'Berbayar',

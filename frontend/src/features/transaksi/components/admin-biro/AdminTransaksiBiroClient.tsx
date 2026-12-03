@@ -75,7 +75,12 @@ function normalizeTransaksi(raw: any) {
     }
   }
 
-  const rawKodePesanan = booking.kode_pesanan || bookingEvent.kode_tiket || (bookingPsikotes.id ? ("EMP-PSI-" + raw.id?.slice(0, 8)?.toUpperCase()) : "") || ""
+  const isAsesmenOnlineTrx =
+    Boolean((bookingPsikotes.riwayat_kesehatan as any)?.is_asesmen_online) ||
+    String(bookingPsikotes.kode_akses || "").toUpperCase().startsWith("ASM-") ||
+    String(raw.kode_transaksi || "").toUpperCase().startsWith("ASM-")
+  const psikotesFallbackPrefix = isAsesmenOnlineTrx ? "EMP-ASM-" : "EMP-PSI-"
+  const rawKodePesanan = booking.kode_pesanan || bookingEvent.kode_tiket || (bookingPsikotes.id ? (bookingPsikotes.kode_akses || (psikotesFallbackPrefix + raw.id?.slice(0, 8)?.toUpperCase())) : "") || ""
   const rawKodeTransaksi = raw.kode_transaksi || raw.order_id || raw.id?.slice(0, 8)?.toUpperCase() || "-"
   const formattedKodePesanan = formatOrderId(rawKodePesanan || rawKodeTransaksi)
   const formattedOrderId = rawKodeTransaksi !== "-" ? rawKodeTransaksi : formattedKodePesanan

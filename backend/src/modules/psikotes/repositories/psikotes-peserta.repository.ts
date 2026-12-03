@@ -1,5 +1,5 @@
 /** Sub-repository pencarian peserta dan manajemen retensi berkala data psikotes */
-import type { PrismaClient } from '@prisma/client'
+import { Prisma, type PrismaClient } from '@prisma/client'
 import type { PesertaQueryInput } from '../psikotes.schema'
 import { formatIndonesianPhone } from '../../../utils'
 import { determineKategoriPeserta } from './peserta-kategori.helper'
@@ -35,6 +35,29 @@ export class PsikotesPesertaRepository {
         ]
       : []
 
+    const asesmenFilter =
+      params?.is_asesmen_online === true
+        ? [
+            {
+              OR: [
+                { is_asesmen_online: true },
+                { riwayat_kesehatan: { path: ['is_asesmen_online'], equals: true } },
+              ],
+            },
+          ]
+        : params?.is_asesmen_online === false
+          ? [
+              {
+                is_asesmen_online: false,
+                OR: [
+                  { riwayat_kesehatan: { equals: Prisma.DbNull } },
+                  { riwayat_kesehatan: { equals: Prisma.JsonNull } },
+                  { NOT: { riwayat_kesehatan: { path: ['is_asesmen_online'], equals: true } } },
+                ],
+              },
+            ]
+          : []
+
     // 1. Filter: HANYA peserta berbayar resmi (memiliki transaksi atau hasil tes/peserta & bukan tamu anonim)
     const where: any = {
       paket: {
@@ -48,7 +71,7 @@ export class PsikotesPesertaRepository {
         { hasil_tes: { isNot: null } },
         { peserta_psikotes: { isNot: null } },
       ],
-      AND: [nonExpiredFilter, ...biroFilter],
+      AND: [nonExpiredFilter, ...biroFilter, ...asesmenFilter],
     }
 
     if (params?.search) {
@@ -80,7 +103,7 @@ export class PsikotesPesertaRepository {
         { hasil_tes: { isNot: null } },
         { peserta_psikotes: { isNot: null } },
       ],
-      AND: [nonExpiredFilter, ...biroFilter],
+      AND: [nonExpiredFilter, ...biroFilter, ...asesmenFilter],
     }
 
     const [totalBerbayar, totalSelesai, totalMenungguReview, totalGratis, items] = await Promise.all([
@@ -131,6 +154,12 @@ export class PsikotesPesertaRepository {
               jenis_akses: true,
               harga: true,
               perlu_review_psikolog: true,
+            },
+          },
+          layanan: {
+            select: {
+              id: true,
+              nama: true,
             },
           },
           transaksi: {
@@ -241,10 +270,10 @@ export class PsikotesPesertaRepository {
         return {
           id: b.id,
           id_paket: b.id_paket,
-          nama_paket: riwayatMeta?.nama_layanan_asesmen || b.paket.judul,
-          is_asesmen_online: Boolean(riwayatMeta?.is_asesmen_online),
-          id_layanan_asesmen: riwayatMeta?.id_layanan_asesmen || null,
-          nama_layanan_asesmen: riwayatMeta?.nama_layanan_asesmen || null,
+          nama_paket: b.layanan?.nama || riwayatMeta?.nama_layanan_asesmen || b.paket.judul,
+          is_asesmen_online: Boolean(b.is_asesmen_online || riwayatMeta?.is_asesmen_online),
+          id_layanan_asesmen: b.id_layanan || riwayatMeta?.id_layanan_asesmen || null,
+          nama_layanan_asesmen: b.layanan?.nama || riwayatMeta?.nama_layanan_asesmen || null,
           kode_akses: b.kode_akses || (b.transaksi as any)?.kode_transaksi || null,
           jenis_akses: b.paket.jenis_akses === 'GRATIS' ? 'Gratis' : 'Berbayar',
           harga: b.paket.harga,

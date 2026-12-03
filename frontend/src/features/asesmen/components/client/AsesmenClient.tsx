@@ -209,23 +209,10 @@ export default function AsesmenClient() {
   const activeOfflinePrice =
     selectedOfflinePlan === "weekend" ? selectedAsesmen.weekend : selectedAsesmen.weekday
 
-  const offlineGuidelines = [
-    "Hadir di klinik maksimal 15 menit sebelum sesi dimulai untuk proses registrasi ulang.",
-    "Membawa kartu identitas diri yang masih berlaku (KTP / Kartu Pelajar / Mahasiswa).",
-    "Pastikan kondisi fisik cukup istirahat agar hasil asesmen lebih optimal.",
-    "Pemilihan tanggal dan jam sesi dilakukan pada halaman penjadwalan berikutnya.",
-  ]
-
-  const onlineGuidelines =
-    selectedAsesmen.guidelines.length > 0
-      ? selectedAsesmen.guidelines
-      : [
-          "Pastikan koneksi internet stabil selama proses pengerjaan berlangsung.",
-          "Kerjakan di tempat yang tenang tanpa gangguan agar hasil lebih akurat.",
-          "Jawablah setiap pernyataan dengan jujur sesuai kondisi Anda saat ini.",
-        ]
-
-  const activeGuidelines = metode === "offline" ? offlineGuidelines : onlineGuidelines
+  const activeGuidelines =
+    metode === "offline"
+      ? selectedAsesmen.offlineGuidelines
+      : selectedAsesmen.guidelines
 
   return (
     <div className="w-full font-sans bg-[#f8f9fa] pt-24 sm:pt-28 pb-24">
@@ -274,45 +261,47 @@ export default function AsesmenClient() {
               </div>
 
               {/* Guidelines */}
-              <div>
-                <h2 className="text-lg sm:text-xl font-bold text-gray-900 mb-3.5 flex items-center gap-2 tracking-tight">
-                  <svg
-                    className="w-5 h-5 text-[#d97706]"
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth="2"
-                      d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"
-                    />
-                  </svg>
-                  {metode === "offline" ? "Panduan Sesi Tatap Muka" : "Panduan Pengisian"}
-                </h2>
-                <div className="bg-amber-50/60 rounded-2xl p-5 sm:p-6 border border-amber-100 shadow-xs">
-                  <ul className="space-y-3">
-                    {activeGuidelines.map((guide, idx) => (
-                      <li key={idx} className="flex items-start gap-3">
-                        <span className="w-6 h-6 rounded-full bg-white flex items-center justify-center font-bold text-[#d97706] shadow-xs shrink-0 text-xs border border-amber-200/50 mt-0.5">
-                          {idx + 1}
-                        </span>
-                        <span className="text-gray-700 leading-relaxed text-sm font-normal">
-                          {guide}
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
-                  <div className="mt-4 pt-3.5 border-t border-amber-200/50">
-                    <p className="text-gray-600 text-xs sm:text-sm font-medium leading-relaxed text-center">
-                      {metode === "offline"
-                        ? "Tim psikolog kami siap mendampingi sesi asesmen tatap muka Anda dengan nyaman dan profesional."
-                        : "Selamat mengerjakan! Semoga asesmen ini membantu Anda mendapatkan gambaran yang jelas dan akurat."}
-                    </p>
+              {activeGuidelines.length > 0 && (
+                <div>
+                  <h2 className="text-lg sm:text-xl font-bold text-gray-900 mb-3.5 flex items-center gap-2 tracking-tight">
+                    <svg
+                      className="w-5 h-5 text-[#d97706]"
+                      fill="none"
+                      stroke="currentColor"
+                      viewBox="0 0 24 24"
+                    >
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        strokeWidth="2"
+                        d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"
+                      />
+                    </svg>
+                    {metode === "offline" ? "Panduan Sesi Tatap Muka" : "Panduan Pengisian"}
+                  </h2>
+                  <div className="bg-amber-50/60 rounded-2xl p-5 sm:p-6 border border-amber-100 shadow-xs">
+                    <ul className="space-y-3">
+                      {activeGuidelines.map((guide, idx) => (
+                        <li key={idx} className="flex items-start gap-3">
+                          <span className="w-6 h-6 rounded-full bg-white flex items-center justify-center font-bold text-[#d97706] shadow-xs shrink-0 text-xs border border-amber-200/50 mt-0.5">
+                            {idx + 1}
+                          </span>
+                          <span className="text-gray-700 leading-relaxed text-sm font-normal">
+                            {guide}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                    <div className="mt-4 pt-3.5 border-t border-amber-200/50">
+                      <p className="text-gray-600 text-xs sm:text-sm font-medium leading-relaxed text-center">
+                        {metode === "offline"
+                          ? "Tim psikolog kami siap mendampingi sesi asesmen tatap muka Anda dengan nyaman dan profesional."
+                          : "Selamat mengerjakan! Semoga asesmen ini membantu Anda mendapatkan gambaran yang jelas dan akurat."}
+                      </p>
+                    </div>
                   </div>
                 </div>
-              </div>
+              )}
             </div>
           </div>
 
@@ -376,8 +365,8 @@ export default function AsesmenClient() {
                 )}
               </div>
 
-              {/* Info Spesifikasi Layanan (Hanya Offline) */}
-              {metode === "offline" && (
+              {/* Info Spesifikasi Layanan (Hanya Offline jika durasi terisi di DB) */}
+              {metode === "offline" && selectedAsesmen.duration && (
                 <div className="flex items-center justify-between gap-3 py-3 border-y border-gray-100">
                   <span className="text-[11px] font-bold uppercase tracking-wider text-gray-400">
                     Estimasi Durasi Sesi
@@ -438,15 +427,17 @@ export default function AsesmenClient() {
                       </div>
                     </div>
 
-                    <div className="space-y-2 border-t border-purple-100/80 pt-3 text-xs text-gray-700">
-                      <p className="font-bold text-gray-900">Termasuk dalam sesi ini:</p>
-                      {selectedAsesmen.offlineBenefits.map((item, idx) => (
-                        <div key={idx} className="flex items-start gap-2">
-                          <Check className="w-4 h-4 text-[#561269] shrink-0 mt-0.5" />
-                          <span className="leading-snug">{item}</span>
-                        </div>
-                      ))}
-                    </div>
+                    {selectedAsesmen.offlineBenefits.length > 0 && (
+                      <div className="space-y-2 border-t border-purple-100/80 pt-3 text-xs text-gray-700">
+                        <p className="font-bold text-gray-900">Termasuk dalam sesi ini:</p>
+                        {selectedAsesmen.offlineBenefits.map((item, idx) => (
+                          <div key={idx} className="flex items-start gap-2">
+                            <Check className="w-4 h-4 text-[#561269] shrink-0 mt-0.5" />
+                            <span className="leading-snug">{item}</span>
+                          </div>
+                        ))}
+                      </div>
+                    )}
 
                     {!allowsOffline ? (
                       <button
@@ -482,15 +473,17 @@ export default function AsesmenClient() {
                     </div>
                   </div>
 
-                  <div className="space-y-2 border-t border-purple-100/80 pt-3 text-xs text-gray-700">
-                    <p className="font-bold text-gray-900">Termasuk dalam paket ini:</p>
-                    {selectedAsesmen.onlineBenefits.map((item, idx) => (
-                      <div key={idx} className="flex items-start gap-2">
-                        <Check className="w-4 h-4 text-[#561269] shrink-0 mt-0.5" />
-                        <span className="leading-snug">{item}</span>
-                      </div>
-                    ))}
-                  </div>
+                  {selectedAsesmen.onlineBenefits.length > 0 && (
+                    <div className="space-y-2 border-t border-purple-100/80 pt-3 text-xs text-gray-700">
+                      <p className="font-bold text-gray-900">Termasuk dalam paket ini:</p>
+                      {selectedAsesmen.onlineBenefits.map((item, idx) => (
+                        <div key={idx} className="flex items-start gap-2">
+                          <Check className="w-4 h-4 text-[#561269] shrink-0 mt-0.5" />
+                          <span className="leading-snug">{item}</span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
 
                   {!allowsOnline ? (
                     <button
@@ -582,7 +575,7 @@ export default function AsesmenClient() {
                   required
                   value={ticketKode}
                   onChange={(e) => setTicketKode(e.target.value.toUpperCase())}
-                  placeholder="Contoh: PSI-20261107-1234"
+                  placeholder="Contoh: ASM-1234"
                   className="w-full px-4 py-3 rounded-xl border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#561269] focus:border-transparent font-mono uppercase"
                 />
               </div>

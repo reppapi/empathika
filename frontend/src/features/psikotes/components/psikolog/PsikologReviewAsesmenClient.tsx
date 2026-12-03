@@ -406,7 +406,7 @@ export default function PsikologReviewAsesmenClient() {
           </div>
         )}
 
-        <div className="overflow-x-auto admin-table-scrollbar max-h-[520px] overflow-y-auto">
+        <div className="overflow-x-auto admin-table-scrollbar max-h-[400px] overflow-y-auto">
           <table className="w-full text-left text-xs">
             <thead className="sticky top-0 z-10 bg-[#FAF8FB] text-gray-600 font-bold uppercase tracking-wider border-b border-gray-200">
               <tr>

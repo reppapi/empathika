@@ -441,8 +441,13 @@ export class PsikotesPengerjaanRepository {
         })
       }
 
+      let effectiveStatusPengerjaan: 'MENUNGGU_REVIEW' | 'SELESAI' = targetStatusPengerjaan
+
       // Jika ada booking berjalan yang sudah ada, klaim secara atomik agar tidak terjadi submit ganda bersamaan
       if (booking && !booking.hasil_tes) {
+        if (booking.is_asesmen_online || (booking.riwayat_kesehatan as any)?.is_asesmen_online) {
+          effectiveStatusPengerjaan = 'MENUNGGU_REVIEW'
+        }
         if (booking.transaksi && booking.transaksi.status_pembayaran !== 'PAID') {
           throw Object.assign(
             new Error('Pembayaran tiket belum lunas. Selesaikan pembayaran terlebih dahulu sebelum mengirimkan jawaban tes.'),
@@ -457,7 +462,7 @@ export class PsikotesPengerjaanRepository {
             hasil_tes: null,
           },
           data: {
-            status_pengerjaan: targetStatusPengerjaan,
+            status_pengerjaan: effectiveStatusPengerjaan,
           },
         })
 
@@ -663,17 +668,17 @@ export class PsikotesPengerjaanRepository {
         },
       })
 
-      // 7b. Tandai status pengerjaan tiket/booking (MENUNGGU_REVIEW jika tes klinis, SELESAI jika tes biasa)
+      // 7b. Tandai status pengerjaan tiket/booking (MENUNGGU_REVIEW jika tes klinis/asesmen, SELESAI jika tes biasa)
       await tx.bookingPsikotes.update({
         where: { id: booking.id },
         data: {
-          status_pengerjaan: targetStatusPengerjaan,
+          status_pengerjaan: effectiveStatusPengerjaan,
         },
       }).catch(() => { })
 
       return {
         id_booking: booking.id,
-        status_pengerjaan: targetStatusPengerjaan,
+        status_pengerjaan: effectiveStatusPengerjaan,
         access_token: createHasilAccessToken(booking.id),
         id_paket: paket.id,
         judul_paket: paket.judul,
