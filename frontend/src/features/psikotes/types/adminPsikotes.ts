@@ -126,6 +126,8 @@ export type AdminPsikologOption = {
   kategori?: string;
   spesialisasi?: string;
   foto?: string | null;
+  no_telepon?: string | null;
+  email?: string | null;
   status?: string;
 };
 

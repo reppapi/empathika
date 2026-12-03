@@ -876,7 +876,7 @@ export default function TambahLayananView() {
                         className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 bg-white text-xs sm:text-sm font-medium text-gray-800 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
                       >
                         <option value="">
-                          -- Otomatis (Cocokkan Judul / Paket Terbaru) --
+                          -- Pilih Instrumen Soal (atau Cocokkan Judul) --
                         </option>
                         {paketPsikotesOptions.map((paket) => (
                           <option key={paket.id} value={paket.id}>

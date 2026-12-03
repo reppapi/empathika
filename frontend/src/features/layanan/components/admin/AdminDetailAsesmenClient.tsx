@@ -9,8 +9,6 @@ import {
   Pencil,
   Loader2,
   ExternalLink,
-  Plus,
-  Trash2,
   CloudUpload,
   X,
 } from "lucide-react";
@@ -84,10 +82,6 @@ function formatDateIndo(dateStr?: string): string {
   }
 }
 
-function toStringArray(arr: unknown): string[] {
-  return Array.isArray(arr) ? arr.map((s) => String(s || "")).filter((s) => s.trim().length > 0) : [];
-}
-
 export default function AdminDetailAsesmenClient({ layananId }: Props) {
   const [layanan, setLayanan] = useState<LayananApiResponse | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -122,10 +116,6 @@ export default function AdminDetailAsesmenClient({ layananId }: Props) {
     durasi: "",
     cakupan: "",
     sasaran: "",
-    manfaatOnline: [] as string[],
-    manfaatOffline: [] as string[],
-    panduanOnline: [] as string[],
-    panduanOffline: [] as string[],
   });
 
   const syncFormFromData = (item: LayananApiResponse) => {
@@ -152,10 +142,6 @@ export default function AdminDetailAsesmenClient({ layananId }: Props) {
       durasi: String(t?.durasi || t?.asesmen?.durasi || ""),
       cakupan: String(t?.cakupan || t?.questions || t?.asesmen?.cakupan || ""),
       sasaran: String(t?.sasaran || t?.target_audience || t?.asesmen?.sasaran || ""),
-      manfaatOnline: toStringArray(t?.manfaat_online || t?.manfaat),
-      manfaatOffline: toStringArray(t?.manfaat_offline || t?.manfaat),
-      panduanOnline: toStringArray(t?.panduan || t?.guidelines || t?.asesmen?.panduan),
-      panduanOffline: toStringArray(t?.panduan_offline || t?.asesmen?.panduan_offline),
     });
   };
 
@@ -210,32 +196,6 @@ export default function AdminDetailAsesmenClient({ layananId }: Props) {
     }
   };
 
-  const handleListChange = (
-    key: "manfaatOnline" | "manfaatOffline" | "panduanOnline" | "panduanOffline",
-    index: number,
-    value: string
-  ) => {
-    setForm((prev) => {
-      const next = [...prev[key]];
-      next[index] = value;
-      return { ...prev, [key]: next };
-    });
-  };
-
-  const handleListAdd = (key: "manfaatOnline" | "manfaatOffline" | "panduanOnline" | "panduanOffline") => {
-    setForm((prev) => ({ ...prev, [key]: [...prev[key], ""] }));
-  };
-
-  const handleListRemove = (
-    key: "manfaatOnline" | "manfaatOffline" | "panduanOnline" | "panduanOffline",
-    index: number
-  ) => {
-    setForm((prev) => ({
-      ...prev,
-      [key]: prev[key].filter((_, idx) => idx !== index),
-    }));
-  };
-
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!layanan) return;
@@ -262,18 +222,12 @@ export default function AdminDetailAsesmenClient({ layananId }: Props) {
             ? "Online"
             : "Offline";
 
-      const cleanList = (arr: string[]) => arr.map((s) => s.trim()).filter(Boolean);
-
       const tarifTenagaAhli = {
         ...((layanan.tarif_tenaga_ahli as Record<string, any>) || {}),
         id_paket_psikotes: form.isOnline && form.idPaketPsikotes ? form.idPaketPsikotes : null,
         durasi: form.durasi.trim() || null,
         cakupan: form.cakupan.trim() || null,
         sasaran: form.sasaran.trim() || null,
-        manfaat_online: cleanList(form.manfaatOnline),
-        manfaat_offline: cleanList(form.manfaatOffline),
-        panduan: cleanList(form.panduanOnline),
-        panduan_offline: cleanList(form.panduanOffline),
         online: form.isOnline ? onlineVal : null,
         offline: form.isOffline ? { weekday: wkVal, weekend: wkndVal } : null,
         asesmen: {
@@ -281,8 +235,6 @@ export default function AdminDetailAsesmenClient({ layananId }: Props) {
           durasi: form.durasi.trim() || null,
           cakupan: form.cakupan.trim() || null,
           sasaran: form.sasaran.trim() || null,
-          panduan: cleanList(form.panduanOnline),
-          panduan_offline: cleanList(form.panduanOffline),
           online: form.isOnline ? onlineVal : null,
           offline: form.isOffline ? { weekday: wkVal, weekend: wkndVal } : null,
         },
@@ -345,70 +297,6 @@ export default function AdminDetailAsesmenClient({ layananId }: Props) {
 
   const matchedPaketName = paketOptions.find((p) => p.id === form.idPaketPsikotes)?.judul;
 
-  const renderEditableList = (
-    title: string,
-    key: "manfaatOnline" | "manfaatOffline" | "panduanOnline" | "panduanOffline",
-    placeholder: string
-  ) => {
-    const list = form[key];
-    return (
-      <div className="space-y-2.5">
-        <div className="flex items-center justify-between gap-2">
-          <label className="text-xs font-semibold text-gray-700">{title}</label>
-          {isEditing && (
-            <button
-              type="button"
-              onClick={() => handleListAdd(key)}
-              className="inline-flex items-center gap-1 text-[11px] font-bold text-[#561269] hover:underline cursor-pointer"
-            >
-              <Plus className="w-3.5 h-3.5" />
-              <span>Tambah Poin</span>
-            </button>
-          )}
-        </div>
-        {isEditing ? (
-          <div className="space-y-2">
-            {list.length === 0 && (
-              <p className="text-xs text-gray-400 italic">Belum ada poin. Klik &ldquo;Tambah Poin&rdquo; untuk menambahkan.</p>
-            )}
-            {list.map((item, idx) => (
-              <div key={idx} className="flex items-center gap-2">
-                <span className="text-xs font-bold text-gray-400 w-5 text-center shrink-0">
-                  {idx + 1}.
-                </span>
-                <input
-                  type="text"
-                  value={item}
-                  onChange={(e) => handleListChange(key, idx, e.target.value)}
-                  placeholder={placeholder}
-                  className="flex-1 px-3 py-2 rounded-xl border border-gray-200 text-xs text-gray-800 focus:outline-none focus:border-[#561269]"
-                />
-                <button
-                  type="button"
-                  onClick={() => handleListRemove(key, idx)}
-                  className="p-2 text-gray-400 hover:text-red-600 rounded-lg hover:bg-red-50 transition cursor-pointer"
-                >
-                  <Trash2 className="w-3.5 h-3.5" />
-                </button>
-              </div>
-            ))}
-          </div>
-        ) : list.length > 0 ? (
-          <ul className="space-y-1.5 text-xs text-gray-700">
-            {list.map((item, idx) => (
-              <li key={idx} className="flex items-start gap-2">
-                <span className="font-bold text-[#561269] shrink-0">{idx + 1}.</span>
-                <span>{item}</span>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className="text-xs text-gray-400 italic">Belum diisi di database.</p>
-        )}
-      </div>
-    );
-  };
-
   return (
     <div className="space-y-6 font-poppins pb-16">
       {/* Toast Notification */}
@@ -447,15 +335,6 @@ export default function AdminDetailAsesmenClient({ layananId }: Props) {
             Pengaturan detail layanan asesmen (Online &amp; Offline) yang tampil di halaman publik.
           </p>
         </div>
-
-        <Link
-          href={`/asesmen?paket=${encodeURIComponent(layanan.id)}` as any}
-          target="_blank"
-          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-gray-200 bg-white hover:bg-gray-50 text-xs font-bold text-gray-700 shadow-2xs self-start sm:self-auto"
-        >
-          <ExternalLink className="w-3.5 h-3.5" />
-          <span>Lihat Halaman Publik</span>
-        </Link>
       </div>
 
       {/* Card 1: Informasi Layanan (Dapat Diedit) */}
@@ -673,7 +552,7 @@ export default function AdminDetailAsesmenClient({ layananId }: Props) {
                 onChange={(e) => setForm((p) => ({ ...p, idPaketPsikotes: e.target.value }))}
                 className="w-full px-3 py-2 rounded-xl border border-gray-200 text-xs font-medium text-gray-800"
               >
-                <option value="">-- Otomatis (Cocokkan Judul / Terbaru) --</option>
+                <option value="">-- Pilih Instrumen Soal (atau Cocokkan Judul) --</option>
                 {paketOptions.map((pk) => (
                   <option key={pk.id} value={pk.id}>
                     {pk.judul}
@@ -682,9 +561,20 @@ export default function AdminDetailAsesmenClient({ layananId }: Props) {
                 ))}
               </select>
             ) : (
-              <p className="text-xs sm:text-sm font-bold text-gray-900">
-                {matchedPaketName || "Otomatis (Cocokkan Judul / Terbaru)"}
-              </p>
+              <div className="space-y-1">
+                <p className="text-xs sm:text-sm font-bold text-gray-900">
+                  {matchedPaketName || "Belum dipilih (Cocokkan Judul)"}
+                </p>
+                {form.idPaketPsikotes && (
+                  <Link
+                    href={`/admin/psikotes/${form.idPaketPsikotes}` as any}
+                    className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#561269] hover:underline"
+                  >
+                    <span>Kelola Soal &amp; Skoring</span>
+                    <ExternalLink className="w-3 h-3" />
+                  </Link>
+                )}
+              </div>
             )}
           </div>
         </div>
@@ -735,14 +625,6 @@ export default function AdminDetailAsesmenClient({ layananId }: Props) {
               <p className="text-xs font-semibold text-gray-800">{form.sasaran || "-"}</p>
             )}
           </div>
-        </div>
-
-        {/* Manfaat & Panduan (Online & Offline) */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-4 border-t border-gray-100">
-          {renderEditableList("Manfaat Metode Online", "manfaatOnline", "Contoh: Laporan Psikogram Digital (PDF)")}
-          {renderEditableList("Manfaat Metode Offline", "manfaatOffline", "Contoh: Wawancara & Observasi Klinis")}
-          {renderEditableList("Panduan Pengerjaan Online", "panduanOnline", "Contoh: Siapkan koneksi internet stabil")}
-          {renderEditableList("Panduan Sesi Tatap Muka (Offline)", "panduanOffline", "Contoh: Hadir 15 menit sebelum sesi")}
         </div>
       </form>
     </div>

@@ -22,6 +22,34 @@ export interface AsesmenPackage {
 // Data murni dibangun secara dinamis dari database layanan backend
 export const ASESMEN_PACKAGES: AsesmenPackage[] = []
 
+export const UNIVERSAL_ASESMEN_ONLINE_BENEFITS: string[] = [
+  "Laporan Hasil Asesmen Digital (PDF) Terverifikasi",
+  "Review & Rekomendasi Personal oleh Psikolog Profesional",
+  "Analisis Profil, Potensi, & Kecenderungan Psikologis",
+  "Pengerjaan Fleksibel secara Daring dari Mana Saja",
+]
+
+export const UNIVERSAL_ASESMEN_OFFLINE_BENEFITS: string[] = [
+  "Sesi Tatap Muka Langsung di Ruang Konseling Klinik",
+  "Pemeriksaan Psikometri Terstandar oleh Tim Profesional",
+  "Wawancara & Observasi Klinis Langsung Bersama Asesor",
+  "Laporan Hasil Evaluasi & Arahan Tindak Lanjut",
+]
+
+export const UNIVERSAL_ASESMEN_ONLINE_GUIDELINES: string[] = [
+  "Pastikan perangkat dan koneksi internet stabil selama proses pengerjaan berlangsung.",
+  "Kerjakan di tempat yang tenang tanpa gangguan agar hasil lebih akurat.",
+  "Jawablah setiap pernyataan secara jujur dan spontan sesuai kondisi diri Anda saat ini.",
+  "Selesaikan asesmen dalam satu sesi dan seluruh hasil dijamin kerahasiaannya sesuai Kode Etik Psikologi.",
+]
+
+export const UNIVERSAL_ASESMEN_OFFLINE_GUIDELINES: string[] = [
+  "Hadir di klinik maksimal 15 menit sebelum sesi dimulai untuk proses registrasi ulang.",
+  "Membawa kartu identitas diri yang masih berlaku (KTP / Kartu Pelajar / Mahasiswa).",
+  "Pastikan kondisi fisik cukup istirahat agar proses asesmen berjalan optimal.",
+  "Pemilihan tanggal dan jam sesi dilakukan pada halaman penjadwalan berikutnya.",
+]
+
 /**
  * Membangun objek AsesmenPackage murni dari record layanan database backend
  */
@@ -68,17 +96,9 @@ export function buildAsesmenPackageFromLayanan(item: any): AsesmenPackage {
 
   const formatRp = (num: number) => `Rp ${num.toLocaleString("id-ID")}`
 
-  const customOnlineBenefits = t?.manfaat_online || t?.manfaat
-  const customOfflineBenefits = t?.manfaat_offline || t?.manfaat
-
   const customDuration = item?.durasi || t?.durasi || t?.asesmen?.durasi
   const customQuestions = item?.cakupan || t?.cakupan || t?.questions || t?.asesmen?.cakupan
   const customTarget = item?.sasaran || t?.sasaran || t?.target_audience || t?.asesmen?.sasaran
-  const customGuidelines = t?.panduan || t?.guidelines || t?.asesmen?.panduan
-  const customOfflineGuidelines = t?.panduan_offline || t?.asesmen?.panduan_offline
-
-  const toCleanArray = (arr: unknown): string[] =>
-    Array.isArray(arr) ? arr.map((s) => String(s || "").trim()).filter(Boolean) : []
 
   return {
     id,
@@ -95,10 +115,10 @@ export function buildAsesmenPackageFromLayanan(item: any): AsesmenPackage {
     duration: customDuration ? String(customDuration).trim() : "",
     questions: customQuestions ? String(customQuestions).trim() : "",
     targetAudience: customTarget ? String(customTarget).trim() : "",
-    onlineBenefits: toCleanArray(customOnlineBenefits),
-    offlineBenefits: toCleanArray(customOfflineBenefits),
-    guidelines: toCleanArray(customGuidelines),
-    offlineGuidelines: toCleanArray(customOfflineGuidelines),
+    onlineBenefits: UNIVERSAL_ASESMEN_ONLINE_BENEFITS,
+    offlineBenefits: UNIVERSAL_ASESMEN_OFFLINE_BENEFITS,
+    guidelines: UNIVERSAL_ASESMEN_ONLINE_GUIDELINES,
+    offlineGuidelines: UNIVERSAL_ASESMEN_OFFLINE_GUIDELINES,
   }
 }
 

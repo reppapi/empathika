@@ -121,6 +121,8 @@ export default function AdminAsesmenPesertaSection({
             kategori: p.kategori || "",
             spesialisasi: p.spesialisasi?.nama || p.spesialisasi || "",
             foto: p.foto || null,
+            no_telepon: p.account?.no_telepon || p.no_telepon || null,
+            email: p.account?.email || p.email || null,
             status: p.status || "ACTIVE",
             is_reviewer_psikotes: true,
           }))
@@ -213,6 +215,8 @@ export default function AdminAsesmenPesertaSection({
               nama_gelar: chosen.nama_gelar,
               kategori: chosen.kategori,
               foto: chosen.foto || null,
+              no_telepon: res?.data?.psikolog?.no_telepon || chosen.no_telepon || null,
+              email: res?.data?.psikolog?.email || chosen.email || null,
             }
           : null;
         const nowIso = new Date().toISOString();

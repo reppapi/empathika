@@ -15,7 +15,6 @@ export async function resolvePaketForAsesmenLayanan(
     allowDraft?: boolean
     matchByName?: boolean
     include?: Record<string, any>
-    fallbackToLatest?: boolean
   }
 ): Promise<{
   paket: any | null
@@ -77,17 +76,6 @@ export async function resolvePaketForAsesmenLayanan(
           { judul: { contains: matchedLayanan.nama, mode: 'insensitive' } },
         ],
       },
-      ...(options?.include ? { include: options.include } : {}),
-    })
-  }
-
-  if (!paket && options?.fallbackToLatest !== false) {
-    paket = await db.paketPsikotes.findFirst({
-      where: {
-        jenis_akses: 'BERBAYAR',
-        ...statusFilter,
-      },
-      orderBy: { createdAt: 'desc' },
       ...(options?.include ? { include: options.include } : {}),
     })
   }
