@@ -26,7 +26,6 @@ import {
   saveStoredLayanan,
 } from "../../data/adminLayananData"
 import { layananService } from "@/services/layanan.service"
-import { psikotesService } from "@/services/psikotes.service"
 import ClientErrorState from "@/components/shared/ClientErrorState"
 import {
   ActionButtonDetail,
@@ -43,7 +42,6 @@ import {
   ColumnDef,
 } from "@/components/shared/AdminDataTable"
 import { AdminDeleteModal } from "@/components/shared/AdminDeleteModal"
-import AdminAsesmenPesertaSection from "./AdminAsesmenPesertaSection"
 
 function parseRupiahNumber(val: any): number {
   if (typeof val === "number") return isNaN(val) ? 0 : val
@@ -81,8 +79,8 @@ export default function AdminLayananView() {
   const router = useRouter()
   const searchParams = useSearchParams()
 
-  // Kategori yang diizinkan di admin
-  const allowedCategories = ["01", "03", "04", "05"]
+  // Kategori yang diizinkan di admin (Asesmen kini dikelola di menu Psikotes & Asesmen)
+  const allowedCategories = ["01", "03", "04"]
   const adminCategories = CATEGORIES.filter((cat) => allowedCategories.includes(cat.id))
 
   const categoryParam = searchParams ? (searchParams.get("category") || searchParams.get("kategori")) : null
@@ -129,35 +127,6 @@ export default function AdminLayananView() {
   const [isDeleting, setIsDeleting] = useState(false)
   const [toastMsg, setToastMsg] = useState<string | null>(null)
   const [expandedRowId, setExpandedRowId] = useState<string | number | null>(null)
-  const [pendingAsesmenCount, setPendingAsesmenCount] = useState<number>(0)
-
-  useEffect(() => {
-    let isMounted = true
-    const fetchPendingAsesmen = () => {
-      psikotesService
-        .getPeserta({ jenis_akses: "BERBAYAR", is_asesmen_online: true, limit: 200 })
-        .then((res) => {
-          if (!isMounted || !res?.success || !res?.data) return
-          const items = Array.isArray(res.data.items) ? res.data.items : []
-          const count = items.filter(
-            (p: any) =>
-              Boolean(p.is_asesmen_online) &&
-              (p.status === "Menunggu Review" || p.status_pengerjaan === "MENUNGGU_REVIEW")
-          ).length
-          setPendingAsesmenCount(count)
-        })
-        .catch(() => {})
-    }
-
-    fetchPendingAsesmen()
-    window.addEventListener("focus", fetchPendingAsesmen)
-    window.addEventListener("empathika_psikotes_updated", fetchPendingAsesmen)
-    return () => {
-      isMounted = false
-      window.removeEventListener("focus", fetchPendingAsesmen)
-      window.removeEventListener("empathika_psikotes_updated", fetchPendingAsesmen)
-    }
-  }, [])
 
   useEffect(() => {
     if (!toastMsg) return
@@ -474,38 +443,6 @@ export default function AdminLayananView() {
               )
             }
 
-            if (item.kategoriId === "05") {
-              const isOnlyOnline = (item.metode || "").toLowerCase().includes("online") && !(item.metode || "").toLowerCase().includes("offline")
-              const onlineVal = (t as any)?.asesmen?.online ?? (t as any)?.online
-              const offlineWk = (t as any)?.asesmen?.offline?.weekday ?? (t as any)?.offline?.weekday ?? item.weekday
-
-              if (isOnlyOnline) {
-                return (
-                  <div className="flex items-center gap-1.5 whitespace-nowrap">
-                    <span className="text-gray-900 font-bold text-xs sm:text-sm tabular-nums">
-                      {formatPrice(onlineVal, item.weekday)}
-                    </span>
-                    <span className="text-[10px] font-bold text-blue-700 bg-blue-100 px-1.5 py-0.5 rounded">
-                      Online
-                    </span>
-                  </div>
-                )
-              }
-
-              return (
-                <div className="flex items-center gap-1.5 whitespace-nowrap">
-                  <span className="text-gray-900 font-bold text-xs sm:text-sm tabular-nums">
-                    {formatPrice(offlineWk, item.weekday)}
-                  </span>
-                  {(item.metode || "").toLowerCase().includes("offline") && (
-                    <span className="text-[10px] font-bold text-[#561269] bg-purple-100 px-1.5 py-0.5 rounded">
-                      Offline
-                    </span>
-                  )}
-                </div>
-              )
-            }
-
             return (
               <span className="text-gray-900 font-bold text-xs sm:text-sm tabular-nums whitespace-nowrap">
                 {formatRupiahStandard(item.weekday)}
@@ -568,34 +505,6 @@ export default function AdminLayananView() {
               )
             }
 
-            if (item.kategoriId === "05") {
-              const isOnlyOnline = (item.metode || "").toLowerCase().includes("online") && !(item.metode || "").toLowerCase().includes("offline")
-              const offlineWknd = (t as any)?.asesmen?.offline?.weekend ?? (t as any)?.offline?.weekend ?? item.weekend
-
-              if (isOnlyOnline || !offlineWknd || Number(parseRupiahNumber(offlineWknd)) === 0) {
-                return (
-                  <div className="flex items-center justify-center w-full">
-                    <span className="text-gray-400 font-semibold text-sm whitespace-nowrap">
-                      -
-                    </span>
-                  </div>
-                )
-              }
-
-              return (
-                <div className="flex items-center gap-1.5 whitespace-nowrap">
-                  <span className="text-gray-900 font-bold text-xs sm:text-sm tabular-nums">
-                    {formatPrice(offlineWknd, item.weekend)}
-                  </span>
-                  {(item.metode || "").toLowerCase().includes("offline") && (
-                    <span className="text-[10px] font-bold text-[#561269] bg-purple-100 px-1.5 py-0.5 rounded">
-                      Offline
-                    </span>
-                  )}
-                </div>
-              )
-            }
-
             const wkndVal = parseRupiahNumber(item.weekend)
             if (!item.weekend || wkndVal === 0) {
               return (
@@ -648,13 +557,7 @@ export default function AdminLayananView() {
           return (
             <div className="flex items-center justify-center gap-1.5 sm:gap-2">
               <ActionButtonDetail
-                onClick={() => {
-                  if ((item.kategoriId || activeCategory) === "05") {
-                    router.push(`/admin/layanan/asesmen/${item.id}`)
-                  } else {
-                    setSelectedDetail(item)
-                  }
-                }}
+                onClick={() => setSelectedDetail(item)}
                 title="Lihat Detail"
               />
               <ActionButtonEdit
@@ -728,18 +631,7 @@ export default function AdminLayananView() {
             {adminCategories.map((cat) => (
               <AdminFilterTabItem
                 key={cat.id}
-                label={
-                  cat.id === "05" && pendingAsesmenCount > 0 ? (
-                    <span className="inline-flex items-center gap-2">
-                      <span>{cat.title}</span>
-                      <span className="inline-flex items-center justify-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-rose-500 text-white shadow-xs animate-pulse">
-                        {pendingAsesmenCount > 99 ? "99+" : pendingAsesmenCount}
-                      </span>
-                    </span>
-                  ) : (
-                    cat.title
-                  )
-                }
+                label={cat.title}
                 isActive={activeCategory === cat.id}
                 onClick={() => handleCategoryChange(cat.id)}
               />
@@ -919,16 +811,6 @@ export default function AdminLayananView() {
           />
         )}
       </AdminTableContainer>
-
-      {/* ── DAFTAR PESERTA ASESMEN ONLINE (KHUSUS KATEGORI ASESMEN 05) ── */}
-      {activeCategory === "05" && (
-        <AdminAsesmenPesertaSection
-          asesmenNames={layananList
-            .filter((item) => item.kategoriId === "05")
-            .map((item) => item.layanan)}
-          onNotify={(msg) => setToastMsg(msg)}
-        />
-      )}
 
       {/* ── DETAIL MODAL ── */}
       {selectedDetail && (
@@ -1125,63 +1007,9 @@ export default function AdminLayananView() {
                     </div>
                   )
                 })()
-              ) : selectedDetail.kategoriId === "03" || selectedDetail.kategoriId === "04" ? null : (
-                /* Asesmen (05): Kartu Online & Offline */
-                (() => {
-                  const t = selectedDetail.tarif_tenaga_ahli
-                  const hasOnline = (selectedDetail.metode || "").toLowerCase().includes("online")
-                  const hasOffline = (selectedDetail.metode || "").toLowerCase().includes("offline")
-                  const onlineVal = (t as any)?.asesmen?.online ?? (t as any)?.online ?? (hasOnline && !hasOffline ? selectedDetail.weekday : null)
-                  const offlineWk = (t as any)?.asesmen?.offline?.weekday ?? (t as any)?.offline?.weekday ?? selectedDetail.weekday
-                  const offlineWknd = (t as any)?.asesmen?.offline?.weekend ?? (t as any)?.offline?.weekend ?? selectedDetail.weekend
+              ) : null}
 
-                  return (
-                    <div className="space-y-3">
-                      {hasOnline && (
-                        <div className="p-3.5 bg-blue-50/70 border border-blue-200 rounded-xl flex items-center justify-between">
-                          <div>
-                            <div className="flex items-center gap-1.5">
-                              <span className="w-2 h-2 rounded-full bg-blue-600"></span>
-                              <span className="text-xs text-blue-900 font-bold">Tarif Online (Psikotes)</span>
-                            </div>
-                            <span className="text-[11px] text-gray-500 block mt-0.5">
-                              Berlaku setiap hari (tanpa perbedaan weekday/weekend)
-                            </span>
-                          </div>
-                          <span className="font-extrabold text-blue-800 text-sm whitespace-nowrap tabular-nums">
-                            {formatPrice(onlineVal, selectedDetail.weekday)}
-                          </span>
-                        </div>
-                      )}
-
-                      {hasOffline && (
-                        <div className="p-3.5 bg-purple-50/70 border border-purple-200 rounded-xl space-y-2">
-                          <div className="flex items-center gap-1.5 border-b border-purple-100 pb-1.5">
-                            <span className="w-2 h-2 rounded-full bg-[#561269]"></span>
-                            <span className="text-xs text-[#561269] font-bold">Tarif Offline (Tatap Muka di Klinik)</span>
-                          </div>
-                          <div className="grid grid-cols-2 gap-3 pt-1">
-                            <div>
-                              <span className="text-[11px] text-gray-500 font-medium block">Weekday (Senin - Jumat)</span>
-                              <span className="font-bold text-[#561269] text-sm block whitespace-nowrap tabular-nums">
-                                {formatPrice(offlineWk, selectedDetail.weekday)}
-                              </span>
-                            </div>
-                            <div>
-                              <span className="text-[11px] text-gray-500 font-medium block">Weekend (Sabtu - Minggu)</span>
-                              <span className="font-bold text-[#561269] text-sm block whitespace-nowrap tabular-nums">
-                                {formatPrice(offlineWknd, selectedDetail.weekend)}
-                              </span>
-                            </div>
-                          </div>
-                        </div>
-                      )}
-                    </div>
-                  )
-                })()
-              )}
-
-              {/* ── Galeri Foto Kegiatan (Workshop & Seminar) atau Banner (Konsultasi & Asesmen) ── */}
+              {/* ── Galeri Foto Kegiatan (Workshop & Seminar) atau Banner (Konsultasi) ── */}
               {(() => {
                 const isDetailPartnership = selectedDetail.kategoriId === "03" || selectedDetail.kategoriId === "04"
                 const rawFotos = selectedDetail.foto_kegiatan || (selectedDetail.tarif_tenaga_ahli as any)?.foto_kegiatan

@@ -24,11 +24,46 @@ export class PsikotesController {
     this.service = new PsikotesService(fastify)
   }
 
+  private isPrivilegedUser = async (request: FastifyRequest): Promise<boolean> => {
+    if (hasAllowedDummyToken(request)) return true
+    try {
+      await request.jwtVerify()
+      const role = String((request.user as { role?: string } | undefined)?.role || '').toUpperCase()
+      return role === 'ADMIN' || role === 'PSIKOLOG'
+    } catch {
+      return false
+    }
+  }
+
+  private sanitizePaidPaketForPublic = <T extends Record<string, any>>(item: T): T => {
+    const jumlahSoal = Array.isArray(item.soal_psikotes) ? item.soal_psikotes.length : 0
+    if (String(item.jenis_akses || '').toUpperCase() !== 'BERBAYAR') {
+      return { ...item, jumlah_soal: jumlahSoal }
+    }
+    return {
+      ...item,
+      jumlah_soal: jumlahSoal,
+      soal_psikotes: [],
+      interpretasi_psikotes: [],
+    }
+  }
+
   getAll = async (
     request: FastifyRequest<{ Querystring: PsikotesQueryInput }>,
     reply: FastifyReply
   ) => {
-    const data = await this.service.getAll(request.query)
+    const isPrivileged = await this.isPrivilegedUser(request)
+    const query: PsikotesQueryInput = isPrivileged
+      ? request.query
+      : {
+          ...request.query,
+          status: 'PUBLISHED',
+          include_draft: false,
+        }
+    const rawData = await this.service.getAll(query)
+    const data = isPrivileged
+      ? rawData
+      : rawData.map((item: any) => this.sanitizePaidPaketForPublic(item))
     return reply.code(200).send({
       success: true,
       message: 'Berhasil mengambil daftar paket psikotes',
@@ -37,11 +72,30 @@ export class PsikotesController {
   }
 
   getById = async (
-    request: FastifyRequest<{ Params: { id: string }; Querystring: { allowDraft?: string | boolean } }>,
+    request: FastifyRequest<{
+      Params: { id: string }
+      Querystring: { allowDraft?: string | boolean; bookingId?: string; token?: string }
+    }>,
     reply: FastifyReply
   ) => {
-    const allowDraft = request.query?.allowDraft === 'true' || request.query?.allowDraft === true
-    const data = await this.service.getById(request.params.id, allowDraft)
+    const isPrivileged = await this.isPrivilegedUser(request)
+    const allowDraft =
+      isPrivileged && (request.query?.allowDraft === 'true' || request.query?.allowDraft === true)
+    const rawData = await this.service.getById(request.params.id, allowDraft)
+    const jumlahSoal = Array.isArray(rawData.soal_psikotes) ? rawData.soal_psikotes.length : 0
+
+    let data: any = { ...rawData, jumlah_soal: jumlahSoal }
+    if (String(rawData.jenis_akses || '').toUpperCase() === 'BERBAYAR' && !isPrivileged) {
+      const bookingId = String(request.query?.bookingId || '').trim()
+      const token = String(request.query?.token || '').trim()
+      const hasTicketAccess =
+        Boolean(bookingId && token) &&
+        (await this.service.canAccessPaidQuestions(bookingId, token))
+      if (!hasTicketAccess) {
+        data = this.sanitizePaidPaketForPublic(rawData)
+      }
+    }
+
     return reply.code(200).send({
       success: true,
       message: 'Berhasil mengambil detail paket psikotes',

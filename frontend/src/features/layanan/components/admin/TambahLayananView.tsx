@@ -378,7 +378,7 @@ export default function TambahLayananView() {
         localStorage.setItem("empathika_admin_layanan_category", selectedCategory)
         window.dispatchEvent(new Event("layanan_updated"))
       }
-      router.push(`/admin/layanan?category=${selectedCategory}`)
+      router.push(selectedCategory === "05" ? "/admin/psikotes?tab=paket" : `/admin/layanan?category=${selectedCategory}`)
     }, 1200)
   }
 
@@ -392,7 +392,7 @@ export default function TambahLayananView() {
             if (typeof window !== "undefined") {
               localStorage.setItem("empathika_admin_layanan_category", selectedCategory)
             }
-            router.push(`/admin/layanan?category=${selectedCategory}`)
+            router.push(selectedCategory === "05" ? "/admin/psikotes?tab=paket" : `/admin/layanan?category=${selectedCategory}`)
           }}
           className="flex h-9 w-9 items-center justify-center rounded-full text-gray-500 hover:bg-gray-100 hover:text-[#561269] transition-colors cursor-pointer"
           aria-label="Kembali"
@@ -1106,7 +1106,7 @@ export default function TambahLayananView() {
                 if (typeof window !== "undefined") {
                   localStorage.setItem("empathika_admin_layanan_category", selectedCategory)
                 }
-                router.push(`/admin/layanan?category=${selectedCategory}`)
+                router.push(selectedCategory === "05" ? "/admin/psikotes?tab=paket" : `/admin/layanan?category=${selectedCategory}`)
               }}
               className="px-6 py-2.5 border border-gray-300 rounded-full text-xs sm:text-sm font-bold text-gray-700 hover:bg-gray-50 transition-all cursor-pointer active:scale-95"
             >

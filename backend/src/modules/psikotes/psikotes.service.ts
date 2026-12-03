@@ -33,6 +33,10 @@ export class PsikotesService {
     return item
   }
 
+  async canAccessPaidQuestions(bookingId: string, token: string): Promise<boolean> {
+    return this.repo.canAccessPaidQuestions(bookingId, token)
+  }
+
   async create(data: CreatePsikotesInput) {
     return this.repo.create(data)
   }

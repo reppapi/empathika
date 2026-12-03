@@ -8,6 +8,7 @@ import { adminService } from "@/services/admin.service"
 import { kerjaSamaService } from "@/services/kerja-sama.service"
 import { internshipService } from "@/services/internship.service"
 import { psikotesService } from "@/services/psikotes.service"
+import { isReviewRequiredPaket } from "@/features/psikotes/utils/adminPsikotesHelpers"
 import {
   getUnreadKerjaSamaCount,
   getPengajuanKerjaSama,
@@ -26,7 +27,7 @@ export const navItems: NavItem[] = [
   { name: "Pembagian Komisi", path: "/admin/pembagian" },
   { name: "Jadwal & Sesi", path: "/admin/jadwal" },
   { name: "Event", path: "/admin/event" },
-  { name: "Psikotes", path: "/admin/psikotes" },
+  { name: "Psikotes & Asesmen", path: "/admin/psikotes" },
   { name: "Data psikolog", path: "/admin/psikolog" },
   { name: "Blog", path: "/admin/blog" },
   { name: "Layanan", path: "/admin/layanan" },
@@ -96,18 +97,10 @@ export function SidebarAdmin({ isOpen, onClose }: SidebarAdminProps) {
           const psikotesItems = Array.isArray(psikotesRes?.data?.items) ? psikotesRes.data.items : []
           const psikotesCount = psikotesItems.filter((p: any) => {
             if (p.is_asesmen_online) return false
-            const lowerPaket = (p.nama_paket || "").toLowerCase()
-            const isNeedReview = Boolean(
-              p.perlu_review_psikolog ||
-                lowerPaket.includes("mcmi") ||
-                lowerPaket.includes("pola klinis") ||
-                lowerPaket.includes("multiaxial") ||
-                lowerPaket.includes("dass") ||
-                lowerPaket.includes("depresi, kecemasan, dan stres") ||
-                lowerPaket.includes("choci") ||
-                lowerPaket.includes("ocd")
+            return (
+              isReviewRequiredPaket(p.nama_paket, p.perlu_review_psikolog) &&
+              isPendingOrInReview(p)
             )
-            return isNeedReview && isPendingOrInReview(p)
           }).length
 
           const asesmenItems = Array.isArray(asesmenRes?.data?.items) ? asesmenRes.data.items : []
@@ -290,10 +283,8 @@ export function SidebarAdmin({ isOpen, onClose }: SidebarAdminProps) {
                   ? unreadKerjaSamaCount
                   : item.name === "Internship"
                   ? pendingInternshipCount
-                  : item.name === "Psikotes"
-                  ? pendingPsikotesCount
-                  : item.name === "Layanan"
-                  ? pendingAsesmenCount
+                  : item.name === "Psikotes & Asesmen"
+                  ? pendingPsikotesCount + pendingAsesmenCount
                   : item.badge
 
               return (

@@ -307,7 +307,7 @@ export default function PsikotesDetailClient({ params }: { params: { testId: str
     title: apiData.judul || "Paket Psikotes Empathika",
     image: bannerImage,
     description: deskripsiText,
-    questions: `${apiData.soal_psikotes?.length || 0} Pertanyaan`,
+    questions: `${apiData.jumlah_soal ?? apiData.soal_psikotes?.length ?? 0} Pertanyaan`,
     targetUsia,
     price: effectivePrice,
     formattedPrice,
