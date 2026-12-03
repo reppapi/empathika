@@ -48,6 +48,12 @@ export class PsikotesPaketRepository {
       where.status = { in: ['PUBLISHED', 'published', 'AKTIF', 'aktif'] }
     }
 
+    if (!includeDraft && params?.status !== 'ALL') {
+      where.NOT = {
+        judul: { contains: 'Skrining Awal Asesmen', mode: 'insensitive' },
+      }
+    }
+
     const rawList = await this.prisma.paketPsikotes.findMany({
       where,
       include: {
@@ -109,7 +115,6 @@ export class PsikotesPaketRepository {
     if (!item) {
       const resolved = await resolvePaketForAsesmenLayanan(this.prisma, id, {
         allowDraft,
-        fallbackToLatest: true,
         include: {
           soal_psikotes: {
             include: {

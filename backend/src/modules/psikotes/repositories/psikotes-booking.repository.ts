@@ -51,10 +51,18 @@ export class PsikotesBookingRepository {
       if (!paket) {
         const resolved = await resolvePaketForAsesmenLayanan(tx, rawPaketId, {
           matchByName: true,
-          fallbackToLatest: true,
         })
         paket = resolved.paket
         asesmenOnlineMeta = resolved.asesmenOnlineMeta
+
+        if (asesmenOnlineMeta && !paket) {
+          throw Object.assign(
+            new Error(
+              `Instrumen soal untuk layanan asesmen "${asesmenOnlineMeta.nama_layanan_asesmen}" belum dihubungkan ke Paket Psikotes. Silakan pilih paket soal pada menu Detail Layanan Asesmen di Admin.`
+            ),
+            { statusCode: 400 }
+          )
+        }
       }
 
       if (!paket) {

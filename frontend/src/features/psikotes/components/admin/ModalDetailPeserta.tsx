@@ -16,6 +16,7 @@ import {
   AlertTriangle,
   RotateCcw,
   UserCheck,
+  MessageCircle,
 } from "lucide-react";
 import type {
   AdminPsikotesPeserta,
@@ -310,6 +311,17 @@ Apabila ingin mendiskusikan hasil asesmen bersama psikolog kami, silakan hubungi
       ? `sisa waktu ${remainingHours} jam lagi (Batas: ${deadlineFormatted || "3 hari kerja"})`
       : `sisa waktu ${Math.ceil(remainingHours / 24)} hari (Batas: ${deadlineFormatted || "3 hari kerja"})`;
 
+  const waAssignMsgToPsikolog = `Halo Dok / Kak ${namaPsikolog || "Psikolog Empathika"},
+
+Kami dari Admin Empathika menginformasikan bahwa Anda telah ditugaskan untuk menelaah hasil peserta berikut:
+• Nama: ${namaPeserta}
+• Paket: ${peserta.paket}
+• Kode Booking: ${kodeBooking || "—"}
+${keepDateFormatted ? `• Waktu Ditugaskan: ${keepDateFormatted}` : ""}
+${deadlineFormatted ? `• Batas Review: ${deadlineFormatted}` : ""}
+
+Silakan meninjau dan menerbitkan laporan resminya melalui portal psikolog ya Dok. Terima kasih banyak! 🙏`;
+
   const waMsgToPsikolog = `Halo Dok / Kak ${namaPsikolog || "Psikolog Empathika"},
 
 Kami dari Admin Empathika ingin menanyakan tindak lanjut hasil asesmen psikotes untuk peserta:
@@ -321,6 +333,10 @@ ${deadlineFormatted ? `• Batas Review: ${deadlineFormatted}` : ""}
 • Status SLA: ${statusSlaUrgency}
 
 Mohon kesediaannya untuk menuntaskan review dan menerbitkan laporan resminya via portal psikolog ya Dok. Terima kasih banyak! 🙏`;
+
+  const waAssignPsikologUrl = waPsikologDigits
+    ? `https://wa.me/${waPsikologDigits}?text=${encodeURIComponent(waAssignMsgToPsikolog)}`
+    : `https://wa.me/?text=${encodeURIComponent(waAssignMsgToPsikolog)}`;
 
   const waPsikologUrl = waPsikologDigits
     ? `https://wa.me/${waPsikologDigits}?text=${encodeURIComponent(waMsgToPsikolog)}`
@@ -379,7 +395,7 @@ Mohon kesediaannya untuk menuntaskan review dan menerbitkan laporan resminya via
             Boolean(peserta.id_psikolog || peserta.psikolog) ? (
               /* Sudah di-keep oleh psikolog */
               <div className="p-4 rounded-xl bg-purple-50/50 border border-purple-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div className="space-y-0.5">
+                <div className="space-y-0.5 min-w-0">
                   <div className="flex items-center gap-2">
                     <span className="text-[10px] uppercase font-bold tracking-wider text-purple-700">
                       Psikolog Pemeriksa
@@ -402,18 +418,30 @@ Mohon kesediaannya untuk menuntaskan review dan menerbitkan laporan resminya via
                   </p>
                 </div>
 
-                {!isBiroContext && onReleaseTicket && (
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <button
-                      type="button"
-                      onClick={() => setShowReleaseConfirm(true)}
-                      disabled={isReleasing}
-                      className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-rose-200 bg-white hover:bg-rose-50 text-rose-700 text-xs font-semibold shadow-2xs hover:shadow-xs transition active:scale-95 shrink-0 cursor-pointer disabled:opacity-60"
-                      title="Batalkan penugasan psikolog ini agar dapat ditugaskan ke psikolog lain"
+                {!isBiroContext && (
+                  <div className="flex items-center gap-2 shrink-0">
+                    <a
+                      href={waAssignPsikologUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-2xs hover:shadow-xs transition active:scale-95 shrink-0 whitespace-nowrap cursor-pointer"
+                      title="Kirim pesan WhatsApp pemberitahuan penugasan review ke psikolog"
                     >
-                      <RotateCcw className="w-3.5 h-3.5" />
-                      <span>Batalkan Penugasan</span>
-                    </button>
+                      <Phone className="w-3.5 h-3.5" />
+                      <span>Kirim WA</span>
+                    </a>
+                    {onReleaseTicket && (
+                      <button
+                        type="button"
+                        onClick={() => setShowReleaseConfirm(true)}
+                        disabled={isReleasing}
+                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-rose-200 bg-white hover:bg-rose-50 text-rose-700 text-xs font-semibold shadow-2xs hover:shadow-xs transition active:scale-95 shrink-0 whitespace-nowrap cursor-pointer disabled:opacity-60"
+                        title="Batalkan penugasan psikolog ini agar dapat ditugaskan ke psikolog lain"
+                      >
+                        <RotateCcw className="w-3.5 h-3.5" />
+                        <span>Batalkan Penugasan</span>
+                      </button>
+                    )}
                   </div>
                 )}
               </div>
@@ -632,8 +660,9 @@ Mohon kesediaannya untuk menuntaskan review dan menerbitkan laporan resminya via
           </div>
 
           {/* ───────────────────────────────────────────────────────────── */}
-          {/* C. AKSI LAPORAN RESMI & DOKUMEN (CLEAN ACTION BAR)             */}
+          {/* C. AKSI LAPORAN RESMI & DOKUMEN (KHUSUS ADMIN UTAMA)          */}
           {/* ───────────────────────────────────────────────────────────── */}
+          {!isBiroContext && (
           <div className="p-4 rounded-xl border border-gray-100 bg-gray-50/30 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="space-y-0.5">
               <p className="font-semibold text-gray-900 text-xs">
@@ -734,6 +763,7 @@ Mohon kesediaannya untuk menuntaskan review dan menerbitkan laporan resminya via
               )}
             </div>
           </div>
+          )}
 
           {/* Konfirmasi Status Pengiriman WhatsApp (Hanya Admin Pusat, disembunyikan di Admin Biro) */}
           {!isBiroContext && isCompleted && (

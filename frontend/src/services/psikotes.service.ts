@@ -156,6 +156,7 @@ export interface ReviewPsikotesItem {
   is_stale_claim?: boolean
   kode_akses: string | null
   nama_paket: string
+  is_asesmen_online?: boolean
   nama_biro?: string | null
   is_biro?: boolean
   jenis_akses: string

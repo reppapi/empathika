@@ -26,10 +26,11 @@ export interface AdminPsikotesClientProps {
 }
 
 export default function AdminPsikotesClient({ isBiroContext = false }: AdminPsikotesClientProps = {}) {
-  const [activeTab, setActiveTab] = useState<"peserta" | "paket">("peserta");
+  const [activeTab, setActiveTab] = useState<"peserta" | "paket" | "asesmen">("peserta");
   const [searchPaket, setSearchPaket] = useState("");
   const [searchPeserta, setSearchPeserta] = useState("");
   const [selectedPaketPeserta, setSelectedPaketPeserta] = useState<string>("ALL");
+  const [selectedPaketAsesmen, setSelectedPaketAsesmen] = useState<string>("ALL");
 
   // Modals
   const [selectedPeserta, setSelectedPeserta] = useState<AdminPsikotesPeserta | null>(null);
@@ -44,6 +45,7 @@ export default function AdminPsikotesClient({ isBiroContext = false }: AdminPsik
   // Judul List & Peserta List
   const [judulList, setJudulList] = useState<JudulPsikotesItem[]>([]);
   const [pesertaList, setPesertaList] = useState<AdminPsikotesPeserta[]>([]);
+  const [asesmenPesertaList, setAsesmenPesertaList] = useState<AdminPsikotesPeserta[]>([]);
   const [pesertaSummary, setPesertaSummary] = useState<{
     total_peserta: number;
     total_gratis: number;
@@ -62,66 +64,81 @@ export default function AdminPsikotesClient({ isBiroContext = false }: AdminPsik
   const [loadPaketError, setLoadPaketError] = useState<string | null>(null);
   const [psikologOptions, setPsikologOptions] = useState<AdminPsikologOption[]>([]);
 
+  const mapRawPesertaItems = (rawItems: any[]): AdminPsikotesPeserta[] =>
+    rawItems.map((it: any) => ({
+      id: it.id,
+      nama: it.nama_peserta,
+      noHp: it.no_hp ? formatToIndonesianPhone(it.no_hp) : it.no_hp,
+      paket: it.nama_layanan_asesmen || it.nama_paket,
+      kodeAkses: it.kode_akses || it.kodeAkses || null,
+      tanggal: new Date(it.tanggal).toLocaleDateString("id-ID", {
+        day: "numeric",
+        month: "short",
+        year: "numeric",
+      }),
+      rawTanggal: it.tanggal_pengerjaan || it.tanggal,
+      status: it.status as "Selesai" | "Menunggu Pengerjaan",
+      status_pengerjaan: it.status_pengerjaan || null,
+      perlu_review_psikolog: Boolean(it.perlu_review_psikolog),
+      namaBiro: it.nama_biro || "Empathika (Pusat)",
+      nama_biro: it.nama_biro || "Empathika (Pusat)",
+      is_biro: Boolean(it.is_biro),
+      id_psikolog: it.id_psikolog || null,
+      claimed_at: it.claimed_at || null,
+      wa_sent_at: it.wa_sent_at || null,
+      is_wa_sent: Boolean(it.is_wa_sent || it.wa_sent_at),
+      skor: it.skor,
+      jenisAkses: it.jenis_akses as "Gratis" | "Berbayar",
+      usia: it.usia,
+      jenisKelamin: it.jenis_kelamin,
+      totalSkor: it.total_skor,
+      namaPemesan: it.nama_pemesan || null,
+      noHpPemesan: it.no_hp_pemesan ? formatToIndonesianPhone(it.no_hp_pemesan) : null,
+      isPembeliBerbeda: Boolean(it.is_pembeli_berbeda),
+      hasil: it.hasil,
+      peserta: it.peserta,
+      psikolog: it.psikolog
+        ? {
+            id: it.psikolog.id,
+            nama: it.psikolog.nama_gelar || it.psikolog.nama,
+            nama_gelar: it.psikolog.nama_gelar || it.psikolog.nama,
+            kategori: it.psikolog.kategori,
+            foto: it.psikolog.foto || null,
+            no_telepon: it.psikolog.no_telepon || null,
+            email: it.psikolog.email || null,
+          }
+        : null,
+    }));
+
   const loadPesertaFromBackend = async () => {
     setIsLoadingPeserta(true);
     try {
-      const res = await psikotesService.getPeserta({ jenis_akses: "BERBAYAR", is_asesmen_online: false });
-      if (res && res.success && res.data) {
-        setPesertaSummary(res.data.summary);
-        const rawItems = Array.isArray(res.data.items) ? res.data.items : [];
+      const [psikotesRes, asesmenRes] = await Promise.all([
+        psikotesService.getPeserta({ jenis_akses: "BERBAYAR", is_asesmen_online: false }),
+        isBiroContext
+          ? psikotesService.getPeserta({ jenis_akses: "BERBAYAR", is_asesmen_online: true })
+          : Promise.resolve(null),
+      ]);
+
+      if (psikotesRes && psikotesRes.success && psikotesRes.data) {
+        setPesertaSummary(psikotesRes.data.summary);
+        const rawItems = Array.isArray(psikotesRes.data.items) ? psikotesRes.data.items : [];
         const psikotesOnly = rawItems.filter((it: any) => !it.is_asesmen_online);
-        const mapped: AdminPsikotesPeserta[] = psikotesOnly.map((it: any) => ({
-          id: it.id,
-          nama: it.nama_peserta,
-          noHp: it.no_hp ? formatToIndonesianPhone(it.no_hp) : it.no_hp,
-          paket: it.nama_paket,
-          kodeAkses: it.kode_akses || it.kodeAkses || null,
-          tanggal: new Date(it.tanggal).toLocaleDateString("id-ID", {
-            day: "numeric",
-            month: "short",
-            year: "numeric",
-          }),
-          rawTanggal: it.tanggal_pengerjaan || it.tanggal,
-          status: it.status as "Selesai" | "Menunggu Pengerjaan",
-          status_pengerjaan: it.status_pengerjaan || null,
-          perlu_review_psikolog: Boolean(it.perlu_review_psikolog),
-          namaBiro: it.nama_biro || "Empathika (Pusat)",
-          nama_biro: it.nama_biro || "Empathika (Pusat)",
-          is_biro: Boolean(it.is_biro),
-          id_psikolog: it.id_psikolog || null,
-          claimed_at: it.claimed_at || null,
-          wa_sent_at: it.wa_sent_at || null,
-          is_wa_sent: Boolean(it.is_wa_sent || it.wa_sent_at),
-          skor: it.skor,
-          jenisAkses: it.jenis_akses as "Gratis" | "Berbayar",
-          usia: it.usia,
-          jenisKelamin: it.jenis_kelamin,
-          totalSkor: it.total_skor,
-          namaPemesan: it.nama_pemesan || null,
-          noHpPemesan: it.no_hp_pemesan ? formatToIndonesianPhone(it.no_hp_pemesan) : null,
-          isPembeliBerbeda: Boolean(it.is_pembeli_berbeda),
-          hasil: it.hasil,
-          peserta: it.peserta,
-          psikolog: it.psikolog
-            ? {
-                id: it.psikolog.id,
-                nama: it.psikolog.nama_gelar || it.psikolog.nama,
-                nama_gelar: it.psikolog.nama_gelar || it.psikolog.nama,
-                kategori: it.psikolog.kategori,
-                foto: it.psikolog.foto || null,
-                no_telepon: it.psikolog.no_telepon || null,
-                email: it.psikolog.email || null,
-              }
-            : null,
-        }));
-        setPesertaList(mapped);
+        setPesertaList(mapRawPesertaItems(psikotesOnly));
         if (typeof window !== "undefined") {
           window.dispatchEvent(new Event("empathika_psikotes_updated"));
         }
       }
+
+      if (asesmenRes && asesmenRes.success && asesmenRes.data) {
+        const rawAsesmen = Array.isArray(asesmenRes.data.items) ? asesmenRes.data.items : [];
+        const asesmenOnly = rawAsesmen.filter((it: any) => Boolean(it.is_asesmen_online));
+        setAsesmenPesertaList(mapRawPesertaItems(asesmenOnly));
+      }
     } catch (err) {
       console.error("Gagal membaca data peserta dari server:", err);
       setPesertaList([]);
+      setAsesmenPesertaList([]);
     } finally {
       setIsLoadingPeserta(false);
     }
@@ -133,7 +150,10 @@ export default function AdminPsikotesClient({ isBiroContext = false }: AdminPsik
     try {
       const res = await psikotesService.getList({ status: "ALL", include_draft: true });
       if (res && res.success && Array.isArray(res.data)) {
-        const mapped = mapApiResponseToJudul(res.data);
+        const psikotesOnlyPakets = res.data.filter(
+          (p: any) => !String(p.judul || "").toLowerCase().includes("skrining awal asesmen")
+        );
+        const mapped = mapApiResponseToJudul(psikotesOnlyPakets);
         setJudulList(mapped);
       }
     } catch (err) {
@@ -469,8 +489,38 @@ export default function AdminPsikotesClient({ isBiroContext = false }: AdminPsik
         </div>
       )}
 
-      {/* ── 1. Top Bar: Tab Switcher & Minimalist Stats (Disembunyikan di Biro karena hanya Data Klien) ── */}
-      {!isBiroContext && (
+      {/* ── 1. Top Bar: Tab Switcher ── */}
+      {isBiroContext ? (
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div className="flex items-center gap-1.5 p-1.5 bg-gray-100/90 rounded-2xl w-fit border border-gray-200/80 shadow-inner">
+            <button
+              type="button"
+              onClick={() => setActiveTab("peserta")}
+              className={`flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer ${
+                activeTab === "peserta" || activeTab === "paket"
+                  ? "bg-[#EAB308] text-gray-950 shadow-sm"
+                  : "text-gray-600 hover:text-gray-900 hover:bg-white/60"
+              }`}
+            >
+              <Users className="w-4 h-4" />
+              <span>Peserta Psikotes</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setActiveTab("asesmen")}
+              className={`flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer ${
+                activeTab === "asesmen"
+                  ? "bg-[#EAB308] text-gray-950 shadow-sm"
+                  : "text-gray-600 hover:text-gray-900 hover:bg-white/60"
+              }`}
+            >
+              <FileText className="w-4 h-4" />
+              <span>Peserta Asesmen Online</span>
+            </button>
+          </div>
+        </div>
+      ) : (
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           {/* Tab Switcher (Gaya konsisten Admin Empathika) */}
           <div className="flex items-center gap-1.5 p-1.5 bg-gray-100/90 rounded-2xl w-fit border border-gray-200/80 shadow-inner">
@@ -503,7 +553,60 @@ export default function AdminPsikotesClient({ isBiroContext = false }: AdminPsik
       )}
 
       {/* ── 2. Content Tabs ── */}
-      {isBiroContext || activeTab === "peserta" ? (
+      {isBiroContext && activeTab === "asesmen" ? (
+        <div className="flex flex-col gap-6">
+          <PsikotesSummaryCards
+            isBiroContext={true}
+            summary={(() => {
+              let belumDitugaskan = 0;
+              let sedangDitinjau = 0;
+              let belumKirimWa = 0;
+
+              for (const p of asesmenPesertaList) {
+                const isMenungguReview =
+                  p.status === "Menunggu Review" || p.status_pengerjaan === "MENUNGGU_REVIEW";
+                const isSelesai =
+                  !isMenungguReview &&
+                  (p.status === "Selesai" || p.status_pengerjaan === "SELESAI" || Boolean(p.hasil));
+
+                if (isMenungguReview) {
+                  if (p.id_psikolog || p.psikolog) sedangDitinjau++;
+                  else belumDitugaskan++;
+                } else if (isSelesai && !p.is_wa_sent && !p.wa_sent_at) {
+                  belumKirimWa++;
+                }
+              }
+
+              return {
+                total_peserta: asesmenPesertaList.length,
+                total_gratis: 0,
+                total_berbayar: asesmenPesertaList.length,
+                total_selesai: asesmenPesertaList.filter(
+                  (p) => p.status === "Selesai" || p.status_pengerjaan === "SELESAI"
+                ).length,
+                total_menunggu_review: belumDitugaskan + sedangDitinjau,
+                total_belum_ditugaskan: belumDitugaskan,
+                total_sedang_ditinjau: sedangDitinjau,
+                total_belum_kirim_wa: belumKirimWa,
+              };
+            })()}
+          />
+
+          <TabPesertaPsikotes
+            pesertaList={asesmenPesertaList}
+            searchQuery={searchPeserta}
+            onSearchChange={setSearchPeserta}
+            selectedPaket={selectedPaketAsesmen}
+            onSelectPaketChange={setSelectedPaketAsesmen}
+            paketOptions={Array.from(
+              new Set(asesmenPesertaList.map((p) => p.paket).filter(Boolean))
+            )}
+            isLoading={isLoadingPeserta}
+            onSelectPeserta={setSelectedPeserta}
+            isBiroContext={true}
+          />
+        </div>
+      ) : isBiroContext || activeTab === "peserta" ? (
         <div className="flex flex-col gap-6">
           {/* Ringkasan Statistik Peserta */}
           <PsikotesSummaryCards
