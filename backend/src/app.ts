@@ -29,6 +29,7 @@ import kerjaSamaRoutes from "./modules/kerja-sama/kerja-sama.route"
 import invoiceRoutes from "./modules/invoice/invoice.route"
 import accountSettingsRoutes from "./modules/psikolog/account-settings.route"
 import testimoniRoutes from "./modules/testimoni/testimoni.route"
+import { internshipRoutes } from "./modules/internship/internship.route"
 
 // Jobs
 import { startExpiredBookingCleanupJob } from "./jobs/expired-booking.job"
@@ -69,6 +70,7 @@ app.register(transaksiRoutes, { prefix: "/transaksi" })
 app.register(blogRoutes, { prefix: "/blog" })
 app.register(psikotesRoutes, { prefix: "/psikotes" })
 app.register(adminRoutes, { prefix: "/admin" })
+app.register(internshipRoutes, { prefix: "/admin/internship" })
 app.register(biroRoutes, { prefix: "/biro" })
 app.register(uploadRoutes, { prefix: "/upload" })
 app.register(kerjaSamaRoutes, { prefix: "/kerja-sama" })
