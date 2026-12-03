@@ -393,10 +393,17 @@ export default function ModalReviewPsikotes({
         })
       );
     } else if (detailSkor.subscales && typeof detailSkor.subscales === "object") {
+      const subscaleLabelMap: Record<string, { label: string; maxScore?: number }> = {
+        depression: { label: "Depresi", maxScore: 42 },
+        anxiety: { label: "Kecemasan", maxScore: 42 },
+        stress: { label: "Stres", maxScore: 42 },
+      };
       Object.entries(detailSkor.subscales).forEach(([key, val]: [string, any]) => {
+        const mapped = subscaleLabelMap[key.toLowerCase()];
         genericSubscales.push({
-          label: val?.label || val?.nama || key,
+          label: val?.label || val?.nama || mapped?.label || key,
           score: typeof val === "object" ? (val.skor ?? val.score ?? val.total ?? 0) : val,
+          maxScore: typeof val?.max_skor === "number" ? val.max_skor : mapped?.maxScore,
           category: typeof val === "object" ? val.kategori || val.level : undefined,
         });
       });
@@ -448,22 +455,22 @@ export default function ModalReviewPsikotes({
               <ArrowLeft className="w-4 h-4" />
             </button>
           )}
+          {!showScoreSidebar && (
+            <button
+              type="button"
+              onClick={() => setShowScoreSidebar(true)}
+              className="hidden sm:inline-flex items-center justify-center p-2 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-700 transition cursor-pointer shrink-0"
+              title="Tampilkan Panel Skor & Jawaban"
+              aria-label="Tampilkan Panel Skor & Jawaban"
+            >
+              <PanelLeft className="w-4 h-4" />
+            </button>
+          )}
           <div className="min-w-0">
             <h2 className="font-bold text-sm sm:text-base text-gray-900 truncate">
               Review &amp; Upload Laporan Asesmen
             </h2>
           </div>
-
-          {!showScoreSidebar && (
-            <button
-              type="button"
-              onClick={() => setShowScoreSidebar(true)}
-              className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-purple-50 hover:bg-purple-100 text-[#561269] text-xs font-semibold border border-purple-200 transition cursor-pointer"
-            >
-              <PanelLeft className="w-3.5 h-3.5" />
-              <span>Tampilkan Skor &amp; Jawaban</span>
-            </button>
-          )}
         </div>
 
         <div className="flex items-center gap-2 shrink-0">
@@ -747,6 +754,12 @@ export default function ModalReviewPsikotes({
               </div>
             ) : (
               <div className="flex-1 overflow-y-auto p-4 space-y-4 text-xs [scrollbar-width:thin]">
+                <p className="text-xs text-gray-500">
+                  Alat Ukur :{" "}
+                  <span className="font-bold text-gray-900">
+                    {fullDetail?.paket?.alat_ukur?.kode || fullDetail?.paket?.alat_ukur?.nama || item.nama_paket}
+                  </span>
+                </p>
                 {isMcmi && detailSkor?.validitas && (
                   <div className="p-3.5 rounded-xl bg-white border border-gray-200 shadow-2xs space-y-2.5">
                     <div className="flex items-center justify-between">

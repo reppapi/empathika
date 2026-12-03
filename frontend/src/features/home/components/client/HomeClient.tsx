@@ -990,7 +990,7 @@ export default function HomeClient() {
       <section id="psikotes" className="w-full max-w-[1240px] mx-auto px-4 sm:px-6 lg:px-8 py-20 lg:py-28 scroll-mt-28">
         <div className="flex flex-col md:flex-row justify-between items-start md:items-end mb-10 lg:mb-12 gap-4 sm:gap-6">
           <h2 className="text-2xl md:text-3xl font-semibold text-[#561269] tracking-tight">
-            Kenali Dirimu dengan Psikotes <span className="font-bold">{isBiro && biroProfile?.nama_biro ? biroProfile.nama_biro : "Empathika"}</span>
+            Kenali Dirimu dengan Psikotes Kami
           </h2>
           <Link href={biroPrefix ? `${biroPrefix}/layanan?category=02` : "/layanan?category=02"} className="text-[#561269] font-semibold flex items-center hover:text-[#763E8B] transition-colors whitespace-nowrap">
             Lihat Semua Psikotes

@@ -225,14 +225,6 @@ export default function RekapJawabanPasienView({
     <div className="flex flex-col h-full bg-white select-text">
       {/* 1. Header Informasi Rekap Jawaban */}
       <div className="p-3.5 border-b border-gray-100 bg-gray-50/70 space-y-2.5">
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2 min-w-0">
-            <span className="px-2.5 py-0.5 rounded-full bg-purple-100 text-[#561269] text-[10px] font-bold tracking-wide uppercase shrink-0">
-              {alatUkurKode || "Asesmen"}
-            </span>
-          </div>
-        </div>
-
         {/* 2. Input Pencarian & Reset */}
         <div className="relative">
           <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
@@ -374,11 +366,11 @@ export default function RekapJawabanPasienView({
                 >
                   <div className="flex items-start justify-between gap-2">
                     <span
-                      className={`px-2 py-0.5 rounded text-[11px] font-bold ${
+                      className={
                         isOrtu
-                          ? "bg-amber-100 text-amber-900"
-                          : "bg-purple-100 text-[#561269]"
-                      }`}
+                          ? "px-2 py-0.5 rounded text-[11px] font-bold bg-amber-100 text-amber-900"
+                          : "text-[11px] font-bold text-gray-900"
+                      }
                     >
                       {displayNo}
                     </span>
@@ -452,7 +444,7 @@ export default function RekapJawabanPasienView({
               >
                 {/* Header Butir Soal */}
                 <div className="flex items-start justify-between gap-2">
-                  <span className="px-2 py-0.5 rounded text-[11px] font-bold bg-purple-100 text-[#561269]">
+                  <span className="text-[11px] font-bold text-gray-900">
                     No. {item.nomor}
                   </span>
                 </div>

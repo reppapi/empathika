@@ -253,6 +253,7 @@ model Layanan {
   updatedAt     DateTime        @updatedAt
 
   booking_konsultasi BookingKonsultasi[]
+  booking_psikotes   BookingPsikotes[]
 
   @@map("layanans")
 }
@@ -640,6 +641,8 @@ model HasilTes {
 model BookingPsikotes {
   id                String            @id @default(uuid())
   id_paket          String
+  id_layanan        String?
+  is_asesmen_online Boolean           @default(false)
   id_transaksi      String?           @unique // Nullable untuk paket psikotes gratis
   kode_akses        String?           @unique // Kode unik akses tiket pengerjaan psikotes
   status_pengerjaan StatusPengerjaan  @default(BELUM_MULAI)
@@ -652,6 +655,7 @@ model BookingPsikotes {
   updatedAt         DateTime          @updatedAt
 
   paket     PaketPsikotes @relation(fields: [id_paket], references: [id], onDelete: Restrict)
+  layanan   Layanan?      @relation(fields: [id_layanan], references: [id], onDelete: SetNull)
   transaksi Transaksi?    @relation(fields: [id_transaksi], references: [id], onDelete: SetNull)
   client    Client        @relation(fields: [id_client], references: [id], onDelete: Restrict)
   psikolog  Psikolog?     @relation(fields: [id_psikolog], references: [id], onDelete: SetNull)
@@ -660,6 +664,8 @@ model BookingPsikotes {
   hasil_tes        HasilTes?
   peserta_psikotes PesertaPsikotes?
 
+  @@index([is_asesmen_online])
+  @@index([id_layanan])
   @@map("booking_psikotes")
 }
 

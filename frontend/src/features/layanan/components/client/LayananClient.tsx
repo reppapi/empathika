@@ -56,7 +56,7 @@ export default function LayananClient({ initialCategory }: { initialCategory?: s
       const res = await psikotesService.getList({ status: "PUBLISHED" })
       return res?.data && res.data.length > 0 ? res.data : []
     },
-    staleTime: 5 * 60 * 1000,
+    staleTime: 0,
   })
   const publishedPsikotes = psikotesData || []
 

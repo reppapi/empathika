@@ -41,17 +41,15 @@ export class PsikotesPengerjaanRepository {
         )
       }
 
-      // Deteksi apakah paket memerlukan telaah klinis psikolog (misal: MCMI-IV / klinis berbayar)
+      // Deteksi apakah paket memerlukan review psikolog (semua paket berbayar: MCMI-IV, PBQ, DASS-42, dll.)
       const isNeedReview = Boolean(
-        !(
-          paket.alat_ukur?.kode === 'DASS-42' ||
-          paket.alat_ukur?.kode === 'DASS_42' ||
-          paket.judul?.toLowerCase().includes('dass') ||
-          paket.judul?.toLowerCase().includes('depresi, kecemasan, dan stres')
-        ) &&
-        ((paket as any).perlu_review_psikolog ||
+        (paket as any).perlu_review_psikolog ||
         paket.alat_ukur?.kode === 'MCMI_4' ||
-        paket.judul?.toLowerCase().includes('mcmi'))
+        paket.alat_ukur?.kode === 'DASS-42' ||
+        paket.alat_ukur?.kode === 'DASS_42' ||
+        paket.judul?.toLowerCase().includes('mcmi') ||
+        paket.judul?.toLowerCase().includes('dass') ||
+        paket.judul?.toLowerCase().includes('depresi, kecemasan, dan stres')
       )
       const targetStatusPengerjaan = isNeedReview ? 'MENUNGGU_REVIEW' : 'SELESAI'
 
@@ -443,8 +441,13 @@ export class PsikotesPengerjaanRepository {
         })
       }
 
+      let effectiveStatusPengerjaan: 'MENUNGGU_REVIEW' | 'SELESAI' = targetStatusPengerjaan
+
       // Jika ada booking berjalan yang sudah ada, klaim secara atomik agar tidak terjadi submit ganda bersamaan
       if (booking && !booking.hasil_tes) {
+        if (booking.is_asesmen_online || (booking.riwayat_kesehatan as any)?.is_asesmen_online) {
+          effectiveStatusPengerjaan = 'MENUNGGU_REVIEW'
+        }
         if (booking.transaksi && booking.transaksi.status_pembayaran !== 'PAID') {
           throw Object.assign(
             new Error('Pembayaran tiket belum lunas. Selesaikan pembayaran terlebih dahulu sebelum mengirimkan jawaban tes.'),
@@ -459,7 +462,7 @@ export class PsikotesPengerjaanRepository {
             hasil_tes: null,
           },
           data: {
-            status_pengerjaan: targetStatusPengerjaan,
+            status_pengerjaan: effectiveStatusPengerjaan,
           },
         })
 
@@ -470,18 +473,30 @@ export class PsikotesPengerjaanRepository {
           )
         }
 
+        const existingMeta = (booking.riwayat_kesehatan as Record<string, any>) || {}
+        const asesmenMetaPreserve = existingMeta?.is_asesmen_online
+          ? {
+              is_asesmen_online: true,
+              id_layanan_asesmen: existingMeta.id_layanan_asesmen,
+              nama_layanan_asesmen: existingMeta.nama_layanan_asesmen,
+            }
+          : {}
+        const mergedRiwayat = (input as any).riwayat_kesehatan
+          ? { ...((input as any).riwayat_kesehatan as Record<string, any>), ...asesmenMetaPreserve }
+          : booking.riwayat_kesehatan
+
         if (booking.id_paket !== targetBookingPaketId) {
           booking = await tx.bookingPsikotes.update({
             where: { id: booking.id },
             data: {
               id_paket: targetBookingPaketId,
-              riwayat_kesehatan: (input as any).riwayat_kesehatan || booking.riwayat_kesehatan,
+              riwayat_kesehatan: mergedRiwayat,
             },
           })
         } else if ((input as any).riwayat_kesehatan) {
           booking = await tx.bookingPsikotes.update({
             where: { id: booking.id },
-            data: { riwayat_kesehatan: (input as any).riwayat_kesehatan },
+            data: { riwayat_kesehatan: mergedRiwayat },
           })
         }
       } else {
@@ -653,17 +668,17 @@ export class PsikotesPengerjaanRepository {
         },
       })
 
-      // 7b. Tandai status pengerjaan tiket/booking (MENUNGGU_REVIEW jika tes klinis, SELESAI jika tes biasa)
+      // 7b. Tandai status pengerjaan tiket/booking (MENUNGGU_REVIEW jika tes klinis/asesmen, SELESAI jika tes biasa)
       await tx.bookingPsikotes.update({
         where: { id: booking.id },
         data: {
-          status_pengerjaan: targetStatusPengerjaan,
+          status_pengerjaan: effectiveStatusPengerjaan,
         },
       }).catch(() => { })
 
       return {
         id_booking: booking.id,
-        status_pengerjaan: targetStatusPengerjaan,
+        status_pengerjaan: effectiveStatusPengerjaan,
         access_token: createHasilAccessToken(booking.id),
         id_paket: paket.id,
         judul_paket: paket.judul,

@@ -190,9 +190,8 @@ export default function TentangKamiClient() {
       {/* 1. HERO SECTION: Clean & Modern */}
       {/* ================================================================= */}
       <section
-        className={`relative w-full pt-60 md:pt-64 lg:pt-72 bg-gradient-to-b from-[#f4f2ee] to-[#fbfbfb] ${
-          hasGallery ? "pb-24 lg:pb-32" : "pb-16 lg:pb-24"
-        }`}
+        className={`relative w-full pt-60 md:pt-64 lg:pt-72 bg-gradient-to-b from-[#f4f2ee] to-[#fbfbfb] ${hasGallery ? "pb-24 lg:pb-32" : "pb-16 lg:pb-24"
+          }`}
       >
         <div className="max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-8 relative z-10 flex flex-col items-center text-center">
 
@@ -202,9 +201,8 @@ export default function TentangKamiClient() {
 
           {isBiro ? (
             <p
-              className={`text-xs sm:text-sm font-semibold uppercase tracking-[0.2em] text-gray-500 -mt-2 ${
-                hasGallery ? "mb-12 md:mb-16" : "mb-0"
-              }`}
+              className={`text-xs sm:text-sm font-semibold uppercase tracking-[0.2em] text-gray-500 -mt-2 ${hasGallery ? "mb-12 md:mb-16" : "mb-0"
+                }`}
             >
               Powered by <span style={{ color: "#561269" }}>Empathika</span>
             </p>
@@ -219,125 +217,157 @@ export default function TentangKamiClient() {
               {/* ======================================================== */}
               {/* Responsive Bento Grid: Mobile & Tablet (< md)             */}
               {/* ======================================================== */}
-          <div className="grid grid-cols-2 gap-3 sm:gap-4 w-full max-w-lg sm:max-w-xl mx-auto md:hidden mt-4 px-1">
-            {/* Kolom Kiri: Slot 1 (4:3), Slot 3 (3:4 Portrait), Slot 5 (1:1) */}
-            <div className="flex flex-col gap-3 sm:gap-4">
-              {/* Slot 1: Rasio 4:3 (Landscape) */}
-              {(!isBiro || getSafeImageUrl(gallery[0])) && (
-                <div className="aspect-[4/3] w-full rounded-2xl overflow-hidden bg-gray-100 shadow-xs hover:shadow-md transition-shadow group">
-                  {gallery[0] && (
-                    <img
-                      src={getSafeImageUrl(gallery[0])}
-                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                      alt="Empathika Gallery 1"
-                      onError={(e) => {
-                        e.currentTarget.style.display = "none"
-                      }}
-                    />
+              <div className="grid grid-cols-2 gap-3 sm:gap-4 w-full max-w-lg sm:max-w-xl mx-auto md:hidden mt-4 px-1">
+                {/* Kolom Kiri: Slot 1 (4:3), Slot 3 (3:4 Portrait), Slot 5 (1:1) */}
+                <div className="flex flex-col gap-3 sm:gap-4">
+                  {/* Slot 1: Rasio 4:3 (Landscape) */}
+                  {(!isBiro || getSafeImageUrl(gallery[0])) && (
+                    <div className="aspect-[4/3] w-full rounded-2xl overflow-hidden bg-gray-100 shadow-xs hover:shadow-md transition-shadow group">
+                      {gallery[0] && (
+                        <img
+                          src={getSafeImageUrl(gallery[0])}
+                          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                          alt="Empathika Gallery 1"
+                          onError={(e) => {
+                            e.currentTarget.style.display = "none"
+                          }}
+                        />
+                      )}
+                    </div>
+                  )}
+
+                  {/* Slot 3: Rasio 3:4 (Portrait Tegak Tinggi) */}
+                  {(!isBiro || getSafeImageUrl(gallery[2])) && (
+                    <div className="aspect-[3/4] w-full rounded-2xl overflow-hidden bg-gray-100 shadow-xs hover:shadow-md transition-shadow group">
+                      {gallery[2] && (
+                        <img
+                          src={getSafeImageUrl(gallery[2])}
+                          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                          alt="Empathika Gallery 3"
+                          onError={(e) => {
+                            e.currentTarget.style.display = "none"
+                          }}
+                        />
+                      )}
+                    </div>
+                  )}
+
+                  {/* Slot 5: Rasio 1:1 (Kotak) */}
+                  {(!isBiro || getSafeImageUrl(gallery[4])) && (
+                    <div className="aspect-square w-full rounded-2xl overflow-hidden bg-gray-100 shadow-xs hover:shadow-md transition-shadow group">
+                      {gallery[4] && (
+                        <img
+                          src={getSafeImageUrl(gallery[4])}
+                          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                          alt="Empathika Gallery 5"
+                          onError={(e) => {
+                            e.currentTarget.style.display = "none"
+                          }}
+                        />
+                      )}
+                    </div>
                   )}
                 </div>
-              )}
 
-              {/* Slot 3: Rasio 3:4 (Portrait Tegak Tinggi) */}
-              {(!isBiro || getSafeImageUrl(gallery[2])) && (
-                <div className="aspect-[3/4] w-full rounded-2xl overflow-hidden bg-gray-100 shadow-xs hover:shadow-md transition-shadow group">
-                  {gallery[2] && (
-                    <img
-                      src={getSafeImageUrl(gallery[2])}
-                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                      alt="Empathika Gallery 3"
-                      onError={(e) => {
-                        e.currentTarget.style.display = "none"
-                      }}
-                    />
+                {/* Kolom Kanan: Slot 2 (1:1), Slot 4 (3:4 Portrait), Slot 6 (16:9) */}
+                <div className="flex flex-col gap-3 sm:gap-4">
+                  {/* Slot 2: Rasio 1:1 (Kotak) */}
+                  {(!isBiro || getSafeImageUrl(gallery[1])) && (
+                    <div className="aspect-square w-full rounded-2xl overflow-hidden bg-gray-100 shadow-xs hover:shadow-md transition-shadow group">
+                      {gallery[1] && (
+                        <img
+                          src={getSafeImageUrl(gallery[1])}
+                          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                          alt="Empathika Gallery 2"
+                          onError={(e) => {
+                            e.currentTarget.style.display = "none"
+                          }}
+                        />
+                      )}
+                    </div>
+                  )}
+
+                  {/* Slot 4: Rasio 3:4 (Portrait Tegak Tinggi) */}
+                  {(!isBiro || getSafeImageUrl(gallery[3])) && (
+                    <div className="aspect-[3/4] w-full rounded-2xl overflow-hidden bg-gray-100 shadow-xs hover:shadow-md transition-shadow group">
+                      {gallery[3] && (
+                        <img
+                          src={getSafeImageUrl(gallery[3])}
+                          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                          alt="Empathika Gallery 4"
+                          onError={(e) => {
+                            e.currentTarget.style.display = "none"
+                          }}
+                        />
+                      )}
+                    </div>
+                  )}
+
+                  {/* Slot 6: Rasio 16:9 (Landscape Lebar) */}
+                  {(!isBiro || getSafeImageUrl(gallery[5])) && (
+                    <div className="aspect-[16/9] w-full rounded-2xl overflow-hidden bg-gray-100 shadow-xs hover:shadow-md transition-shadow group">
+                      {gallery[5] && (
+                        <img
+                          src={getSafeImageUrl(gallery[5])}
+                          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                          alt="Empathika Gallery 6"
+                          onError={(e) => {
+                            e.currentTarget.style.display = "none"
+                          }}
+                        />
+                      )}
+                    </div>
                   )}
                 </div>
-              )}
+              </div>
 
-              {/* Slot 5: Rasio 1:1 (Kotak) */}
-              {(!isBiro || getSafeImageUrl(gallery[4])) && (
-                <div className="aspect-square w-full rounded-2xl overflow-hidden bg-gray-100 shadow-xs hover:shadow-md transition-shadow group">
-                  {gallery[4] && (
-                    <img
-                      src={getSafeImageUrl(gallery[4])}
-                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                      alt="Empathika Gallery 5"
-                      onError={(e) => {
-                        e.currentTarget.style.display = "none"
-                      }}
-                    />
-                  )}
-                </div>
-              )}
-            </div>
+              {/* ======================================================== */}
+              {/* Desktop Staggered Bento Grid (>= md)                      */}
+              {/* ======================================================== */}
+              <div className="hidden md:flex md:justify-center gap-4 w-full max-w-4xl mx-auto h-auto md:h-[320px] mt-4">
 
-            {/* Kolom Kanan: Slot 2 (1:1), Slot 4 (3:4 Portrait), Slot 6 (16:9) */}
-            <div className="flex flex-col gap-3 sm:gap-4">
-              {/* Slot 2: Rasio 1:1 (Kotak) */}
-              {(!isBiro || getSafeImageUrl(gallery[1])) && (
-                <div className="aspect-square w-full rounded-2xl overflow-hidden bg-gray-100 shadow-xs hover:shadow-md transition-shadow group">
-                  {gallery[1] && (
-                    <img
-                      src={getSafeImageUrl(gallery[1])}
-                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                      alt="Empathika Gallery 2"
-                      onError={(e) => {
-                        e.currentTarget.style.display = "none"
-                      }}
-                    />
-                  )}
-                </div>
-              )}
+                {/* Column 1 */}
+                {(!isBiro || getSafeImageUrl(gallery[0]) || getSafeImageUrl(gallery[1])) && (
+                  <div className="flex-1 max-w-[216px] flex flex-col gap-4 md:translate-y-6">
+                    {(!isBiro || getSafeImageUrl(gallery[0])) && (
+                      <div className="h-[120px] md:h-[140px] rounded-[1.5rem] overflow-hidden bg-gray-100 shadow-sm hover:shadow-md transition-shadow group">
+                        {gallery[0] && (
+                          <img
+                            src={getSafeImageUrl(gallery[0])}
+                            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                            alt="Empathika Gallery 1"
+                            onError={(e) => {
+                              e.currentTarget.style.display = "none"
+                            }}
+                          />
+                        )}
+                      </div>
+                    )}
+                    {(!isBiro || getSafeImageUrl(gallery[1])) && (
+                      <div className="h-[140px] md:h-[160px] rounded-[1.5rem] overflow-hidden bg-gray-100 shadow-sm hover:shadow-md transition-shadow group">
+                        {gallery[1] && (
+                          <img
+                            src={getSafeImageUrl(gallery[1])}
+                            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                            alt="Empathika Gallery 2"
+                            onError={(e) => {
+                              e.currentTarget.style.display = "none"
+                            }}
+                          />
+                        )}
+                      </div>
+                    )}
+                  </div>
+                )}
 
-              {/* Slot 4: Rasio 3:4 (Portrait Tegak Tinggi) */}
-              {(!isBiro || getSafeImageUrl(gallery[3])) && (
-                <div className="aspect-[3/4] w-full rounded-2xl overflow-hidden bg-gray-100 shadow-xs hover:shadow-md transition-shadow group">
-                  {gallery[3] && (
-                    <img
-                      src={getSafeImageUrl(gallery[3])}
-                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                      alt="Empathika Gallery 4"
-                      onError={(e) => {
-                        e.currentTarget.style.display = "none"
-                      }}
-                    />
-                  )}
-                </div>
-              )}
-
-              {/* Slot 6: Rasio 16:9 (Landscape Lebar) */}
-              {(!isBiro || getSafeImageUrl(gallery[5])) && (
-                <div className="aspect-[16/9] w-full rounded-2xl overflow-hidden bg-gray-100 shadow-xs hover:shadow-md transition-shadow group">
-                  {gallery[5] && (
-                    <img
-                      src={getSafeImageUrl(gallery[5])}
-                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                      alt="Empathika Gallery 6"
-                      onError={(e) => {
-                        e.currentTarget.style.display = "none"
-                      }}
-                    />
-                  )}
-                </div>
-              )}
-            </div>
-          </div>
-
-          {/* ======================================================== */}
-          {/* Desktop Staggered Bento Grid (>= md)                      */}
-          {/* ======================================================== */}
-          <div className="hidden md:flex md:justify-center gap-4 w-full max-w-4xl mx-auto h-auto md:h-[320px] mt-4">
-
-            {/* Column 1 */}
-            {(!isBiro || getSafeImageUrl(gallery[0]) || getSafeImageUrl(gallery[1])) && (
-              <div className="flex-1 max-w-[216px] flex flex-col gap-4 md:translate-y-6">
-                {(!isBiro || getSafeImageUrl(gallery[0])) && (
-                  <div className="h-[120px] md:h-[140px] rounded-[1.5rem] overflow-hidden bg-gray-100 shadow-sm hover:shadow-md transition-shadow group">
-                    {gallery[0] && (
+                {/* Column 2 */}
+                {(!isBiro || getSafeImageUrl(gallery[2])) && (
+                  <div className="flex-1 max-w-[216px] h-[260px] md:h-[280px] rounded-[1.5rem] overflow-hidden bg-gray-100 shadow-md hover:shadow-lg transition-shadow translate-y-2 group">
+                    {gallery[2] && (
                       <img
-                        src={getSafeImageUrl(gallery[0])}
+                        src={getSafeImageUrl(gallery[2])}
                         className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                        alt="Empathika Gallery 1"
+                        alt="Empathika Gallery 3"
                         onError={(e) => {
                           e.currentTarget.style.display = "none"
                         }}
@@ -345,13 +375,15 @@ export default function TentangKamiClient() {
                     )}
                   </div>
                 )}
-                {(!isBiro || getSafeImageUrl(gallery[1])) && (
-                  <div className="h-[140px] md:h-[160px] rounded-[1.5rem] overflow-hidden bg-gray-100 shadow-sm hover:shadow-md transition-shadow group">
-                    {gallery[1] && (
+
+                {/* Column 3 */}
+                {(!isBiro || getSafeImageUrl(gallery[3])) && (
+                  <div className="flex-1 max-w-[216px] h-[200px] md:h-[300px] rounded-[1.5rem] overflow-hidden bg-gray-100 shadow-md hover:shadow-lg transition-shadow md:-translate-y-4 group">
+                    {gallery[3] && (
                       <img
-                        src={getSafeImageUrl(gallery[1])}
+                        src={getSafeImageUrl(gallery[3])}
                         className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                        alt="Empathika Gallery 2"
+                        alt="Empathika Gallery 4"
                         onError={(e) => {
                           e.currentTarget.style.display = "none"
                         }}
@@ -359,76 +391,42 @@ export default function TentangKamiClient() {
                     )}
                   </div>
                 )}
-              </div>
-            )}
 
-            {/* Column 2 */}
-            {(!isBiro || getSafeImageUrl(gallery[2])) && (
-              <div className="flex-1 max-w-[216px] h-[260px] md:h-[280px] rounded-[1.5rem] overflow-hidden bg-gray-100 shadow-md hover:shadow-lg transition-shadow translate-y-2 group">
-                {gallery[2] && (
-                  <img
-                    src={getSafeImageUrl(gallery[2])}
-                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                    alt="Empathika Gallery 3"
-                    onError={(e) => {
-                      e.currentTarget.style.display = "none"
-                    }}
-                  />
-                )}
-              </div>
-            )}
-
-            {/* Column 3 */}
-            {(!isBiro || getSafeImageUrl(gallery[3])) && (
-              <div className="flex-1 max-w-[216px] h-[200px] md:h-[300px] rounded-[1.5rem] overflow-hidden bg-gray-100 shadow-md hover:shadow-lg transition-shadow md:-translate-y-4 group">
-                {gallery[3] && (
-                  <img
-                    src={getSafeImageUrl(gallery[3])}
-                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                    alt="Empathika Gallery 4"
-                    onError={(e) => {
-                      e.currentTarget.style.display = "none"
-                    }}
-                  />
-                )}
-              </div>
-            )}
-
-            {/* Column 4 */}
-            {(!isBiro || getSafeImageUrl(gallery[4]) || getSafeImageUrl(gallery[5])) && (
-              <div className="flex-1 max-w-[216px] flex flex-col gap-4 md:translate-y-8">
-                {(!isBiro || getSafeImageUrl(gallery[4])) && (
-                  <div className="h-[160px] md:h-[180px] rounded-[1.5rem] overflow-hidden bg-gray-100 shadow-sm hover:shadow-md transition-shadow group">
-                    {gallery[4] && (
-                      <img
-                        src={getSafeImageUrl(gallery[4])}
-                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                        alt="Empathika Gallery 5"
-                        onError={(e) => {
-                          e.currentTarget.style.display = "none"
-                        }}
-                      />
+                {/* Column 4 */}
+                {(!isBiro || getSafeImageUrl(gallery[4]) || getSafeImageUrl(gallery[5])) && (
+                  <div className="flex-1 max-w-[216px] flex flex-col gap-4 md:translate-y-8">
+                    {(!isBiro || getSafeImageUrl(gallery[4])) && (
+                      <div className="h-[160px] md:h-[180px] rounded-[1.5rem] overflow-hidden bg-gray-100 shadow-sm hover:shadow-md transition-shadow group">
+                        {gallery[4] && (
+                          <img
+                            src={getSafeImageUrl(gallery[4])}
+                            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                            alt="Empathika Gallery 5"
+                            onError={(e) => {
+                              e.currentTarget.style.display = "none"
+                            }}
+                          />
+                        )}
+                      </div>
+                    )}
+                    {(!isBiro || getSafeImageUrl(gallery[5])) && (
+                      <div className="h-[100px] md:h-[120px] rounded-[1.5rem] overflow-hidden bg-gray-100 shadow-sm hover:shadow-md transition-shadow group">
+                        {gallery[5] && (
+                          <img
+                            src={getSafeImageUrl(gallery[5])}
+                            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                            alt="Empathika Gallery 6"
+                            onError={(e) => {
+                              e.currentTarget.style.display = "none"
+                            }}
+                          />
+                        )}
+                      </div>
                     )}
                   </div>
                 )}
-                {(!isBiro || getSafeImageUrl(gallery[5])) && (
-                  <div className="h-[100px] md:h-[120px] rounded-[1.5rem] overflow-hidden bg-gray-100 shadow-sm hover:shadow-md transition-shadow group">
-                    {gallery[5] && (
-                      <img
-                        src={getSafeImageUrl(gallery[5])}
-                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                        alt="Empathika Gallery 6"
-                        onError={(e) => {
-                          e.currentTarget.style.display = "none"
-                        }}
-                      />
-                    )}
-                  </div>
-                )}
-              </div>
-            )}
 
-          </div>
+              </div>
             </>
           )}
         </div>
@@ -478,144 +476,144 @@ export default function TentangKamiClient() {
       {/* 3. NILAI YANG KAMI BAWA (Khusus Website Utama Empathika)          */}
       {/* ================================================================= */}
       {!isBiro && (
-      <section className="w-full py-16 md:py-24 bg-[#fbfbfb] relative overflow-hidden">
-        {/* Title Container (Constrained) */}
-        <div className="max-w-[1200px] mx-auto px-4 md:px-8 text-center mb-12 md:mb-16">
-          <h2 style={{ color: themeColor }} className="text-3xl md:text-5xl font-extrabold mb-4 drop-shadow-sm">
-            {content.nilai.judulSection}
-          </h2>
-          <p className="text-gray-500 max-w-2xl mx-auto">
-            {content.nilai.subjudulSection}
-          </p>
-        </div>
+        <section className="w-full py-16 md:py-24 bg-[#fbfbfb] relative overflow-hidden">
+          {/* Title Container (Constrained) */}
+          <div className="max-w-[1200px] mx-auto px-4 md:px-8 text-center mb-12 md:mb-16">
+            <h2 style={{ color: themeColor }} className="text-3xl md:text-5xl font-extrabold mb-4 drop-shadow-sm">
+              {content.nilai.judulSection}
+            </h2>
+            <p className="text-gray-500 max-w-2xl mx-auto">
+              {content.nilai.subjudulSection}
+            </p>
+          </div>
 
-        {/* Tabbed Chevron Container (Full Width Edge-to-Edge) */}
-        <div className="flex flex-col lg:flex-row w-full items-stretch min-h-[360px] lg:min-h-[410px]">
+          {/* Tabbed Chevron Container (Full Width Edge-to-Edge) */}
+          <div className="flex flex-col lg:flex-row w-full items-stretch min-h-[360px] lg:min-h-[410px]">
 
-          {/* Block 1: Pilar 1 */}
-          <div className="relative flex-1 z-40 drop-shadow-[0_8px_15px_rgba(0,0,0,0.15)] lg:drop-shadow-[10px_0_15px_rgba(0,0,0,0.18)] group">
-            <div
-              style={{ backgroundColor: shades.pilar1 }}
-              className="w-full h-full relative
+            {/* Block 1: Pilar 1 */}
+            <div className="relative flex-1 z-40 drop-shadow-[0_8px_15px_rgba(0,0,0,0.15)] lg:drop-shadow-[10px_0_15px_rgba(0,0,0,0.18)] group">
+              <div
+                style={{ backgroundColor: shades.pilar1 }}
+                className="w-full h-full relative
               [clip-path:polygon(0_0,100%_0,100%_calc(100%-2.5rem),58%_calc(100%-2.5rem),50%_100%,42%_calc(100%-2.5rem),0_calc(100%-2.5rem))] 
               lg:[clip-path:polygon(0_0,calc(100%-2.5rem)_0,calc(100%-2.5rem)_42%,100%_50%,calc(100%-2.5rem)_58%,calc(100%-2.5rem)_100%,0_100%)]
               transition-transform duration-500 hover:scale-[1.015] flex flex-col items-center text-center lg:items-start lg:text-left justify-center
               pt-12 pb-20 px-6 sm:px-10 md:px-14 
               lg:py-16 xl:py-18 lg:pl-10 xl:pl-14 lg:pr-18"
-            >
-              {/* Clean Subtle Glow */}
-              <div className="absolute inset-0 bg-gradient-to-b from-white/10 via-transparent to-black/20 pointer-events-none"></div>
+              >
+                {/* Clean Subtle Glow */}
+                <div className="absolute inset-0 bg-gradient-to-b from-white/10 via-transparent to-black/20 pointer-events-none"></div>
 
-              <div className="relative z-10 flex flex-col items-center lg:items-start w-full">
-                <div className="w-14 h-14 lg:w-16 lg:h-16 rounded-[1.2rem] bg-white/20 backdrop-blur-xl flex items-center justify-center shadow-md border-[2px] border-white/25 mb-4 lg:mb-5 group-hover:-translate-y-1.5 transition-transform duration-500 relative">
-                  <div className="absolute inset-0 bg-white/20 blur-xl rounded-full opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
-                  {renderNilaiIcon(nilaiItems[0]?.icon, "#ffffff")}
+                <div className="relative z-10 flex flex-col items-center lg:items-start w-full">
+                  <div className="w-14 h-14 lg:w-16 lg:h-16 rounded-[1.2rem] bg-white/20 backdrop-blur-xl flex items-center justify-center shadow-md border-[2px] border-white/25 mb-4 lg:mb-5 group-hover:-translate-y-1.5 transition-transform duration-500 relative">
+                    <div className="absolute inset-0 bg-white/20 blur-xl rounded-full opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
+                    {renderNilaiIcon(nilaiItems[0]?.icon, "#ffffff")}
+                  </div>
+                  <h3 className="font-black text-2xl lg:text-[1.65rem] text-white mb-2.5 drop-shadow-sm tracking-tight leading-tight">
+                    {nilaiItems[0]?.judul}
+                  </h3>
+                  <p className="text-white/90 text-[0.925rem] lg:text-[1.025rem] leading-relaxed font-light drop-shadow-xs max-w-xs">
+                    {nilaiItems[0]?.deskripsi}
+                  </p>
                 </div>
-                <h3 className="font-black text-2xl lg:text-[1.65rem] text-white mb-2.5 drop-shadow-sm tracking-tight leading-tight">
-                  {nilaiItems[0]?.judul}
-                </h3>
-                <p className="text-white/90 text-[0.925rem] lg:text-[1.025rem] leading-relaxed font-light drop-shadow-xs max-w-xs">
-                  {nilaiItems[0]?.deskripsi}
-                </p>
               </div>
             </div>
-          </div>
 
-          {/* Block 2: Pilar 2 */}
-          <div className="relative flex-1 z-30 -mt-10 lg:-mt-0 lg:-ml-10 drop-shadow-[0_8px_15px_rgba(0,0,0,0.12)] lg:drop-shadow-[10px_0_15px_rgba(0,0,0,0.15)] group">
-            <div
-              style={{ backgroundColor: shades.pilar2 }}
-              className="w-full h-full relative
+            {/* Block 2: Pilar 2 */}
+            <div className="relative flex-1 z-30 -mt-10 lg:-mt-0 lg:-ml-10 drop-shadow-[0_8px_15px_rgba(0,0,0,0.12)] lg:drop-shadow-[10px_0_15px_rgba(0,0,0,0.15)] group">
+              <div
+                style={{ backgroundColor: shades.pilar2 }}
+                className="w-full h-full relative
               [clip-path:polygon(0_0,42%_0,50%_2.5rem,58%_0,100%_0,100%_calc(100%-2.5rem),58%_calc(100%-2.5rem),50%_100%,42%_calc(100%-2.5rem),0_calc(100%-2.5rem))] 
               lg:[clip-path:polygon(0_0,calc(100%-2.5rem)_0,calc(100%-2.5rem)_42%,100%_50%,calc(100%-2.5rem)_58%,calc(100%-2.5rem)_100%,0_100%,0_58%,2.5rem_50%,0_42%)]
               transition-transform duration-500 hover:scale-[1.015] flex flex-col items-center text-center lg:items-start lg:text-left justify-center
               pt-16 pb-20 px-6 sm:px-10 md:px-14
               lg:py-16 xl:py-18 lg:pl-16 xl:pl-20 lg:pr-18"
-            >
-              {/* Clean Subtle Glow */}
-              <div className="absolute inset-0 bg-gradient-to-b from-white/10 via-transparent to-black/15 pointer-events-none"></div>
+              >
+                {/* Clean Subtle Glow */}
+                <div className="absolute inset-0 bg-gradient-to-b from-white/10 via-transparent to-black/15 pointer-events-none"></div>
 
-              <div className="relative z-10 flex flex-col items-center lg:items-start w-full">
-                <div className="w-14 h-14 lg:w-16 lg:h-16 rounded-[1.2rem] bg-white/20 backdrop-blur-xl flex items-center justify-center shadow-md border-[2px] border-white/25 mb-4 lg:mb-5 group-hover:-translate-y-1.5 transition-transform duration-500 relative">
-                  <div className="absolute inset-0 bg-white/20 blur-xl rounded-full opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
-                  {renderNilaiIcon(nilaiItems[1]?.icon, "#ffffff")}
+                <div className="relative z-10 flex flex-col items-center lg:items-start w-full">
+                  <div className="w-14 h-14 lg:w-16 lg:h-16 rounded-[1.2rem] bg-white/20 backdrop-blur-xl flex items-center justify-center shadow-md border-[2px] border-white/25 mb-4 lg:mb-5 group-hover:-translate-y-1.5 transition-transform duration-500 relative">
+                    <div className="absolute inset-0 bg-white/20 blur-xl rounded-full opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
+                    {renderNilaiIcon(nilaiItems[1]?.icon, "#ffffff")}
+                  </div>
+                  <h3 className="font-black text-2xl lg:text-[1.65rem] text-white mb-2.5 drop-shadow-sm tracking-tight leading-tight">
+                    {nilaiItems[1]?.judul}
+                  </h3>
+                  <p className="text-white/90 text-[0.925rem] lg:text-[1.025rem] leading-relaxed font-light drop-shadow-xs max-w-xs">
+                    {nilaiItems[1]?.deskripsi}
+                  </p>
                 </div>
-                <h3 className="font-black text-2xl lg:text-[1.65rem] text-white mb-2.5 drop-shadow-sm tracking-tight leading-tight">
-                  {nilaiItems[1]?.judul}
-                </h3>
-                <p className="text-white/90 text-[0.925rem] lg:text-[1.025rem] leading-relaxed font-light drop-shadow-xs max-w-xs">
-                  {nilaiItems[1]?.deskripsi}
-                </p>
               </div>
             </div>
-          </div>
 
-          {/* Block 3: Pilar 3 */}
-          <div className="relative flex-1 z-20 -mt-10 lg:-mt-0 lg:-ml-10 drop-shadow-[0_8px_15px_rgba(0,0,0,0.1)] lg:drop-shadow-[10px_0_15px_rgba(0,0,0,0.12)] group">
-            <div
-              style={{ backgroundColor: shades.pilar3 }}
-              className="w-full h-full relative
+            {/* Block 3: Pilar 3 */}
+            <div className="relative flex-1 z-20 -mt-10 lg:-mt-0 lg:-ml-10 drop-shadow-[0_8px_15px_rgba(0,0,0,0.1)] lg:drop-shadow-[10px_0_15px_rgba(0,0,0,0.12)] group">
+              <div
+                style={{ backgroundColor: shades.pilar3 }}
+                className="w-full h-full relative
               [clip-path:polygon(0_0,42%_0,50%_2.5rem,58%_0,100%_0,100%_calc(100%-2.5rem),58%_calc(100%-2.5rem),50%_100%,42%_calc(100%-2.5rem),0_calc(100%-2.5rem))] 
               lg:[clip-path:polygon(0_0,calc(100%-2.5rem)_0,calc(100%-2.5rem)_42%,100%_50%,calc(100%-2.5rem)_58%,calc(100%-2.5rem)_100%,0_100%,0_58%,2.5rem_50%,0_42%)]
               transition-transform duration-500 hover:scale-[1.015] flex flex-col items-center text-center lg:items-start lg:text-left justify-center
               pt-16 pb-20 px-6 sm:px-10 md:px-14
               lg:py-16 xl:py-18 lg:pl-16 xl:pl-20 lg:pr-18"
-            >
-              {/* Clean Subtle Glow */}
-              <div className="absolute inset-0 bg-gradient-to-b from-white/15 via-transparent to-black/10 pointer-events-none"></div>
+              >
+                {/* Clean Subtle Glow */}
+                <div className="absolute inset-0 bg-gradient-to-b from-white/15 via-transparent to-black/10 pointer-events-none"></div>
 
-              <div className="relative z-10 flex flex-col items-center lg:items-start w-full">
-                <div className="w-14 h-14 lg:w-16 lg:h-16 rounded-[1.2rem] bg-white/20 backdrop-blur-xl flex items-center justify-center shadow-md border-[2px] border-white/30 mb-4 lg:mb-5 group-hover:-translate-y-1.5 transition-transform duration-500 relative">
-                  <div className="absolute inset-0 bg-white/25 blur-xl rounded-full opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
-                  {renderNilaiIcon(nilaiItems[2]?.icon, "#ffffff")}
+                <div className="relative z-10 flex flex-col items-center lg:items-start w-full">
+                  <div className="w-14 h-14 lg:w-16 lg:h-16 rounded-[1.2rem] bg-white/20 backdrop-blur-xl flex items-center justify-center shadow-md border-[2px] border-white/30 mb-4 lg:mb-5 group-hover:-translate-y-1.5 transition-transform duration-500 relative">
+                    <div className="absolute inset-0 bg-white/25 blur-xl rounded-full opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
+                    {renderNilaiIcon(nilaiItems[2]?.icon, "#ffffff")}
+                  </div>
+                  <h3 className="font-black text-2xl lg:text-[1.65rem] text-white mb-2.5 drop-shadow-sm tracking-tight leading-tight">
+                    {nilaiItems[2]?.judul}
+                  </h3>
+                  <p className="text-white/95 text-[0.925rem] lg:text-[1.025rem] leading-relaxed font-light drop-shadow-xs max-w-xs">
+                    {nilaiItems[2]?.deskripsi}
+                  </p>
                 </div>
-                <h3 className="font-black text-2xl lg:text-[1.65rem] text-white mb-2.5 drop-shadow-sm tracking-tight leading-tight">
-                  {nilaiItems[2]?.judul}
-                </h3>
-                <p className="text-white/95 text-[0.925rem] lg:text-[1.025rem] leading-relaxed font-light drop-shadow-xs max-w-xs">
-                  {nilaiItems[2]?.deskripsi}
-                </p>
               </div>
             </div>
-          </div>
 
-          {/* Block 4: Pilar 4 */}
-          <div className="relative flex-1 z-10 -mt-10 lg:-mt-0 lg:-ml-10 drop-shadow-[0_8px_15px_rgba(0,0,0,0.06)] lg:drop-shadow-[10px_0_15px_rgba(0,0,0,0.08)] group">
-            <div
-              style={{ backgroundColor: shades.pilar4 }}
-              className="w-full h-full relative
+            {/* Block 4: Pilar 4 */}
+            <div className="relative flex-1 z-10 -mt-10 lg:-mt-0 lg:-ml-10 drop-shadow-[0_8px_15px_rgba(0,0,0,0.06)] lg:drop-shadow-[10px_0_15px_rgba(0,0,0,0.08)] group">
+              <div
+                style={{ backgroundColor: shades.pilar4 }}
+                className="w-full h-full relative
               [clip-path:polygon(0_0,42%_0,50%_2.5rem,58%_0,100%_0,100%_100%,0_100%)] 
               lg:[clip-path:polygon(0_0,100%_0,100%_100%,0_100%,0_58%,2.5rem_50%,0_42%)]
               transition-transform duration-500 hover:scale-[1.015] flex flex-col items-center text-center lg:items-start lg:text-left justify-center
               pt-16 pb-14 px-6 sm:px-10 md:px-14
               lg:py-16 xl:py-18 lg:pl-16 xl:pl-20 lg:pr-10 xl:pr-14"
-            >
-              {/* Clean Subtle Glow */}
-              <div className="absolute inset-0 bg-gradient-to-b from-white/40 via-transparent to-transparent pointer-events-none"></div>
+              >
+                {/* Clean Subtle Glow */}
+                <div className="absolute inset-0 bg-gradient-to-b from-white/40 via-transparent to-transparent pointer-events-none"></div>
 
-              <div className="relative z-10 flex flex-col items-center lg:items-start w-full">
-                <div className="w-14 h-14 lg:w-16 lg:h-16 rounded-[1.2rem] bg-white/80 backdrop-blur-xl flex items-center justify-center shadow-md border-[2px] border-white/80 mb-4 lg:mb-5 group-hover:-translate-y-1.5 transition-transform duration-500 relative">
-                  <div className="absolute inset-0 bg-white/60 blur-xl rounded-full opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
-                  {renderNilaiIcon(nilaiItems[3]?.icon, shades.pilar4Text)}
+                <div className="relative z-10 flex flex-col items-center lg:items-start w-full">
+                  <div className="w-14 h-14 lg:w-16 lg:h-16 rounded-[1.2rem] bg-white/80 backdrop-blur-xl flex items-center justify-center shadow-md border-[2px] border-white/80 mb-4 lg:mb-5 group-hover:-translate-y-1.5 transition-transform duration-500 relative">
+                    <div className="absolute inset-0 bg-white/60 blur-xl rounded-full opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
+                    {renderNilaiIcon(nilaiItems[3]?.icon, shades.pilar4Text)}
+                  </div>
+                  <h3
+                    style={{ color: shades.pilar4Text }}
+                    className="font-black text-2xl lg:text-[1.65rem] mb-2.5 drop-shadow-xs tracking-tight leading-tight"
+                  >
+                    {nilaiItems[3]?.judul}
+                  </h3>
+                  <p
+                    style={{ color: shades.pilar4Text, opacity: 0.9 }}
+                    className="text-[0.925rem] lg:text-[1.025rem] leading-relaxed font-normal max-w-xs"
+                  >
+                    {nilaiItems[3]?.deskripsi}
+                  </p>
                 </div>
-                <h3
-                  style={{ color: shades.pilar4Text }}
-                  className="font-black text-2xl lg:text-[1.65rem] mb-2.5 drop-shadow-xs tracking-tight leading-tight"
-                >
-                  {nilaiItems[3]?.judul}
-                </h3>
-                <p
-                  style={{ color: shades.pilar4Text, opacity: 0.9 }}
-                  className="text-[0.925rem] lg:text-[1.025rem] leading-relaxed font-normal max-w-xs"
-                >
-                  {nilaiItems[3]?.deskripsi}
-                </p>
               </div>
             </div>
-          </div>
 
-        </div>
-      </section>
+          </div>
+        </section>
       )}
 
       {/* ================================================================= */}
@@ -626,7 +624,7 @@ export default function TentangKamiClient() {
           <div className="flex flex-col lg:flex-row items-center gap-16 lg:gap-24">
 
             {/* Left: 3D Single Photo Layout */}
-            <div 
+            <div
               className="lg:w-1/2 w-full relative h-[320px] sm:h-[420px] md:h-[500px] lg:h-[550px] flex items-center justify-center group"
               style={{ perspective: '1200px' }}
             >
@@ -635,22 +633,22 @@ export default function TentangKamiClient() {
                 className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[240px] sm:w-[300px] h-[240px] sm:h-[300px] opacity-15 blur-[80px] rounded-full z-0 transition-colors duration-700"
               ></div>
 
-              <div 
+              <div
                 className="relative w-[90%] sm:w-[80%] h-[85%] rounded-[2rem] sm:rounded-[2.5rem] shadow-[0_20px_50px_rgba(0,0,0,0.15)] transition-all duration-700 ease-out z-10 border-[6px] sm:border-[8px] border-white group-hover:shadow-[0_30px_70px_rgba(0,0,0,0.2)] group-hover:-translate-y-2 group-hover:rotate-1"
               >
-                 <div className="absolute inset-0 rounded-[2rem] overflow-hidden bg-gray-100">
-                   {content.kenapaHadir.fotoTim && (
-                     <img
-                       src={getSafeImageUrl(content.kenapaHadir.fotoTim)}
-                       alt="Empathika Team"
-                       className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-1000"
-                       onError={(e) => {
-                         e.currentTarget.style.display = "none"
-                       }}
-                     />
-                   )}
-                   <div className="absolute inset-0 bg-gradient-to-tr from-white/30 via-white/5 to-transparent opacity-40 mix-blend-overlay"></div>
-                 </div>
+                <div className="absolute inset-0 rounded-[2rem] overflow-hidden bg-gray-100">
+                  {content.kenapaHadir.fotoTim && (
+                    <img
+                      src={getSafeImageUrl(content.kenapaHadir.fotoTim)}
+                      alt="Empathika Team"
+                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-1000"
+                      onError={(e) => {
+                        e.currentTarget.style.display = "none"
+                      }}
+                    />
+                  )}
+                  <div className="absolute inset-0 bg-gradient-to-tr from-white/30 via-white/5 to-transparent opacity-40 mix-blend-overlay"></div>
+                </div>
               </div>
             </div>
 
@@ -658,9 +656,8 @@ export default function TentangKamiClient() {
             <div className="lg:w-1/2">
               <h2
                 style={isBiro ? undefined : { color: themeColor }}
-                className={`text-3xl md:text-5xl font-extrabold mb-8 leading-tight ${
-                  isBiro ? "text-[#2a0835]" : ""
-                }`}
+                className={`text-3xl md:text-5xl font-extrabold mb-8 leading-tight ${isBiro ? "text-[#2a0835]" : ""
+                  }`}
               >
                 {isBiro ? (
                   <>
@@ -723,11 +720,10 @@ export default function TentangKamiClient() {
               {/* Row 1: Pendiri (Foto Kiri, Tulisan Kanan) */}
               {(content.pemimpinSection.pendiri?.nama || content.pemimpinSection.pendiri?.foto) && (
                 <div
-                  className={`grid items-center gap-8 sm:gap-10 md:gap-16 lg:gap-20 ${
-                    content.pemimpinSection.pendiri?.foto
+                  className={`grid items-center gap-8 sm:gap-10 md:gap-16 lg:gap-20 ${content.pemimpinSection.pendiri?.foto
                       ? "grid-cols-1 md:grid-cols-2"
                       : "grid-cols-1"
-                  }`}
+                    }`}
                 >
                   {/* Kiri: Foto Badan Pendiri (Dengan Aksen Bulat Estetik) */}
                   {content.pemimpinSection.pendiri?.foto && (
@@ -761,11 +757,10 @@ export default function TentangKamiClient() {
 
                   {/* Kanan: Tulisan Profil Pendiri */}
                   <div
-                    className={`flex flex-col ${
-                      content.pemimpinSection.pendiri?.foto
+                    className={`flex flex-col ${content.pemimpinSection.pendiri?.foto
                         ? "text-center md:text-left items-center md:items-start max-w-md mx-auto md:mx-0"
                         : "text-center items-center max-w-lg mx-auto"
-                    }`}
+                      }`}
                   >
                     {content.pemimpinSection.pendiri?.nama && (
                       <h3 className="text-lg sm:text-xl md:text-2xl font-bold text-gray-900 tracking-tight">
@@ -789,19 +784,17 @@ export default function TentangKamiClient() {
               {/* Row 2: Manajer (Tulisan Kiri, Foto Kanan) */}
               {(content.pemimpinSection.manager?.nama || content.pemimpinSection.manager?.foto) && (
                 <div
-                  className={`grid items-center gap-8 sm:gap-10 md:gap-16 lg:gap-20 ${
-                    content.pemimpinSection.manager?.foto
+                  className={`grid items-center gap-8 sm:gap-10 md:gap-16 lg:gap-20 ${content.pemimpinSection.manager?.foto
                       ? "grid-cols-1 md:grid-cols-2"
                       : "grid-cols-1"
-                  }`}
+                    }`}
                 >
                   {/* Kiri: Tulisan Profil Manajer */}
                   <div
-                    className={`order-2 md:order-1 flex flex-col ${
-                      content.pemimpinSection.manager?.foto
+                    className={`order-2 md:order-1 flex flex-col ${content.pemimpinSection.manager?.foto
                         ? "text-center md:text-right items-center md:items-end max-w-md mx-auto md:ml-auto md:mr-0"
                         : "text-center items-center max-w-lg mx-auto"
-                    }`}
+                      }`}
                   >
                     {content.pemimpinSection.manager?.nama && (
                       <h3 className="text-lg sm:text-xl md:text-2xl font-bold text-gray-900 tracking-tight">
@@ -889,7 +882,7 @@ export default function TentangKamiClient() {
 
           {/* Dynamic Bento Box Layout */}
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 max-w-[1100px] mx-auto mt-10 md:mt-12">
-            
+
             {/* 1. Konsultasi (Span 2) - Dark Theme */}
             <Link
               href={withBiro("/layanan?category=01") as any}

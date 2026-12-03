@@ -26,6 +26,7 @@ import {
   saveStoredLayanan,
 } from "../../data/adminLayananData"
 import { layananService } from "@/services/layanan.service"
+import { psikotesService } from "@/services/psikotes.service"
 import ClientErrorState from "@/components/shared/ClientErrorState"
 import {
   ActionButtonDetail,
@@ -42,6 +43,7 @@ import {
   ColumnDef,
 } from "@/components/shared/AdminDataTable"
 import { AdminDeleteModal } from "@/components/shared/AdminDeleteModal"
+import AdminAsesmenPesertaSection from "./AdminAsesmenPesertaSection"
 
 function parseRupiahNumber(val: any): number {
   if (typeof val === "number") return isNaN(val) ? 0 : val
@@ -127,6 +129,41 @@ export default function AdminLayananView() {
   const [isDeleting, setIsDeleting] = useState(false)
   const [toastMsg, setToastMsg] = useState<string | null>(null)
   const [expandedRowId, setExpandedRowId] = useState<string | number | null>(null)
+  const [pendingAsesmenCount, setPendingAsesmenCount] = useState<number>(0)
+
+  useEffect(() => {
+    let isMounted = true
+    const fetchPendingAsesmen = () => {
+      psikotesService
+        .getPeserta({ jenis_akses: "BERBAYAR", is_asesmen_online: true, limit: 200 })
+        .then((res) => {
+          if (!isMounted || !res?.success || !res?.data) return
+          const items = Array.isArray(res.data.items) ? res.data.items : []
+          const count = items.filter(
+            (p: any) =>
+              Boolean(p.is_asesmen_online) &&
+              (p.status === "Menunggu Review" || p.status_pengerjaan === "MENUNGGU_REVIEW")
+          ).length
+          setPendingAsesmenCount(count)
+        })
+        .catch(() => {})
+    }
+
+    fetchPendingAsesmen()
+    window.addEventListener("focus", fetchPendingAsesmen)
+    window.addEventListener("empathika_psikotes_updated", fetchPendingAsesmen)
+    return () => {
+      isMounted = false
+      window.removeEventListener("focus", fetchPendingAsesmen)
+      window.removeEventListener("empathika_psikotes_updated", fetchPendingAsesmen)
+    }
+  }, [])
+
+  useEffect(() => {
+    if (!toastMsg) return
+    const timer = setTimeout(() => setToastMsg(null), 3500)
+    return () => clearTimeout(timer)
+  }, [toastMsg])
 
   const toggleExpand = (id: string | number) => {
     setExpandedRowId((prev) => (prev === id ? null : id))
@@ -611,7 +648,13 @@ export default function AdminLayananView() {
           return (
             <div className="flex items-center justify-center gap-1.5 sm:gap-2">
               <ActionButtonDetail
-                onClick={() => setSelectedDetail(item)}
+                onClick={() => {
+                  if ((item.kategoriId || activeCategory) === "05") {
+                    router.push(`/admin/layanan/asesmen/${item.id}`)
+                  } else {
+                    setSelectedDetail(item)
+                  }
+                }}
                 title="Lihat Detail"
               />
               <ActionButtonEdit
@@ -685,7 +728,18 @@ export default function AdminLayananView() {
             {adminCategories.map((cat) => (
               <AdminFilterTabItem
                 key={cat.id}
-                label={cat.title}
+                label={
+                  cat.id === "05" && pendingAsesmenCount > 0 ? (
+                    <span className="inline-flex items-center gap-2">
+                      <span>{cat.title}</span>
+                      <span className="inline-flex items-center justify-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-rose-500 text-white shadow-xs animate-pulse">
+                        {pendingAsesmenCount > 99 ? "99+" : pendingAsesmenCount}
+                      </span>
+                    </span>
+                  ) : (
+                    cat.title
+                  )
+                }
                 isActive={activeCategory === cat.id}
                 onClick={() => handleCategoryChange(cat.id)}
               />
@@ -865,6 +919,16 @@ export default function AdminLayananView() {
           />
         )}
       </AdminTableContainer>
+
+      {/* ── DAFTAR PESERTA ASESMEN ONLINE (KHUSUS KATEGORI ASESMEN 05) ── */}
+      {activeCategory === "05" && (
+        <AdminAsesmenPesertaSection
+          asesmenNames={layananList
+            .filter((item) => item.kategoriId === "05")
+            .map((item) => item.layanan)}
+          onNotify={(msg) => setToastMsg(msg)}
+        />
+      )}
 
       {/* ── DETAIL MODAL ── */}
       {selectedDetail && (

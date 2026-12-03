@@ -9,6 +9,7 @@ export interface PaketPsikotesApiResponse {
   banner_url?: string | null
   tentang_tes?: string | null
   status: "PUBLISHED" | "DRAFT"
+  perlu_review_psikolog?: boolean
   createdAt: string
   updatedAt: string
   alat_ukur?: {
@@ -212,7 +213,7 @@ export const psikotesService = {
   submitJawaban: (testId: string, payload: SubmitPsikotesPayload) =>
     apiClient.post<{ success: boolean; message: string; data: SubmitPsikotesResult }>(`/psikotes/${testId}/submit`, payload).then((r) => r.data),
 
-  getPeserta: (params?: { search?: string; jenis_akses?: string; id_paket?: string; page?: number; limit?: number }) =>
+  getPeserta: (params?: { search?: string; jenis_akses?: string; id_paket?: string; is_asesmen_online?: boolean; page?: number; limit?: number }) =>
     apiClient
       .get<{
         success: boolean

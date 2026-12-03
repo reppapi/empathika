@@ -110,6 +110,12 @@ export const pesertaQuerySchema = z.object({
   jenis_akses: z.enum(['GRATIS', 'BERBAYAR', 'ALL']).optional(),
   id_paket: z.string().optional(),
   id_biro: z.string().optional(),
+  is_asesmen_online: z
+    .preprocess((val) => {
+      if (val === true || val === 'true') return true
+      if (val === false || val === 'false') return false
+      return undefined
+    }, z.boolean().optional()),
   page: z.coerce.number().int().optional().default(1),
   limit: z.coerce.number().int().optional().default(50),
 })

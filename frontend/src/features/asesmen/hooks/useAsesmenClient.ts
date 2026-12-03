@@ -250,10 +250,11 @@ export function useAsesmenClient() {
   // URL checkout sesi digital (online)
   const onlineCheckoutUrl = useMemo(() => {
     if (!selectedAsesmen) return "#"
+    const bannerQuery = activeHeroImage ? `&bannerUrl=${encodeURIComponent(activeHeroImage)}` : ""
     return withBiro(
-      `/psikotes/checkout?testId=${selectedAsesmen.id}&judul=${encodeURIComponent(selectedAsesmen.title + " (Online)")}&harga=${encodeURIComponent(selectedAsesmen.onlinePrice)}&kategori=Asesmen&subjudul=${encodeURIComponent(selectedAsesmen.subtitle)}`
+      `/psikotes/checkout?testId=${selectedAsesmen.id}&judul=${encodeURIComponent(selectedAsesmen.title + " (Online)")}&harga=${encodeURIComponent(selectedAsesmen.onlinePrice)}&kategori=Asesmen&subjudul=${encodeURIComponent(selectedAsesmen.subtitle)}${bannerQuery}`
     )
-  }, [selectedAsesmen, withBiro])
+  }, [selectedAsesmen, activeHeroImage, withBiro])
 
   return {
     selectedAsesmen,

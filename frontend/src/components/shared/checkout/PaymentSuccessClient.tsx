@@ -120,7 +120,12 @@ function PaymentSuccessContent({ type }: { type: PaymentType }) {
   }
 
   const testId = searchParams.get("testId")
-  const backTarget = testId ? `/psikotes/${testId}` : cfg.backHref
+  const asesmenIdParam = searchParams.get("asesmenId")
+  const isAsesmenFlow = isAsesmen || Boolean(asesmenIdParam) || orderId.startsWith("ASM-")
+  const backTarget = isAsesmenFlow
+    ? (asesmenIdParam ? `/asesmen?paket=${encodeURIComponent(asesmenIdParam)}` : "/layanan?category=05")
+    : (testId ? `/psikotes/${testId}` : cfg.backHref)
+  const backLabel = isAsesmenFlow ? "Kembali ke Asesmen" : cfg.backLabel
 
   // Tangani gestur back-swipe browser / mobile agar tidak terjebak di alur pending / checkout
   useEffect(() => {
@@ -138,7 +143,8 @@ function PaymentSuccessContent({ type }: { type: PaymentType }) {
     type === "psikotes" ||
     Boolean(testId) ||
     kategori.toLowerCase().includes("psikotes") ||
-    orderId.startsWith("PSI-")
+    orderId.startsWith("PSI-") ||
+    orderId.startsWith("ASM-")
 
   useEffect(() => {
     if (isPsikotes && nama && nama !== "PESERTA") {
@@ -228,8 +234,12 @@ function PaymentSuccessContent({ type }: { type: PaymentType }) {
   }
 
   const baseUrl = typeof window !== "undefined" ? window.location.origin : "https://empathika.id"
-  const psikotesAccessUrl = testId ? `${baseUrl}/psikotes/${testId}?kode=${orderId}` : `${baseUrl}/psikotes?kode=${orderId}`
-  const shareWhatsAppText = `Halo! Ini adalah kode akses untuk tes psikotes di ${brandName}:
+  const psikotesAccessUrl = asesmenIdParam
+    ? `${baseUrl}/asesmen?paket=${encodeURIComponent(asesmenIdParam)}&kode=${encodeURIComponent(orderId)}`
+    : testId
+      ? `${baseUrl}/psikotes/${testId}?kode=${orderId}`
+      : `${baseUrl}/psikotes?kode=${orderId}`
+  const shareWhatsAppText = `Halo! Ini adalah kode akses untuk ${asesmenIdParam ? "asesmen online" : "tes psikotes"} di ${brandName}:
 *Paket:* ${judul}
 *Kode Akses:* ${orderId}
 *Pemesan:* ${nama}
@@ -637,7 +647,7 @@ Silakan buka link di atas dan masukkan kode akses tersebut untuk mulai mengerjak
           href={backTarget as any}
           className="bg-white border border-gray-300 text-gray-700 font-bold text-xs sm:text-sm px-6 sm:px-8 py-2.5 rounded-full shadow-sm hover:bg-gray-50 transition-colors"
         >
-          {cfg.backLabel}
+          {backLabel}
         </Link>
       </div>
     </div>

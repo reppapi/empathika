@@ -148,7 +148,9 @@ export function usePsikotesBayar() {
     const hh = String(now.getHours()).padStart(2, "0")
     const min = String(now.getMinutes()).padStart(2, "0")
 
-    const orderId = `PSI-${Math.floor(Math.random() * 9000) + 1000}`
+    const isAsesmenOrder = kategoriParam.toLowerCase().includes("asesmen")
+    const orderPrefix = isAsesmenOrder ? "ASM" : "PSI"
+    const orderId = `${orderPrefix}-${Math.floor(Math.random() * 9000) + 1000}`
 
     const params = new URLSearchParams({
       nama: nama.trim().toUpperCase(),
@@ -162,6 +164,7 @@ export function usePsikotesBayar() {
       harga: hargaParam,
       metode: metodePembayaran!,
       testId: testIdParam,
+      ...(isAsesmenOrder && testIdParam && { asesmenId: testIdParam }),
       ...(bannerUrlParam && { bannerUrl: bannerUrlParam }),
       ...(selectedBank && { bank: selectedBank }),
       ...(selectedEwallet && { ewallet: selectedEwallet }),
@@ -202,6 +205,13 @@ export function usePsikotesBayar() {
       const createdBookingId = (res?.data as any)?.id_booking || res?.data?.booking?.id
       if (createdBookingId) {
         params.set("bookingId", createdBookingId)
+      }
+      const resolvedPaketId =
+        res?.data?.booking?.id_paket ||
+        (res?.data as any)?.paket?.id ||
+        (res?.data as any)?.id_paket
+      if (resolvedPaketId) {
+        params.set("testId", String(resolvedPaketId))
       }
     } catch (err) {
       console.warn("Sinkronisasi booking psikotes ke backend:", err)
