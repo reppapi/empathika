@@ -562,12 +562,20 @@ export class AdminService {
       incomeChange = '+100% dari bulan lalu'
     }
 
-    // Hitung perubahan klien aktif vs kemarin
+    // Hitung perubahan klien aktif vs kemarin (untuk Biro) dan antrean review psikotes (untuk Super Admin)
     const isBiro = Boolean(biroId)
     const clientDiff = rawMetrics.newClientsSinceYesterday
     const clientChange = isBiro
       ? (rawMetrics.totalClients > 0 ? `${rawMetrics.totalClients} klien aktif` : 'Belum ada klien terdaftar')
       : (clientDiff > 0 ? `+${clientDiff} dari kemarin` : 'Klien beraktivitas aktif')
+
+    const reviewDiff = rawMetrics.newPendingReviewSinceYesterday
+    const reviewChange =
+      reviewDiff > 0
+        ? `+${reviewDiff} dari kemarin`
+        : rawMetrics.pendingReviewCount > 0
+          ? 'Perlu direview psikolog'
+          : 'Semua tes sudah direview'
 
     return {
       pendapatanBulanIni: {
@@ -579,16 +587,16 @@ export class AdminService {
       },
       menungguReview: {
         title: isBiro ? 'Klien Aktif Biro' : 'Menunggu Review',
-        value: isBiro ? `${rawMetrics.totalClients} Klien` : `${rawMetrics.totalClients} Tes`,
-        rawValue: rawMetrics.totalClients,
-        change: clientChange,
+        value: isBiro ? `${rawMetrics.totalClients} Klien` : `${rawMetrics.pendingReviewCount} Tes`,
+        rawValue: isBiro ? rawMetrics.totalClients : rawMetrics.pendingReviewCount,
+        change: isBiro ? clientChange : reviewChange,
         color: '#5D205E',
       },
       totalKlienAktif: {
         title: isBiro ? 'Klien Aktif Biro' : 'Menunggu Review',
-        value: isBiro ? `${rawMetrics.totalClients} Klien` : `${rawMetrics.totalClients} Tes`,
-        rawValue: rawMetrics.totalClients,
-        change: clientChange,
+        value: isBiro ? `${rawMetrics.totalClients} Klien` : `${rawMetrics.pendingReviewCount} Tes`,
+        rawValue: isBiro ? rawMetrics.totalClients : rawMetrics.pendingReviewCount,
+        change: isBiro ? clientChange : reviewChange,
         color: '#5D205E',
       },
       sesiKonselingSelesai: {

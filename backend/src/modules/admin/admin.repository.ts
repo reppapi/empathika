@@ -117,6 +117,17 @@ export class AdminRepository {
           }),
     }
 
+    const pendingReviewWhere: Prisma.BookingPsikotesWhereInput = {
+      status_pengerjaan: 'MENUNGGU_REVIEW',
+      paket: { is: { jenis_akses: 'BERBAYAR' } },
+      client: { is: { nama: { not: 'Tamu Anonim' } } },
+      OR: [
+        { id_transaksi: { not: null } },
+        { hasil_tes: { isNot: null } },
+        { peserta_psikotes: { isNot: null } },
+      ],
+    }
+
     // Jalankan semua query secara paralel untuk menghindari timeout
     const [
       aggThisMonth,
@@ -127,6 +138,8 @@ export class AdminRepository {
       bookingEventsAgg,
       activeEventsCountRaw,
       pendingPaymentCount,
+      pendingReviewCount,
+      newPendingReviewSinceYesterday,
     ] = await Promise.all([
       // 1a. Pendapatan bulan ini — aggregate sum lebih cepat dari findMany+reduce
       this.prisma.transaksi.aggregate({
@@ -231,6 +244,21 @@ export class AdminRepository {
           ],
         },
       }),
+      // 6a. Total psikotes berbayar yang menunggu review psikolog (Super Admin)
+      biroId
+        ? Promise.resolve(0 as number)
+        : this.prisma.bookingPsikotes.count({
+            where: pendingReviewWhere,
+          }),
+      // 6b. Psikotes baru masuk status MENUNGGU_REVIEW sejak kemarin
+      biroId
+        ? Promise.resolve(0 as number)
+        : this.prisma.bookingPsikotes.count({
+            where: {
+              ...pendingReviewWhere,
+              updatedAt: { gt: yesterdayEnd },
+            },
+          }),
     ])
 
     const totalIncomeThisMonth = Number(aggThisMonth._sum.total ?? 0)
@@ -250,6 +278,8 @@ export class AdminRepository {
       activeEventsCount,
       totalEventParticipants,
       pendingPaymentCount,
+      pendingReviewCount,
+      newPendingReviewSinceYesterday,
     }
   }
 
