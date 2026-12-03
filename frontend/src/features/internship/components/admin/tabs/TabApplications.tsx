@@ -35,6 +35,17 @@ function escapeCsvCell(value: unknown): string {
   return `"${str}"`
 }
 
+function formatCsvDate(dateStr: string): string {
+  const d = new Date(dateStr)
+  if (Number.isNaN(d.getTime())) return dateStr || "-"
+  const yyyy = d.getFullYear()
+  const mm = String(d.getMonth() + 1).padStart(2, "0")
+  const dd = String(d.getDate()).padStart(2, "0")
+  const hh = String(d.getHours()).padStart(2, "0")
+  const min = String(d.getMinutes()).padStart(2, "0")
+  return `${yyyy}-${mm}-${dd} ${hh}:${min}`
+}
+
 export function TabApplications({
   applications,
   loadingApps,
@@ -70,7 +81,12 @@ export function TabApplications({
       "Catatan Admin",
     ]
 
-    const rows = applications.map((app) => {
+    // Urutkan dari yang paling awal mendaftar (terlama -> terbaru)
+    const sortedApplications = [...applications].sort(
+      (a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()
+    )
+
+    const rows = sortedApplications.map((app) => {
       const jawabanText = Array.isArray(app.jawaban)
         ? app.jawaban
             .map((item) => `${item.question}: ${item.answer}`)
@@ -78,7 +94,7 @@ export function TabApplications({
         : ""
 
       return [
-        escapeCsvCell(formatDateTime(app.createdAt)),
+        escapeCsvCell(formatCsvDate(app.createdAt)),
         escapeCsvCell(app.nama),
         escapeCsvCell(app.email),
         escapeCsvCell(app.telepon),
