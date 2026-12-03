@@ -14,7 +14,6 @@ import {
 } from "@/components/shared/AdminDataTable";
 import {
   ActionButtonDetail,
-  ActionButtonEdit,
   ActionButtonDelete,
 } from "@/components/shared/TableActionButtons";
 import { AdminDeleteModal } from "@/components/shared/AdminDeleteModal";
@@ -96,34 +95,9 @@ export default function TabPaketAsesmen({
             >
               {item.nama}
             </Link>
-            <span className="text-[11px] text-gray-400 line-clamp-1 mt-0.5 max-w-[260px]">
-              {item.deskripsi || "Layanan asesmen psikologis Empathika"}
-            </span>
           </div>
         </div>
       ),
-    },
-    {
-      key: "metode",
-      header: "Metode",
-      render: (item) => {
-        const metode = String(item.metode || "Online & Offline");
-        const isBoth = metode.toLowerCase().includes("online") && metode.toLowerCase().includes("offline");
-        const isOnline = !isBoth && metode.toLowerCase().includes("online");
-        return (
-          <span
-            className={`inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-bold ${
-              isBoth
-                ? "bg-purple-50 text-[#561269] border border-purple-200"
-                : isOnline
-                  ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
-                  : "bg-amber-50 text-amber-700 border border-amber-200"
-            }`}
-          >
-            {metode}
-          </span>
-        );
-      },
     },
     {
       key: "hargaOnline",
@@ -140,7 +114,7 @@ export default function TabPaketAsesmen({
     },
     {
       key: "hargaOffline",
-      header: "Tarif Offline (Wk / Wknd)",
+      header: "Harga Offline",
       render: (item) => {
         const t: any = item.tarif_tenaga_ahli || {};
         const wk = t?.asesmen?.offline?.weekday ?? t?.offline?.weekday ?? item.harga_weekday;
@@ -152,8 +126,8 @@ export default function TabPaketAsesmen({
         }
         return (
           <div className="flex flex-col text-xs tabular-nums whitespace-nowrap">
-            <span className="font-semibold text-gray-900">Wk: {wkStr}</span>
-            <span className="text-gray-500">Wknd: {wkndStr}</span>
+            <span className="font-semibold text-gray-900">Weekday: {wkStr}</span>
+            <span className="text-gray-500">Weekend: {wkndStr}</span>
           </div>
         );
       },
@@ -190,10 +164,6 @@ export default function TabPaketAsesmen({
           <ActionButtonDetail
             href={`/admin/layanan/asesmen/${item.id}`}
             title="Detail Paket Asesmen"
-          />
-          <ActionButtonEdit
-            href={`/admin/layanan/edit/${item.id}?category=05`}
-            title="Edit Paket Asesmen"
           />
           <ActionButtonDelete
             onClick={() => setItemToDelete(item)}

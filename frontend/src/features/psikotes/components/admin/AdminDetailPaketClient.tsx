@@ -291,17 +291,6 @@ export default function AdminDetailPaketClient({ paketId }: Props) {
         </div>
 
         <div className="flex items-center gap-2.5 flex-wrap shrink-0">
-          <a
-            href={`/psikotes/${paket.id}`}
-            target="_blank"
-            rel="noreferrer"
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold text-gray-700 bg-white border border-gray-200 hover:bg-gray-50 transition shadow-xs"
-            title="Buka halaman tes klien publik"
-          >
-            <span>Halaman Klien</span>
-            <ExternalLink className="w-3.5 h-3.5 text-gray-400" />
-          </a>
-
           <button
             type="button"
             onClick={handleInitiateToggleStatus}
@@ -313,7 +302,7 @@ export default function AdminDetailPaketClient({ paketId }: Props) {
             } ${isUpdatingStatus ? "opacity-60 cursor-not-allowed" : ""}`}
           >
             {isUpdatingStatus && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-            <span>{isPublished ? "Jadikan Draf" : "Publikasikan Paket"}</span>
+            <span>{isPublished ? "Nonaktifkan Paket" : "Aktifkan Paket"}</span>
           </button>
         </div>
       </div>

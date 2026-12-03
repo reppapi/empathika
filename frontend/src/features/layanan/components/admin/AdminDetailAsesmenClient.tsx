@@ -10,7 +10,7 @@ import {
   Loader2,
   ExternalLink,
   CloudUpload,
-  X,
+  Package,
 } from "lucide-react";
 import { layananService, type LayananApiResponse } from "@/services/layanan.service";
 import { psikotesService } from "@/services/psikotes.service";
@@ -269,24 +269,51 @@ export default function AdminDetailAsesmenClient({ layananId }: Props) {
     }
   };
 
+  const [isUpdatingStatus, setIsUpdatingStatus] = useState(false);
+
+  const handleToggleAktif = async () => {
+    if (!layanan) return;
+    setIsUpdatingStatus(true);
+    const nextAktif = !layanan.aktif;
+    const nextStatus = nextAktif ? "Aktif" : "Nonaktif";
+    try {
+      const res = await layananService.update(layanan.id, {
+        aktif: nextAktif,
+        status: nextStatus,
+      });
+      if (res && res.success && res.data) {
+        setLayanan(res.data);
+        setForm((p) => ({ ...p, aktif: nextAktif }));
+        showToast(`Status paket asesmen berhasil diubah menjadi ${nextStatus}.`);
+        if (typeof window !== "undefined") {
+          window.dispatchEvent(new Event("layanan_updated"));
+        }
+      }
+    } catch (err: any) {
+      showToast(err?.response?.data?.message || "Gagal mengubah status paket asesmen.", "error");
+    } finally {
+      setIsUpdatingStatus(false);
+    }
+  };
+
   if (isLoading) {
     return (
       <div className="min-h-[60vh] flex flex-col items-center justify-center font-poppins">
         <Loader2 className="w-8 h-8 animate-spin text-[#561269] mb-3" />
-        <p className="text-xs sm:text-sm font-medium text-gray-500">Memuat detail layanan asesmen...</p>
+        <p className="text-xs sm:text-sm font-medium text-gray-500">Memuat detail paket asesmen...</p>
       </div>
     );
   }
 
   if (errorMessage || !layanan) {
     return (
-      <div className="max-w-xl mx-auto my-12 bg-white rounded-3xl border border-red-100 p-8 text-center font-poppins space-y-4 shadow-xs">
-        <AlertCircle className="w-10 h-10 text-red-500 mx-auto" />
-        <h2 className="text-lg font-bold text-gray-900">Layanan Tidak Ditemukan</h2>
-        <p className="text-xs sm:text-sm text-gray-500">{errorMessage}</p>
+      <div className="p-8 max-w-xl mx-auto rounded-3xl bg-amber-50/80 border border-amber-200 text-center space-y-4 font-poppins my-12">
+        <AlertCircle className="w-10 h-10 text-amber-600 mx-auto" />
+        <h3 className="text-lg font-bold text-amber-900">Paket Asesmen Tidak Ditemukan</h3>
+        <p className="text-sm text-amber-800">{errorMessage || "Data paket tidak tersedia."}</p>
         <Link
           href="/admin/psikotes?tab=paket"
-          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#561269] text-white text-xs font-bold"
+          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#561269] text-white text-xs font-bold hover:bg-[#763E8B] transition shadow-xs"
         >
           <ArrowLeft className="w-4 h-4" />
           <span>Kembali ke Katalog Paket</span>
@@ -296,128 +323,274 @@ export default function AdminDetailAsesmenClient({ layananId }: Props) {
   }
 
   const matchedPaketName = paketOptions.find((p) => p.id === form.idPaketPsikotes)?.judul;
+  const isAktif = Boolean(layanan.aktif);
 
   return (
-    <div className="space-y-6 font-poppins pb-16">
-      {/* Toast Notification */}
+    <div className="flex flex-col gap-6 font-poppins pb-20 w-full animate-in fade-in duration-200">
+      {/* ── Toast Notification ── */}
       {toastMessage && (
-        <div
-          className={`fixed top-5 right-5 z-50 max-w-md p-4 rounded-2xl shadow-xl flex items-start gap-3 animate-in slide-in-from-top-4 duration-300 ${
-            toastMessage.type === "error" ? "bg-rose-700 text-white" : "bg-emerald-700 text-white"
-          }`}
-        >
-          {toastMessage.type === "error" ? (
-            <AlertCircle className="w-5 h-5 shrink-0 mt-0.5" />
-          ) : (
-            <CheckCircle2 className="w-5 h-5 shrink-0 mt-0.5" />
-          )}
-          <span className="text-xs font-semibold flex-1">{toastMessage.text}</span>
-          <button type="button" onClick={() => setToastMessage(null)} className="text-white/80 hover:text-white">
-            <X className="w-4 h-4" />
-          </button>
+        <div className="fixed top-6 right-6 z-[120] animate-in slide-in-from-top-4 duration-300">
+          <div
+            className={`flex items-center gap-2.5 px-4 py-3 rounded-2xl shadow-xl border text-xs sm:text-sm font-semibold ${
+              toastMessage.type === "success"
+                ? "bg-emerald-50 text-emerald-900 border-emerald-200"
+                : "bg-rose-50 text-rose-900 border-rose-200"
+            }`}
+          >
+            {toastMessage.type === "success" ? (
+              <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+            ) : (
+              <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
+            )}
+            <span>{toastMessage.text}</span>
+          </div>
         </div>
       )}
 
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="space-y-1">
+      {/* ── Header Atas: Konsisten dengan Detail Paket Psikotes ── */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pt-1">
+        <div className="flex items-center gap-3">
           <Link
             href="/admin/psikotes?tab=paket"
-            className="inline-flex items-center gap-1.5 text-xs font-bold text-gray-500 hover:text-[#561269] transition-colors"
+            className="p-2 bg-white rounded-xl border border-gray-200 text-gray-500 hover:text-[#561269] hover:bg-purple-50/40 transition shadow-xs shrink-0"
+            title="Kembali ke Katalog Paket"
           >
-            <ArrowLeft className="w-4 h-4" />
-            <span>Kembali ke Psikotes &amp; Asesmen</span>
+            <ArrowLeft className="w-5 h-5" />
           </Link>
-          <h1 className="text-xl sm:text-2xl font-extrabold text-gray-900 tracking-tight">
-            {layanan.nama}
-          </h1>
-          <p className="text-xs text-gray-500">
-            Pengaturan detail layanan asesmen (Online &amp; Offline) yang tampil di halaman publik.
-          </p>
+          <div className="min-w-0">
+            <h1 className="text-xl sm:text-2xl font-extrabold text-gray-900 leading-snug truncate">
+              Detail Paket Asesmen
+            </h1>
+            <p className="text-xs sm:text-sm text-gray-500 font-medium truncate mt-0.5">
+              {layanan.nama}
+            </p>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-2.5 flex-wrap shrink-0">
+          <button
+            type="button"
+            onClick={handleToggleAktif}
+            disabled={isUpdatingStatus}
+            className={`px-3.5 py-2 rounded-xl text-xs font-bold transition shadow-xs cursor-pointer flex items-center gap-1.5 ${
+              isAktif
+                ? "bg-white text-gray-700 border border-gray-200 hover:bg-gray-50"
+                : "bg-[#EAB308] hover:bg-[#CA8A04] text-gray-950"
+            } ${isUpdatingStatus ? "opacity-60 cursor-not-allowed" : ""}`}
+          >
+            {isUpdatingStatus && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+            <span>{isAktif ? "Nonaktifkan Paket" : "Aktifkan Paket"}</span>
+          </button>
         </div>
       </div>
 
-      {/* Card 1: Informasi Layanan (Dapat Diedit) */}
-      <form
-        onSubmit={handleSave}
-        className="bg-white rounded-2xl border border-gray-200/80 shadow-xs p-6 sm:p-8 space-y-6"
-      >
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-gray-100 pb-4">
-          <h2 className="text-base font-bold text-gray-900">Informasi Layanan Asesmen</h2>
+      {/* ── Tab Navigation Bar (Konsisten dengan Detail Paket Psikotes) ── */}
+      <div className="flex items-center gap-2 overflow-x-auto border-b border-gray-200/80 pb-px scrollbar-none">
+        <div className="flex items-center gap-2 px-4 py-3 text-xs sm:text-sm font-bold border-b-2 border-[#561269] text-[#561269] bg-purple-50/30 rounded-t-xl whitespace-nowrap shrink-0">
+          <Package className="w-4 h-4" />
+          <span>Informasi Paket</span>
+        </div>
+      </div>
 
-          {isEditing ? (
-            <div className="flex items-center gap-2">
+      {/* ── Form Konten: 2 Card Persis Gaya Detail Paket Psikotes ── */}
+      <form onSubmit={handleSave} className="space-y-6">
+        {/* Card 1: Informasi Paket Layanan */}
+        <div className="bg-white rounded-2xl border border-gray-200/80 shadow-xs p-6 sm:p-8 space-y-6">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h3 className="text-base font-bold text-gray-900">Informasi Paket Layanan</h3>
+
+            {isEditing ? (
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    syncFormFromData(layanan);
+                    setIsEditing(false);
+                  }}
+                  disabled={isSaving}
+                  className="px-3.5 py-2 rounded-xl text-xs font-semibold text-gray-700 bg-white border border-gray-200 hover:bg-gray-50 transition shadow-xs cursor-pointer disabled:opacity-60"
+                >
+                  Batal
+                </button>
+                <button
+                  type="submit"
+                  disabled={isSaving}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold text-white bg-[#561269] hover:bg-[#430d52] transition shadow-xs cursor-pointer disabled:opacity-60"
+                >
+                  {isSaving && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                  <span>{isSaving ? "Menyimpan..." : "Simpan Perubahan"}</span>
+                </button>
+              </div>
+            ) : (
               <button
                 type="button"
-                onClick={() => {
-                  syncFormFromData(layanan);
-                  setIsEditing(false);
-                }}
-                disabled={isSaving}
-                className="px-3.5 py-2 rounded-xl text-xs font-semibold text-gray-700 bg-white border border-gray-200 hover:bg-gray-50 cursor-pointer"
+                onClick={() => setIsEditing(true)}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold text-gray-700 bg-white border border-gray-200 hover:bg-gray-50 transition shadow-xs cursor-pointer"
               >
-                Batal
+                <Pencil className="w-3.5 h-3.5 text-gray-500" />
+                <span>Edit Informasi</span>
               </button>
-              <button
-                type="submit"
-                disabled={isSaving}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold text-white bg-[#561269] hover:bg-[#430d52] cursor-pointer disabled:opacity-60"
-              >
-                {isSaving && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-                <span>{isSaving ? "Menyimpan..." : "Simpan Perubahan"}</span>
-              </button>
-            </div>
-          ) : (
-            <button
-              type="button"
-              onClick={() => setIsEditing(true)}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold text-gray-700 bg-white border border-gray-200 hover:bg-gray-50 shadow-2xs cursor-pointer"
-            >
-              <Pencil className="w-3.5 h-3.5 text-gray-500" />
-              <span>Edit Informasi</span>
-            </button>
-          )}
-        </div>
+            )}
+          </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          {/* Nama & Status */}
-          <div className="space-y-4">
+          <div className="space-y-4 text-xs sm:text-sm">
+            {/* Nama Paket Asesmen */}
             <div>
-              <label className="text-xs font-medium text-gray-400 block mb-1">Nama Layanan Asesmen</label>
+              <label className="text-xs font-medium text-gray-400 block mb-1">
+                Nama Paket Asesmen
+              </label>
               {isEditing ? (
                 <input
                   type="text"
                   value={form.nama}
                   onChange={(e) => setForm((p) => ({ ...p, nama: e.target.value }))}
-                  className="w-full px-3.5 py-2 rounded-xl border border-gray-200 text-xs sm:text-sm font-semibold text-gray-900 focus:outline-none focus:border-[#561269]"
+                  placeholder="Masukkan nama paket asesmen"
+                  className="w-full px-3.5 py-2 rounded-xl border border-gray-200 text-xs sm:text-sm font-semibold text-gray-900 focus:outline-none focus:border-[#561269] transition"
                   required
                 />
               ) : (
-                <p className="text-sm sm:text-base font-bold text-gray-900">{layanan.nama}</p>
+                <p className="font-bold text-gray-900 text-sm sm:text-base">{layanan.nama}</p>
               )}
             </div>
 
-            <div className="grid grid-cols-2 gap-4">
+            {/* Tentang Layanan */}
+            <div>
+              <label className="text-xs font-medium text-gray-400 block mb-1">
+                Tentang Layanan
+              </label>
+              {isEditing ? (
+                <textarea
+                  rows={4}
+                  value={form.deskripsi}
+                  onChange={(e) => setForm((p) => ({ ...p, deskripsi: e.target.value }))}
+                  placeholder="Tuliskan penjelasan singkat tentang layanan asesmen untuk ditampilkan ke klien..."
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-xs sm:text-sm text-gray-800 leading-relaxed focus:outline-none focus:border-[#561269] transition"
+                />
+              ) : (
+                <p className="text-gray-700 leading-relaxed whitespace-pre-line">
+                  {layanan.deskripsi || "Keterangan tentang layanan belum diisi."}
+                </p>
+              )}
+            </div>
+
+            {/* Grid 3 Kolom: Harga Online, Harga Offline & Status */}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2">
+              <div>
+                <label className="text-xs font-medium text-gray-400 block mb-1">
+                  Harga Online
+                </label>
+                {isEditing ? (
+                  <PriceInputField
+                    value={form.hargaOnline}
+                    onChange={(val) => setForm((p) => ({ ...p, hargaOnline: val }))}
+                    placeholder="350.000"
+                  />
+                ) : (
+                  <p className={form.isOnline ? "font-extrabold text-gray-900" : "font-semibold text-gray-400"}>
+                    {form.isOnline ? formatRupiah(form.hargaOnline) : "-"}
+                  </p>
+                )}
+              </div>
+
+              <div>
+                <label className="text-xs font-medium text-gray-400 block mb-1">
+                  Harga Offline (Weekday / Weekend)
+                </label>
+                {isEditing ? (
+                  <div className="grid grid-cols-2 gap-2">
+                    <PriceInputField
+                      value={form.hargaWeekday}
+                      onChange={(val) => setForm((p) => ({ ...p, hargaWeekday: val }))}
+                      placeholder="Weekday"
+                    />
+                    <PriceInputField
+                      value={form.hargaWeekend}
+                      onChange={(val) => setForm((p) => ({ ...p, hargaWeekend: val }))}
+                      placeholder="Weekend"
+                    />
+                  </div>
+                ) : (
+                  <p className={form.isOffline ? "font-extrabold text-gray-900" : "font-semibold text-gray-400"}>
+                    {form.isOffline
+                      ? `${formatRupiah(form.hargaWeekday)} / ${formatRupiah(form.hargaWeekend)}`
+                      : "-"}
+                  </p>
+                )}
+              </div>
+
               <div>
                 <label className="text-xs font-medium text-gray-400 block mb-1">Status</label>
                 {isEditing ? (
                   <select
                     value={form.aktif ? "AKTIF" : "NONAKTIF"}
                     onChange={(e) => setForm((p) => ({ ...p, aktif: e.target.value === "AKTIF" }))}
-                    className="w-full px-3 py-2 rounded-xl border border-gray-200 text-xs font-semibold text-gray-800"
+                    className="w-full px-3.5 py-2 rounded-xl border border-gray-200 bg-white text-xs sm:text-sm font-semibold text-gray-900 focus:outline-none focus:border-[#561269] transition"
                   >
                     <option value="AKTIF">Aktif</option>
                     <option value="NONAKTIF">Nonaktif</option>
                   </select>
                 ) : (
-                  <p className="text-xs font-bold text-gray-800">{layanan.aktif ? "Aktif" : "Nonaktif"}</p>
+                  <p className="font-semibold text-gray-900">
+                    {layanan.aktif ? "Aktif" : "Nonaktif"}
+                  </p>
                 )}
               </div>
+            </div>
 
+            {/* Banner Layanan (16:9) */}
+            <div className="border-t border-gray-100 pt-4 space-y-2.5">
+              <span className="text-xs font-medium text-gray-400 block">
+                Banner Layanan (16:9)
+              </span>
+              <div className="relative w-full max-w-md aspect-[16/9] rounded-2xl overflow-hidden border border-gray-200 bg-gray-50 flex items-center justify-center">
+                {form.bannerUrl ? (
+                  <img src={form.bannerUrl} alt={form.nama} className="w-full h-full object-cover" />
+                ) : (
+                  <span className="text-xs text-gray-400">Belum ada banner di database</span>
+                )}
+              </div>
+              {isEditing && (
+                <div className="flex items-center gap-3 pt-1">
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    accept="image/*"
+                    onChange={handleBannerUpload}
+                    className="hidden"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => fileInputRef.current?.click()}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-gray-200 text-xs font-semibold text-gray-700 hover:bg-gray-50 cursor-pointer"
+                  >
+                    <CloudUpload className="w-3.5 h-3.5" />
+                    <span>Unggah Banner Baru</span>
+                  </button>
+                  {form.bannerUrl && (
+                    <button
+                      type="button"
+                      onClick={() => setForm((p) => ({ ...p, bannerUrl: "" }))}
+                      className="text-xs font-semibold text-red-600 hover:underline cursor-pointer"
+                    >
+                      Hapus Banner
+                    </button>
+                  )}
+                </div>
+              )}
+            </div>
+
+            {/* Spesifikasi Layanan & Instrumen (Masih dalam 1 kotak yang sama) */}
+            <div className="border-t border-gray-100 pt-5 space-y-4">
+              <h4 className="text-sm font-bold text-gray-900">
+                Spesifikasi Layanan &amp; Instrumen
+              </h4>
+              <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
               <div>
-                <label className="text-xs font-medium text-gray-400 block mb-1">Metode Pelaksanaan</label>
+                <span className="text-xs font-medium text-gray-400 block mb-1">
+                  Metode Pelaksanaan
+                </span>
                 {isEditing ? (
-                  <div className="flex items-center gap-4 pt-1.5 text-xs font-semibold text-gray-700">
+                  <div className="flex items-center gap-3 pt-1 text-xs font-semibold text-gray-700">
                     <label className="inline-flex items-center gap-1.5 cursor-pointer">
                       <input
                         type="checkbox"
@@ -438,192 +611,80 @@ export default function AdminDetailAsesmenClient({ layananId }: Props) {
                     </label>
                   </div>
                 ) : (
-                  <p className="text-xs font-bold text-gray-800">{layanan.metode}</p>
+                  <p className="font-semibold text-gray-900">{layanan.metode}</p>
                 )}
               </div>
-            </div>
 
-            <div>
-              <label className="text-xs font-medium text-gray-400 block mb-1">Tentang Layanan / Deskripsi</label>
-              {isEditing ? (
-                <textarea
-                  rows={4}
-                  value={form.deskripsi}
-                  onChange={(e) => setForm((p) => ({ ...p, deskripsi: e.target.value }))}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-xs text-gray-800 leading-relaxed focus:outline-none focus:border-[#561269]"
-                />
-              ) : (
-                <p className="text-xs sm:text-sm text-gray-700 leading-relaxed whitespace-pre-line">
-                  {layanan.deskripsi || "-"}
-                </p>
-              )}
-            </div>
-          </div>
-
-          {/* Banner 16:9 */}
-          <div className="space-y-2">
-            <label className="text-xs font-medium text-gray-400 block">Banner Layanan (16:9)</label>
-            <div className="relative w-full aspect-[16/9] rounded-2xl overflow-hidden border border-gray-200 bg-gray-50 flex items-center justify-center">
-              {form.bannerUrl ? (
-                <img src={form.bannerUrl} alt={form.nama} className="w-full h-full object-cover" />
-              ) : (
-                <span className="text-xs text-gray-400">Belum ada banner di database</span>
-              )}
-            </div>
-            {isEditing && (
-              <div className="flex items-center gap-2 pt-1">
-                <input
-                  ref={fileInputRef}
-                  type="file"
-                  accept="image/*"
-                  onChange={handleBannerUpload}
-                  className="hidden"
-                />
-                <button
-                  type="button"
-                  onClick={() => fileInputRef.current?.click()}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-gray-200 text-xs font-semibold text-gray-700 hover:bg-gray-50 cursor-pointer"
-                >
-                  <CloudUpload className="w-3.5 h-3.5" />
-                  <span>Unggah Banner Baru</span>
-                </button>
-                {form.bannerUrl && (
-                  <button
-                    type="button"
-                    onClick={() => setForm((p) => ({ ...p, bannerUrl: "" }))}
-                    className="text-xs font-semibold text-red-600 hover:underline cursor-pointer"
+              <div>
+                <span className="text-xs font-medium text-gray-400 block mb-1">
+                  Instrumen Soal Online
+                </span>
+                {isEditing ? (
+                  <select
+                    value={form.idPaketPsikotes}
+                    onChange={(e) => setForm((p) => ({ ...p, idPaketPsikotes: e.target.value }))}
+                    className="w-full px-3 py-2 rounded-xl border border-gray-200 text-xs font-medium text-gray-800 bg-white focus:outline-none focus:border-[#561269]"
                   >
-                    Hapus Banner
-                  </button>
+                    <option value="">-- Pilih Instrumen --</option>
+                    {paketOptions.map((pk) => (
+                      <option key={pk.id} value={pk.id}>
+                        {pk.judul}
+                      </option>
+                    ))}
+                  </select>
+                ) : (
+                  <div className="space-y-1">
+                    <p className="font-semibold text-gray-900">
+                      {matchedPaketName || "Instrumen Skrining Awal"}
+                    </p>
+                    {form.idPaketPsikotes && (
+                      <Link
+                        href={`/admin/psikotes/${form.idPaketPsikotes}` as any}
+                        className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#561269] hover:underline"
+                      >
+                        <span>Kelola Soal</span>
+                        <ExternalLink className="w-3 h-3" />
+                      </Link>
+                    )}
+                  </div>
                 )}
               </div>
-            )}
-          </div>
-        </div>
 
-        {/* Tarif & Paket Soal + Spesifikasi */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-4 border-t border-gray-100">
-          <div>
-            <label className="text-xs font-medium text-gray-400 block mb-1">Tarif Online</label>
-            {isEditing ? (
-              <PriceInputField
-                value={form.hargaOnline}
-                onChange={(val) => setForm((p) => ({ ...p, hargaOnline: val }))}
-                placeholder="350.000"
-              />
-            ) : (
-              <p className="text-sm font-bold text-gray-900">
-                {form.isOnline ? formatRupiah(form.hargaOnline) : "Nonaktif"}
-              </p>
-            )}
-          </div>
-
-          <div>
-            <label className="text-xs font-medium text-gray-400 block mb-1">Tarif Offline (Weekday / Weekend)</label>
-            {isEditing ? (
-              <div className="grid grid-cols-2 gap-2">
-                <PriceInputField
-                  value={form.hargaWeekday}
-                  onChange={(val) => setForm((p) => ({ ...p, hargaWeekday: val }))}
-                  placeholder="Weekday"
-                />
-                <PriceInputField
-                  value={form.hargaWeekend}
-                  onChange={(val) => setForm((p) => ({ ...p, hargaWeekend: val }))}
-                  placeholder="Weekend"
-                />
-              </div>
-            ) : (
-              <p className="text-sm font-bold text-gray-900">
-                {form.isOffline
-                  ? `${formatRupiah(form.hargaWeekday)} / ${formatRupiah(form.hargaWeekend)}`
-                  : "Nonaktif"}
-              </p>
-            )}
-          </div>
-
-          <div>
-            <label className="text-xs font-medium text-gray-400 block mb-1">
-              Instrumen / Paket Soal Online
-            </label>
-            {isEditing ? (
-              <select
-                value={form.idPaketPsikotes}
-                onChange={(e) => setForm((p) => ({ ...p, idPaketPsikotes: e.target.value }))}
-                className="w-full px-3 py-2 rounded-xl border border-gray-200 text-xs font-medium text-gray-800"
-              >
-                <option value="">-- Pilih Instrumen Soal (atau Cocokkan Judul) --</option>
-                {paketOptions.map((pk) => (
-                  <option key={pk.id} value={pk.id}>
-                    {pk.judul}
-                    {pk.status && String(pk.status).toUpperCase() !== "PUBLISHED" ? ` (${pk.status})` : ""}
-                  </option>
-                ))}
-              </select>
-            ) : (
-              <div className="space-y-1">
-                <p className="text-xs sm:text-sm font-bold text-gray-900">
-                  {matchedPaketName || "Belum dipilih (Cocokkan Judul)"}
-                </p>
-                {form.idPaketPsikotes && (
-                  <Link
-                    href={`/admin/psikotes/${form.idPaketPsikotes}` as any}
-                    className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#561269] hover:underline"
-                  >
-                    <span>Kelola Soal &amp; Skoring</span>
-                    <ExternalLink className="w-3 h-3" />
-                  </Link>
+              <div>
+                <span className="text-xs font-medium text-gray-400 block mb-1">
+                  Estimasi Durasi
+                </span>
+                {isEditing ? (
+                  <input
+                    type="text"
+                    value={form.durasi}
+                    onChange={(e) => setForm((p) => ({ ...p, durasi: e.target.value }))}
+                    placeholder="45 - 60 Menit"
+                    className="w-full px-3 py-2 rounded-xl border border-gray-200 text-xs text-gray-800 focus:outline-none focus:border-[#561269]"
+                  />
+                ) : (
+                  <p className="font-semibold text-gray-900">{form.durasi || "-"}</p>
                 )}
               </div>
-            )}
-          </div>
-        </div>
 
-        {/* Durasi, Cakupan, Sasaran */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-4 border-t border-gray-100">
-          <div>
-            <label className="text-xs font-medium text-gray-400 block mb-1">Estimasi Durasi Sesi (Offline)</label>
-            {isEditing ? (
-              <input
-                type="text"
-                value={form.durasi}
-                onChange={(e) => setForm((p) => ({ ...p, durasi: e.target.value }))}
-                placeholder="Contoh: 45 - 60 Menit"
-                className="w-full px-3 py-2 rounded-xl border border-gray-200 text-xs text-gray-800"
-              />
-            ) : (
-              <p className="text-xs font-semibold text-gray-800">{form.durasi || "-"}</p>
-            )}
-          </div>
-
-          <div>
-            <label className="text-xs font-medium text-gray-400 block mb-1">Cakupan Instrumen</label>
-            {isEditing ? (
-              <input
-                type="text"
-                value={form.cakupan}
-                onChange={(e) => setForm((p) => ({ ...p, cakupan: e.target.value }))}
-                placeholder="Contoh: Tes Psikometri Terstandar"
-                className="w-full px-3 py-2 rounded-xl border border-gray-200 text-xs text-gray-800"
-              />
-            ) : (
-              <p className="text-xs font-semibold text-gray-800">{form.cakupan || "-"}</p>
-            )}
-          </div>
-
-          <div>
-            <label className="text-xs font-medium text-gray-400 block mb-1">Sasaran Peserta</label>
-            {isEditing ? (
-              <input
-                type="text"
-                value={form.sasaran}
-                onChange={(e) => setForm((p) => ({ ...p, sasaran: e.target.value }))}
-                placeholder="Contoh: Individu, Siswa, Mahasiswa, & Profesional"
-                className="w-full px-3 py-2 rounded-xl border border-gray-200 text-xs text-gray-800"
-              />
-            ) : (
-              <p className="text-xs font-semibold text-gray-800">{form.sasaran || "-"}</p>
-            )}
+              <div>
+                <span className="text-xs font-medium text-gray-400 block mb-1">
+                  Sasaran Peserta
+                </span>
+                {isEditing ? (
+                  <input
+                    type="text"
+                    value={form.sasaran}
+                    onChange={(e) => setForm((p) => ({ ...p, sasaran: e.target.value }))}
+                    placeholder="Individu, Siswa & Mahasiswa"
+                    className="w-full px-3 py-2 rounded-xl border border-gray-200 text-xs text-gray-800 focus:outline-none focus:border-[#561269]"
+                  />
+                ) : (
+                  <p className="font-semibold text-gray-900">{form.sasaran || "-"}</p>
+                )}
+              </div>
+              </div>
+            </div>
           </div>
         </div>
       </form>
