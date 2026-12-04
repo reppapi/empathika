@@ -11,6 +11,45 @@ import {
   resolvePsikologId,
 } from './booking.helpers'
 
+function calculateLayananNominal(layanan: any, psikologKategori: string, tanggal?: Date | string | null): number {
+  let isWeekend = false
+  if (tanggal) {
+    const slotDay = new Date(tanggal).getDay() // 0 = Minggu, 6 = Sabtu
+    isWeekend = slotDay === 0 || slotDay === 6
+  }
+
+  let nominal = 200000
+  const kat = (psikologKategori || '').toLowerCase()
+  const tarifJson = layanan?.tarif_tenaga_ahli
+
+  let matchedTarif: { weekday?: number; weekend?: number } | null = null
+  if (tarifJson && typeof tarifJson === 'object') {
+    if (kat.includes('peer')) {
+      matchedTarif = tarifJson.peer
+    } else if (kat.includes('konselor')) {
+      matchedTarif = tarifJson.konselor
+    } else {
+      matchedTarif = tarifJson.psikolog
+    }
+  }
+
+  if (matchedTarif) {
+    if (isWeekend && matchedTarif.weekend && Number(matchedTarif.weekend) > 0) {
+      nominal = Number(matchedTarif.weekend)
+    } else if (matchedTarif.weekday && Number(matchedTarif.weekday) > 0) {
+      nominal = Number(matchedTarif.weekday)
+    }
+  } else if (layanan) {
+    if (isWeekend && layanan.harga_weekend && Number(layanan.harga_weekend) > 0) {
+      nominal = Number(layanan.harga_weekend)
+    } else if (layanan.harga_weekday && Number(layanan.harga_weekday) > 0) {
+      nominal = Number(layanan.harga_weekday)
+    }
+  }
+
+  return nominal
+}
+
 export class BookingRepository {
   constructor(private prisma: PrismaClient) { }
 
@@ -668,12 +707,20 @@ export class BookingRepository {
       const client = await resolveOrCreateClient(tx, data.klien, resolvedBiroId)
 
       let targetPsiId = data.id_psikolog
+      let psikologKategori = ''
       if (!targetPsiId) {
-        const firstPsi = await tx.psikolog.findFirst()
+        const firstPsi = await tx.psikolog.findFirst({ select: { id: true, kategori: true } })
         if (!firstPsi) {
           throw Object.assign(new Error('Tidak ditemukan data psikolog/asesor untuk dialokasikan pada sesi ini'), { statusCode: 400 })
         }
         targetPsiId = firstPsi.id
+        psikologKategori = firstPsi.kategori || ''
+      } else {
+        const targetPsi = await tx.psikolog.findUnique({
+          where: { id: targetPsiId },
+          select: { kategori: true },
+        })
+        psikologKategori = targetPsi?.kategori || ''
       }
 
       let resolvedLayananId = data.id_layanan
@@ -718,14 +765,40 @@ export class BookingRepository {
         })
       }
 
-      // 3. Buat BookingKonsultasi langsung CONFIRMED (admin direct)
-      const kode_pesanan = generateOrderId('ADM')
+      // 3. Catat Transaksi Pembayaran Langsung (Kantor) sesuai harga layanan yang dipilih
+      const nominal = calculateLayananNominal(layanan, psikologKategori, data.tanggal)
+      const effectiveBiroId = resolvedBiroId || client.id_biro || null
+      const tipeSesi = ((data.metode || 'ONLINE').toUpperCase().includes('OFFLINE') ? 'OFFLINE' : 'ONLINE') as 'ONLINE' | 'OFFLINE'
+      const rincian = hitungTransaksi(nominal, tipeSesi, 'TRANSFER_BANK', Boolean(effectiveBiroId))
+
+      const transaksi = await tx.transaksi.create({
+        data: {
+          id_client: client.id,
+          id_biro_tenant: effectiveBiroId,
+          kode_transaksi: generateTrxId(),
+          tipe_transaksi: 'KONSULTASI',
+          harga_dasar: nominal,
+          biaya_layanan: 0,
+          komisi_biro: rincian.komisiBiro,
+          subtotal: nominal,
+          biaya_admin: 0,
+          total: nominal,
+          metode_pembayaran: 'TRANSFER_BANK',
+          channel_pembayaran: 'Pembayaran Langsung (Kantor)',
+          status_pembayaran: 'PAID',
+          tanggal_bayar: new Date(),
+        } as any,
+      })
+
+      // 4. Buat BookingKonsultasi langsung CONFIRMED (admin direct) terhubung ke Transaksi
+      const kode_pesanan = generateOrderId(isAsesmen ? 'ASES' : 'ADM')
       const booking = await tx.bookingKonsultasi.create({
         data: {
           kode_pesanan,
           id_client: client.id,
           id_layanan: resolvedLayananId,
           id_jadwal: slot.id,
+          id_transaksi: transaksi.id,
           metode: data.metode,
           deskripsi_trauma: data.deskripsi_trauma,
           status: 'CONFIRMED',
@@ -733,7 +806,7 @@ export class BookingRepository {
         include: {
           client: true,
           layanan: true,
-          transaksi: { select: { id_biro_tenant: true } },
+          transaksi: true,
           jadwal: {
             include: {
               psikolog: true,
@@ -1004,39 +1077,7 @@ export class BookingRepository {
       }
 
       // Hitung nominal harga: Cek apakah sesi jatuh di Weekend (Sabtu / Minggu)
-      let isWeekend = false
-      if (slot?.tanggal) {
-        const slotDay = new Date(slot.tanggal).getDay() // 0 = Minggu, 6 = Sabtu
-        isWeekend = slotDay === 0 || slotDay === 6
-      }
-      let nominal = 200000
-      const psikologKategori = (slot?.psikolog?.kategori || '').toLowerCase()
-      const tarifJson = (layanan as any)?.tarif_tenaga_ahli
-
-      let matchedTarif: { weekday?: number; weekend?: number } | null = null
-      if (tarifJson && typeof tarifJson === 'object') {
-        if (psikologKategori.includes('peer')) {
-          matchedTarif = tarifJson.peer
-        } else if (psikologKategori.includes('konselor')) {
-          matchedTarif = tarifJson.konselor
-        } else {
-          matchedTarif = tarifJson.psikolog
-        }
-      }
-
-      if (matchedTarif) {
-        if (isWeekend && matchedTarif.weekend && Number(matchedTarif.weekend) > 0) {
-          nominal = Number(matchedTarif.weekend)
-        } else if (matchedTarif.weekday && Number(matchedTarif.weekday) > 0) {
-          nominal = Number(matchedTarif.weekday)
-        }
-      } else if (layanan) {
-        if (isWeekend && layanan.harga_weekend && Number(layanan.harga_weekend) > 0) {
-          nominal = Number(layanan.harga_weekend)
-        } else if (layanan.harga_weekday && Number(layanan.harga_weekday) > 0) {
-          nominal = Number(layanan.harga_weekday)
-        }
-      }
+      const nominal = calculateLayananNominal(layanan, slot?.psikolog?.kategori || '', slot?.tanggal)
       // Status awal booking publik SELALU PENDING sampai diverifikasi pembayarannya
       const finalStatus: StatusBooking = 'PENDING'
       const paymentStatus: StatusPembayaran = 'PENDING'
