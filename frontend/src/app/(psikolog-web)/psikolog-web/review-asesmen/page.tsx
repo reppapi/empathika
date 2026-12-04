@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import PsikologReviewAsesmenClient from "@/features/psikotes/components/psikolog/PsikologReviewAsesmenClient";
 
 export const metadata = {
-  title: "Review Psikotes - Portal Psikolog Empathika",
+  title: "Review Psikotes & Asesmen - Portal Psikolog Empathika",
   description: "Review hasil pengerjaan asesmen psikotes.",
 };
 
