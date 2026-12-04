@@ -69,14 +69,13 @@ export class KerjaSamaRepository {
     }
 
     if (!query.include_deleted) {
-      where.AND = [
-        {
-          OR: [
-            { jawaban_detail: { equals: Prisma.DbNull } },
-            { NOT: { jawaban_detail: { path: ['_soft_deleted'], equals: true } } },
-          ],
-        },
-      ]
+      const deletedRows = await this.prisma.$queryRaw<Array<{ id: string }>>`
+        SELECT "id" FROM "pengajuan_kerja_sama"
+        WHERE ("jawaban_detail"->>'_soft_deleted') = 'true'
+      `
+      if (deletedRows.length > 0) {
+        where.id = { notIn: deletedRows.map((r) => r.id) }
+      }
     }
 
     const page = query.page || 1
