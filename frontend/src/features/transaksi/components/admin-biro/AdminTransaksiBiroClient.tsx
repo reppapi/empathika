@@ -920,12 +920,6 @@ export default function AdminTransaksiBiroClient() {
                           <span>Harga Sesi</span>
                           <span className="font-medium text-gray-800">Rp. {activeDetailItem.hargaDasar.toLocaleString("id-ID")}</span>
                         </div>
-                        {activeDetailItem.komisiBiro != null && activeDetailItem.komisiBiro > 0 && (
-                          <div className="flex justify-between text-gray-600">
-                            <span>Komisi Biro</span>
-                            <span className="font-medium text-gray-800">Rp. {activeDetailItem.komisiBiro.toLocaleString("id-ID")}</span>
-                          </div>
-                        )}
                         {activeDetailItem.biayaLayanan > 0 && (
                           <div className="flex justify-between text-gray-600">
                             <span>Biaya Layanan</span>
