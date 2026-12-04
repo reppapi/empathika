@@ -117,6 +117,7 @@ export class AdminRepository {
           }),
     }
 
+    const retentionCutoffDate = new Date(Date.now() - 90 * 24 * 60 * 60 * 1000)
     const pendingReviewWhere: Prisma.BookingPsikotesWhereInput = {
       status_pengerjaan: 'MENUNGGU_REVIEW',
       paket: { is: { jenis_akses: 'BERBAYAR' } },
@@ -125,6 +126,14 @@ export class AdminRepository {
         { id_transaksi: { not: null } },
         { hasil_tes: { isNot: null } },
         { peserta_psikotes: { isNot: null } },
+      ],
+      AND: [
+        {
+          OR: [
+            { hasil_tes: { is: { tanggal_selesai: { gte: retentionCutoffDate } } } },
+            { hasil_tes: { is: null }, createdAt: { gte: retentionCutoffDate } },
+          ],
+        },
       ],
     }
 
