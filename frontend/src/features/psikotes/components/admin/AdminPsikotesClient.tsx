@@ -2,7 +2,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { Users, FileText, CheckCircle, AlertCircle, X, Layers } from "lucide-react";
+import { CheckCircle, AlertCircle, X } from "lucide-react";
 import { psikotesService } from "@/services/psikotes.service";
 import { psikologService } from "@/services/psikolog.service";
 import { layananService, type LayananApiResponse } from "@/services/layanan.service";
@@ -505,7 +505,6 @@ export default function AdminPsikotesClient({ isBiroContext = false }: AdminPsik
                       : "text-gray-600 hover:text-gray-900 hover:bg-white/60"
                   }`}
                 >
-                  <Users className="w-4 h-4" />
                   <span>Peserta Psikotes</span>
                   {countReviewPsikotes > 0 && (
                     <span className="inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full text-[11px] font-bold bg-rose-500 text-white shadow-xs animate-pulse">
@@ -523,7 +522,6 @@ export default function AdminPsikotesClient({ isBiroContext = false }: AdminPsik
                       : "text-gray-600 hover:text-gray-900 hover:bg-white/60"
                   }`}
                 >
-                  <FileText className="w-4 h-4" />
                   <span>Peserta Asesmen Online</span>
                   {countReviewAsesmen > 0 && (
                     <span className="inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full text-[11px] font-bold bg-rose-500 text-white shadow-xs animate-pulse">
@@ -549,7 +547,6 @@ export default function AdminPsikotesClient({ isBiroContext = false }: AdminPsik
                     : "text-gray-600 hover:text-gray-900 hover:bg-white/60"
                 }`}
               >
-                <Users className="w-4 h-4" />
                 <span>Peserta Psikotes</span>
                 {countReviewPsikotes > 0 && (
                   <span className="inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full text-[11px] font-bold bg-rose-500 text-white shadow-xs animate-pulse">
@@ -567,7 +564,6 @@ export default function AdminPsikotesClient({ isBiroContext = false }: AdminPsik
                     : "text-gray-600 hover:text-gray-900 hover:bg-white/60"
                 }`}
               >
-                <Layers className="w-4 h-4" />
                 <span>Peserta Asesmen</span>
                 {countReviewAsesmen > 0 && (
                   <span className="inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full text-[11px] font-bold bg-rose-500 text-white shadow-xs animate-pulse">
@@ -585,7 +581,6 @@ export default function AdminPsikotesClient({ isBiroContext = false }: AdminPsik
                     : "text-gray-600 hover:text-gray-900 hover:bg-white/60"
                 }`}
               >
-                <FileText className="w-4 h-4" />
                 <span>Katalog Paket</span>
               </button>
             </div>
@@ -616,6 +611,7 @@ export default function AdminPsikotesClient({ isBiroContext = false }: AdminPsik
             isLoading={isLoadingPeserta}
             onSelectPeserta={setSelectedPeserta}
             onToggleWaStatus={isBiroContext ? undefined : handleToggleWaStatus}
+            onRefresh={loadPesertaFromBackend}
             isBiroContext={isBiroContext}
           />
         </div>
@@ -652,6 +648,7 @@ export default function AdminPsikotesClient({ isBiroContext = false }: AdminPsik
             isLoading={isLoadingPeserta}
             onSelectPeserta={setSelectedPeserta}
             onToggleWaStatus={isBiroContext ? undefined : handleToggleWaStatus}
+            onRefresh={loadPesertaFromBackend}
             isBiroContext={isBiroContext}
           />
         </div>

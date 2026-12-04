@@ -206,6 +206,15 @@ export function usePsikotesBayar() {
       if (createdBookingId) {
         params.set("bookingId", createdBookingId)
       }
+      const accessToken = (res?.data as any)?.access_token
+      if (accessToken) {
+        params.set("token", String(accessToken))
+        if (createdBookingId && typeof window !== "undefined") {
+          try {
+            localStorage.setItem(`empathika_psikotes_token_${createdBookingId}`, String(accessToken))
+          } catch {}
+        }
+      }
       const resolvedPaketId =
         res?.data?.booking?.id_paket ||
         (res?.data as any)?.paket?.id ||

@@ -31,6 +31,7 @@ function PendingContent({ type }: { type: PaymentPendingType }) {
   const orderId = formatOrderId(rawOrderId)
   const transaksiId = searchParams.get("transaksiId") ?? ""
   const bookingId = searchParams.get("bookingId") ?? ""
+  const accessToken = searchParams.get("token") ?? ""
   const slotId = searchParams.get("slotId") ?? ""
   const psikologId = searchParams.get("psikologId") ?? ""
   const psikologName = searchParams.get("psikologName") ?? ""
@@ -161,6 +162,7 @@ function PendingContent({ type }: { type: PaymentPendingType }) {
         harga,
         metode,
         ...(bookingId && { bookingId }),
+        ...(accessToken && { token: accessToken }),
         ...(bottomDate && { bottomDate }),
         ...(bottomTime && { bottomTime }),
         ...(testId && { testId }),

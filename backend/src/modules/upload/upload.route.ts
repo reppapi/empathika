@@ -3,6 +3,12 @@ import '@fastify/multipart'
 import { extname } from 'node:path'
 import { randomUUID } from 'node:crypto'
 import { authGuard } from '../../middlewares/auth-guard'
+import { hasAllowedDummyToken } from '../../middlewares/dev-bypass'
+import { verifyHasilAccessToken } from '../psikotes/hasil-token'
+import {
+  resolveBiroIdForAccount,
+  isDokumenKeyOwnedByBiro,
+} from '../../lib/biro-access'
 import { uploadToStorage, getSignedR2Url, isR2Configured } from '../../lib/r2-storage'
 
 const ALLOWED_MIME = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp', 'image/gif']
@@ -194,13 +200,67 @@ async function uploadPdfHandler(request: FastifyRequest, reply: FastifyReply) {
   }
 }
 
+async function isAuthorizedForPrivateDokumen(
+  request: FastifyRequest<{
+    Params: { '*': string }
+    Querystring: { bookingId?: string; token?: string }
+  }>,
+  key: string
+): Promise<boolean> {
+  // 1. Admin / Biro / Psikolog yang login via JWT atau dev bypass
+  if (hasAllowedDummyToken(request)) return true
+  try {
+    await request.jwtVerify()
+    const jwtUser = request.user as { id?: string; role?: string } | undefined
+    const role = String(jwtUser?.role || '').toUpperCase()
+    if (role === 'ADMIN' || role === 'PSIKOLOG') {
+      return true
+    }
+    if (role === 'BIRO') {
+      const biroId = await resolveBiroIdForAccount(request.server.prisma, jwtUser?.id)
+      return isDokumenKeyOwnedByBiro(request.server.prisma, key, biroId)
+    }
+  } catch {
+    // Lanjut cek token akses booking peserta
+  }
+
+  // 2. Peserta dengan bookingId + HMAC token yang cocok dengan file laporan booking tersebut
+  const bookingId = String(request.query?.bookingId || '').trim()
+  const token = String(request.query?.token || '').trim()
+  if (!bookingId || !token || !verifyHasilAccessToken(bookingId, token)) {
+    return false
+  }
+
+  const booking = await request.server.prisma.bookingPsikotes.findUnique({
+    where: { id: bookingId },
+    select: { riwayat_kesehatan: true, hasil_tes: true },
+  })
+  if (!booking) return false
+
+  return JSON.stringify({
+    riwayat_kesehatan: booking.riwayat_kesehatan,
+    hasil_tes: booking.hasil_tes,
+  }).includes(key)
+}
+
 async function getPrivateDokumenHandler(
-  request: FastifyRequest<{ Params: { '*': string } }>,
+  request: FastifyRequest<{
+    Params: { '*': string }
+    Querystring: { bookingId?: string; token?: string }
+  }>,
   reply: FastifyReply
 ) {
   const key = request.params['*']
   if (!key || key.includes('..') || !isR2Configured()) {
     return reply.code(404).send({ success: false, message: 'Dokumen tidak ditemukan' })
+  }
+
+  const authorized = await isAuthorizedForPrivateDokumen(request, key)
+  if (!authorized) {
+    return reply.code(401).send({
+      success: false,
+      message: 'Akses dokumen ditolak. Silakan login atau gunakan tautan hasil resmi.',
+    })
   }
 
   try {
