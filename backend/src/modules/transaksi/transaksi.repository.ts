@@ -68,7 +68,29 @@ export class TransaksiRepository {
     }
   }
 
+  /**
+   * Otomatis menandai transaksi PENDING yang sudah melewati batas waktu (default 5 menit) menjadi FAILED
+   * beserta sinkronisasi booking terkait (CANCELLED / slot TERSEDIA).
+   */
+  async expireStalePendingTransactions(maxAgeMinutes = 5): Promise<void> {
+    const cutoff = new Date(Date.now() - maxAgeMinutes * 60 * 1000)
+    const staleList = await this.prisma.transaksi.findMany({
+      where: {
+        status_pembayaran: 'PENDING',
+        createdAt: { lt: cutoff },
+      },
+      select: { id: true },
+    })
+
+    for (const trx of staleList) {
+      await this.updateStatus(trx.id, 'FAILED').catch((err) => {
+        console.warn(`[expireStalePendingTransactions] Gagal expire transaksi ${trx.id}:`, err)
+      })
+    }
+  }
+
   async findAll(_params?: AdminTransaksiQueryInput & { clientId?: string }) {
+    await this.expireStalePendingTransactions()
     const page = _params?.page ?? 1
     const limit = _params?.limit ?? 20
     const isAll = _params?.all === true
@@ -229,6 +251,7 @@ export class TransaksiRepository {
   }
 
   async findById(id: string) {
+    await this.expireStalePendingTransactions()
     return this.prisma.transaksi.findFirst({
       where: {
         OR: [{ id }, { kode_transaksi: id }],
@@ -297,6 +320,7 @@ export class TransaksiRepository {
   }
 
   async findByClientId(id_client: string) {
+    await this.expireStalePendingTransactions()
     return this.prisma.transaksi.findMany({
       where: { id_client },
       include: {
@@ -330,6 +354,7 @@ export class TransaksiRepository {
   }
 
   async findByUserId(id_client: string) {
+    await this.expireStalePendingTransactions()
     return this.findByClientId(id_client)
   }
 
