@@ -86,7 +86,11 @@ export default function DashboardStatCards({
     return "/admin"
   }
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-5">
+    <div
+      className={`grid grid-cols-1 sm:grid-cols-2 ${
+        metrics.length === 4 ? "lg:grid-cols-4" : "lg:grid-cols-5"
+      } gap-5`}
+    >
       {metrics.map((item, idx) => {
         const IconComp = item.icon
         const isAmber = item.color === "#D97706" || item.title.includes("Menunggu Pembayaran")

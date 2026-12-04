@@ -1,7 +1,7 @@
 "use client"
 
 import React, { useState, useEffect } from "react"
-import { Calendar, Wallet, Users as UsersIcon, CheckCircle2 as CheckCircle2Icon, Sparkles, Clock } from "lucide-react"
+import { Calendar, Wallet, Users as UsersIcon, CheckCircle2 as CheckCircle2Icon, Clock } from "lucide-react"
 
 import DashboardStatCards from "../admin/DashboardStatCards"
 import BiroDashboardChart from "./BiroDashboardChart"
@@ -45,13 +45,6 @@ const getCleanInitialTenant = (
       value: "0 Sesi",
       change: "Akumulasi bulan ini",
       icon: CheckCircle2Icon,
-      color: cachedColor,
-    },
-    {
-      title: "Pendaftar Layanan",
-      value: "0 Peserta",
-      change: "Belum ada program aktif",
-      icon: Sparkles,
       color: cachedColor,
     },
     {
@@ -134,13 +127,6 @@ export default function AdminBiroDashboardClient() {
                 value: res.sesiKonselingSelesai?.value || "0 Sesi",
                 change: res.sesiKonselingSelesai?.change || "Akumulasi bulan ini",
                 icon: CheckCircle2Icon,
-                color: prev.color,
-              },
-              {
-                title: "Pendaftar Layanan",
-                value: res.pendaftarEvent?.value || res.pendaftarWorkshop?.value || "0 Peserta",
-                change: res.pendaftarEvent?.change || "Program biro aktif",
-                icon: Sparkles,
                 color: prev.color,
               },
               {
