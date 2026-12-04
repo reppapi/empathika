@@ -517,24 +517,31 @@ export class AdminService {
    * Menghasilkan 5 metrik ringkasan operasional admin (real-time dari PostgreSQL)
    */
   async getDashboardMetrics(biroId?: string) {
+    const WIB_OFFSET_MS = 7 * 60 * 60 * 1000
     const now = new Date()
-    const wibNow = new Date(now.getTime() + 7 * 60 * 60 * 1000)
+    const wibNow = new Date(now.getTime() + WIB_OFFSET_MS)
     const curYear = wibNow.getUTCFullYear()
     const curMonth = wibNow.getUTCMonth() // 0-indexed
     const curDate = wibNow.getUTCDate()
 
-    // 1. Rentang Bulan Ini (WIB UTC)
-    const monthStart = new Date(Date.UTC(curYear, curMonth, 1, 0, 0, 0, 0))
-    const monthEnd = new Date(Date.UTC(curYear, curMonth + 1, 0, 23, 59, 59, 999))
+    // 1. Rentang Bulan Ini (WIB / UTC+7, selaras dengan transaksi.repository.ts)
+    const monthStart = new Date(Date.UTC(curYear, curMonth, 1, 0, 0, 0, 0) - WIB_OFFSET_MS)
+    const monthEnd = new Date(Date.UTC(curYear, curMonth + 1, 0, 23, 59, 59, 999) - WIB_OFFSET_MS)
 
-    // 2. Rentang Bulan Lalu
+    // 2. Rentang Bulan Lalu (WIB / UTC+7)
     const lastMonthYear = curMonth === 0 ? curYear - 1 : curYear
     const lastMonth = curMonth === 0 ? 11 : curMonth - 1
-    const lastMonthStart = new Date(Date.UTC(lastMonthYear, lastMonth, 1, 0, 0, 0, 0))
-    const lastMonthEnd = new Date(Date.UTC(lastMonthYear, lastMonth + 1, 0, 23, 59, 59, 999))
+    const lastMonthStart = new Date(
+      Date.UTC(lastMonthYear, lastMonth, 1, 0, 0, 0, 0) - WIB_OFFSET_MS
+    )
+    const lastMonthEnd = new Date(
+      Date.UTC(lastMonthYear, lastMonth + 1, 0, 23, 59, 59, 999) - WIB_OFFSET_MS
+    )
 
-    // 3. Batas Kemarin (23:59:59)
-    const yesterdayEnd = new Date(Date.UTC(curYear, curMonth, curDate - 1, 23, 59, 59, 999))
+    // 3. Batas Kemarin (23:59:59 WIB)
+    const yesterdayEnd = new Date(
+      Date.UTC(curYear, curMonth, curDate - 1, 23, 59, 59, 999) - WIB_OFFSET_MS
+    )
 
     const rawMetrics = await this.repo.getOperationalMetricsData(
       monthStart,

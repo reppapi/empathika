@@ -157,17 +157,7 @@ export class AdminRepository {
           status_pembayaran: 'PAID',
           ...validBookingFilter,
           ...biroFilter,
-          AND: [
-            {
-              OR: [
-                { tanggal_bayar: { gte: monthStart, lte: monthEnd } },
-                {
-                  tanggal_bayar: null,
-                  createdAt: { gte: monthStart, lte: monthEnd },
-                },
-              ],
-            },
-          ],
+          tanggal_bayar: { gte: monthStart, lte: monthEnd },
         },
       }),
       // 1b. Pendapatan bulan lalu
@@ -177,17 +167,7 @@ export class AdminRepository {
           status_pembayaran: 'PAID',
           ...validBookingFilter,
           ...biroFilter,
-          AND: [
-            {
-              OR: [
-                { tanggal_bayar: { gte: lastMonthStart, lte: lastMonthEnd } },
-                {
-                  tanggal_bayar: null,
-                  createdAt: { gte: lastMonthStart, lte: lastMonthEnd },
-                },
-              ],
-            },
-          ],
+          tanggal_bayar: { gte: lastMonthStart, lte: lastMonthEnd },
         },
       }),
       // 2a. Total klien aktif
