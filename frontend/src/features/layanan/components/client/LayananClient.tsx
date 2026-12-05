@@ -13,6 +13,7 @@ import { psikotesService } from "@/services/psikotes.service"
 import { layananService } from "@/services/layanan.service"
 import { useTenantContext } from "@/context/TenantContext"
 import ClientErrorState from "@/components/shared/ClientErrorState"
+import AsesmenKatalogSection from "./AsesmenKatalogSection"
 
 export default function LayananClient({ initialCategory }: { initialCategory?: string }) {
   const { isBiro, biroProfile, withBiro } = useTenantContext()
@@ -398,6 +399,10 @@ export default function LayananClient({ initialCategory }: { initialCategory?: s
                   const isCurrentError = activeCategory === "02" ? isPsikotesError : isLayananError
                   const isCurrentLoading = activeCategory === "02" ? loadingPsikotes : loadingLayanan
                   if (isCurrentError || isCurrentLoading) return null
+
+                  if (activeCategory === "05") {
+                    return <AsesmenKatalogSection />
+                  }
 
                   if (activeCategory === "02") {
                     const mapPsikotesCard = (p: (typeof publishedPsikotes)[number], idx: number) => {
