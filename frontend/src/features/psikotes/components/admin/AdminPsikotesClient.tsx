@@ -534,46 +534,11 @@ export default function AdminPsikotesClient({ isBiroContext = false }: AdminPsik
           );
         }
 
+        /* Tab Switcher Katalog Paket disembunyikan sementara (dikomentari)
         return (
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-            {/* Tab Switcher (Gaya konsisten Admin Empathika) */}
             <div className="flex flex-wrap items-center gap-1.5 p-1.5 bg-gray-100/90 rounded-2xl w-fit border border-gray-200/80 shadow-inner">
-              {/* Tab Peserta Psikotes & Peserta Asesmen dinonaktifkan sementara (dikomentari)
-              <button
-                type="button"
-                onClick={() => setActiveTab("peserta")}
-                className={`flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer ${
-                  activeTab === "peserta"
-                    ? "bg-[#EAB308] text-gray-950 shadow-sm"
-                    : "text-gray-600 hover:text-gray-900 hover:bg-white/60"
-                }`}
-              >
-                <span>Peserta Psikotes</span>
-                {countReviewPsikotes > 0 && (
-                  <span className="inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full text-[11px] font-bold bg-rose-500 text-white shadow-xs animate-pulse">
-                    {countReviewPsikotes > 99 ? "99+" : countReviewPsikotes}
-                  </span>
-                )}
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setActiveTab("asesmen")}
-                className={`flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer ${
-                  activeTab === "asesmen"
-                    ? "bg-[#EAB308] text-gray-950 shadow-sm"
-                    : "text-gray-600 hover:text-gray-900 hover:bg-white/60"
-                }`}
-              >
-                <span>Peserta Asesmen</span>
-                {countReviewAsesmen > 0 && (
-                  <span className="inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full text-[11px] font-bold bg-rose-500 text-white shadow-xs animate-pulse">
-                    {countReviewAsesmen > 99 ? "99+" : countReviewAsesmen}
-                  </span>
-                )}
-              </button>
-              */}
-
+              ...
               <button
                 type="button"
                 onClick={() => setActiveTab("paket")}
@@ -588,6 +553,8 @@ export default function AdminPsikotesClient({ isBiroContext = false }: AdminPsik
             </div>
           </div>
         );
+        */
+        return null;
       })()}
 
       {/* ── 2. Content Tabs (Tabel Peserta & Ringkasan dinonaktifkan sementara / dikomentari) ── */}

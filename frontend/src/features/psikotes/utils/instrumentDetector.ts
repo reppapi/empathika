@@ -16,6 +16,9 @@ export type InstrumentCode =
   | "PHQ"
   | "GAD"
   | "MCMI"
+  | "MACI"
+  | "MACI2"
+  | "MPACI"
   | "UNKNOWN";
 
 export interface DetectablePackage {
@@ -51,10 +54,16 @@ export function getInstrumentCode(
   if (kode.includes("DASS")) return "DASS";
   if (kode.includes("PHQ")) return "PHQ";
   if (kode.includes("GAD")) return "GAD";
+  if (kode.includes("M-PACI") || kode.includes("MPACI")) return "MPACI";
+  if (kode.includes("MACI-II") || kode.includes("MACI-2") || kode.includes("MACI2")) return "MACI2";
+  if (kode.includes("MACI")) return "MACI";
   if (kode.includes("MCMI")) return "MCMI";
 
   // 2. Prioritas Kedua: Akronim Spesifik pada Judul
   const j = (data?.judul || "").toUpperCase();
+  if (j.includes("(M-PACI") || j.includes("M-PACI") || j.includes("MPACI")) return "MPACI";
+  if (j.includes("(MACI-II") || j.includes("MACI-II") || j.includes("MACI-2") || j.includes("MACI 2")) return "MACI2";
+  if (j.includes("(MACI") || j.includes(" MACI")) return "MACI";
   if (j.includes("(MCMI") || j.includes("MCMI-IV") || j.includes("MCMI") || j.includes("MILLON") || j.includes("MULTIAXIAL") || j.includes("POLA KLINIS") || j.includes("KEPRIBADIAN DAN POLA KLINIS")) return "MCMI";
   if (j.includes("(CATS)") || j.includes(" CATS") || j.includes("TRAUMA SCREEN") || j.includes("PENGALAMAN TRAUMATIS") || j.includes("PASCATRAUMA")) return "CATS";
   if (j.includes("(CDI)") || j.includes(" CDI") || j.includes("CHILDREN'S DEPRESSION") || j.includes("DEPRESI ANAK")) return "CDI";
@@ -152,6 +161,12 @@ export function getInstrumentTargetUsia(
       return "18 tahun ke atas";
     case "MCMI":
       return "18 tahun ke atas";
+    case "MACI":
+      return "13–19 tahun";
+    case "MACI2":
+      return "13–18 tahun";
+    case "MPACI":
+      return "9–12 tahun";
     case "PBQ":
       return "Tidak dicantumkan dalam handout";
     default: {

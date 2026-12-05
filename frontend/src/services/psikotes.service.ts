@@ -9,6 +9,7 @@ export interface PaketPsikotesApiResponse {
   banner_url?: string | null
   tentang_tes?: string | null
   psikoedukasi?: string | null
+  target_usia?: string | null
   status: "PUBLISHED" | "DRAFT"
   perlu_review_psikolog?: boolean
   jumlah_soal?: number

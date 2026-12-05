@@ -301,7 +301,7 @@ export default function PsikotesDetailClient({ params }: { params: { testId: str
       : 0;
   const formattedPrice = effectivePrice > 0 ? `Rp ${effectivePrice.toLocaleString("id-ID")}` : "Gratis";
 
-  const targetUsia = getInstrumentTargetUsia(apiData, params.testId);
+  const targetUsia = apiData.target_usia?.trim() || getInstrumentTargetUsia(apiData, params.testId);
 
   const data = {
     title: apiData.judul || "Paket Psikotes Empathika",

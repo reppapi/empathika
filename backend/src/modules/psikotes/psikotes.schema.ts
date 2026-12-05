@@ -28,6 +28,7 @@ export const createPsikotesSchema = z.object({
   judul: z.string().min(1, 'Judul psikotes wajib diisi'),
   tentang_tes: z.string().optional().nullable(),
   psikoedukasi: z.string().optional().nullable(),
+  target_usia: z.string().optional().nullable(),
   banner_url: z.string().optional().nullable(),
   jenis_akses: z.enum(['GRATIS', 'BERBAYAR']).default('GRATIS'),
   harga: z.number().optional().default(0),

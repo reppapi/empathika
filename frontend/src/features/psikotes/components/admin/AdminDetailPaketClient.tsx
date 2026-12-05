@@ -100,6 +100,7 @@ export default function AdminDetailPaketClient({ paketId }: Props) {
     judul: string;
     tentang_tes: string;
     psikoedukasi: string;
+    target_usia: string;
     harga: string;
     status: "PUBLISHED" | "DRAFT";
     banner_url: string;
@@ -107,6 +108,7 @@ export default function AdminDetailPaketClient({ paketId }: Props) {
     judul: "",
     tentang_tes: "",
     psikoedukasi: "",
+    target_usia: "",
     harga: "0",
     status: "PUBLISHED",
     banner_url: "",
@@ -118,6 +120,7 @@ export default function AdminDetailPaketClient({ paketId }: Props) {
       judul: paket.judul || "",
       tentang_tes: paket.tentang_tes || "",
       psikoedukasi: paket.psikoedukasi || "",
+      target_usia: paket.target_usia || "",
       harga: String(Number(paket.harga) || 0),
       status: paket.status === "DRAFT" ? "DRAFT" : "PUBLISHED",
       banner_url: paket.banner_url || "",
@@ -167,6 +170,7 @@ export default function AdminDetailPaketClient({ paketId }: Props) {
         judul: cleanJudul,
         tentang_tes: editForm.tentang_tes.trim() || null,
         psikoedukasi: editForm.psikoedukasi.trim() || null,
+        target_usia: editForm.target_usia.trim() || null,
         harga: parsedHarga,
         status: editForm.status,
         banner_url: editForm.banner_url.trim() || null,
@@ -523,6 +527,27 @@ export default function AdminDetailPaketClient({ paketId }: Props) {
                   </div>
                 </div>
               </div>
+
+              {/* Rentang Usia (Dapat diedit di Psikotes Berbayar) */}
+              {!isGratis && (
+                <div>
+                  <label className="text-xs font-semibold text-gray-500 block mb-1.5">
+                    Rentang Usia
+                  </label>
+                  <input
+                    type="text"
+                    disabled={!isEditingInfo}
+                    value={isEditingInfo ? editForm.target_usia : paket.target_usia || alatUkur?.targetResponden || alatUkur?.targetUsia || ""}
+                    onChange={(e) => setEditForm((prev) => ({ ...prev, target_usia: e.target.value }))}
+                    placeholder="Contoh: 13–19 tahun atau 18 tahun ke atas"
+                    className={`w-full px-3.5 py-2.5 rounded-xl border text-xs sm:text-sm font-medium transition focus:outline-none ${
+                      !isEditingInfo
+                        ? "bg-gray-50/80 border-gray-200/80 text-gray-800 cursor-default"
+                        : "bg-white border-gray-300 text-gray-900 focus:border-[#561269]"
+                    }`}
+                  />
+                </div>
+              )}
 
               {/* Tentang Tes (Sekaligus Psikoedukasi untuk Psikotes Premium) */}
               <div>

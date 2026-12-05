@@ -37,7 +37,9 @@ export async function seedMCMI(prisma: PrismaClient) {
     jenis_akses: JenisAksesPsikotes.BERBAYAR,
     harga: 75000,
     banner_url: '/images/psikotes/banner-default.jpg',
-    tentang_tes: `# Mengenal dan Memahami Dirimu
+    tentang_tes: `Pernah bertanya-tanya mengapa kamu memiliki cara tertentu dalam berpikir, merasakan sesuatu, atau menjalin hubungan dengan orang lain? Asesmen ini membantu memetakan pola kepribadian dan dinamika klinis secara menyeluruh bersama psikolog.
+
+# Mengenal dan Memahami Dirimu
 
 ## Setiap Orang Memiliki Pola yang Berbeda
 

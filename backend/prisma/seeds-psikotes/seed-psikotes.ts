@@ -9,6 +9,9 @@ import { seedCDI, CDI_SOAL, CDI_INTERPRETASI } from './seeds/seed-cdi'
 import { seedCATS, CATS_SOAL, CATS_OPSI_YA_TIDAK, CATS_OPSI_GEJALA, CATS_INTERPRETASI } from './seeds/seed-cats'
 import { seedCHOCI } from './seeds/seed-choci'
 import { seedMCMI } from './seeds/seed-mcmi'
+import { seedMACI } from './seeds/seed-maci'
+import { seedMACI2 } from './seeds/seed-maci2'
+import { seedMPACI } from './seeds/seed-mpaci'
 
 const prisma = new PrismaClient()
 
@@ -45,6 +48,9 @@ export {
   CATS_INTERPRETASI,
   seedCHOCI,
   seedMCMI,
+  seedMACI,
+  seedMACI2,
+  seedMPACI,
 }
 
 // ============================================================================
@@ -102,6 +108,9 @@ export async function seedPsikotes(customPrisma?: PrismaClient) {
   const paketCATS = await seedCATS(p)
   const paketCHOCI = await seedCHOCI(p)
   const paketMCMI = await seedMCMI(p)
+  const paketMACI = await seedMACI(p)
+  const paketMACI2 = await seedMACI2(p)
+  const paketMPACI = await seedMPACI(p)
 
   console.log('\n========================================================')
   console.log('🎉 SELURUH SEEDER PSIKOTES BERHASIL DIJALANKAN!')
@@ -117,6 +126,9 @@ export async function seedPsikotes(customPrisma?: PrismaClient) {
   console.log(`8. "${paketCATS.judul}" -> GRATIS (Rp 0) [Alat: CATS]`)
   console.log(`9. "${paketCHOCI.judul}" -> GRATIS (Rp 0) [Alat: CHOCI-R]`)
   console.log(`10. "${paketMCMI.judul}" -> BERBAYAR (Rp ${Number(paketMCMI.harga).toLocaleString('id-ID')}) [Alat: MCMI-IV]`)
+  console.log(`11. "${paketMACI.judul}" -> BERBAYAR (Rp ${Number(paketMACI.harga).toLocaleString('id-ID')}) [Alat: MACI]`)
+  console.log(`12. "${paketMACI2.judul}" -> BERBAYAR (Rp ${Number(paketMACI2.harga).toLocaleString('id-ID')}) [Alat: MACI-II]`)
+  console.log(`13. "${paketMPACI.judul}" -> BERBAYAR (Rp ${Number(paketMPACI.harga).toLocaleString('id-ID')}) [Alat: M-PACI]`)
   console.log('========================================================\n')
 }
 
