@@ -4,11 +4,11 @@ import { seedPHQ9, PHQ9_SOAL, PHQ9_OPSI, PHQ9_INTERPRETASI } from './seeds/seed-
 import { seedDASS42, DASS42_SOAL, DASS42_OPSI, DASS42_INTERPRETASI } from './seeds/seed-dass42'
 import { seedIGDS9SF, IGDS9SF_SOAL, IGDS9SF_OPSI, IGDS9SF_INTERPRETASI } from './seeds/seed-igds9sf'
 import { seedRCMAS, RCMAS_SOAL, RCMAS_OPSI, RCMAS_INTERPRETASI } from './seeds/seed-rcmas'
-import { seedPBQ, PBQ_SOAL, PBQ_OPSI } from './seeds/seed-pbq'
+import { seedPBQ } from './seeds/seed-pbq'
 import { seedCDI, CDI_SOAL, CDI_INTERPRETASI } from './seeds/seed-cdi'
 import { seedCATS, CATS_SOAL, CATS_OPSI_YA_TIDAK, CATS_OPSI_GEJALA, CATS_INTERPRETASI } from './seeds/seed-cats'
-import { seedCHOCI, CHOCI_SOAL, CHOCI_OPSI_GEJALA, CHOCI_OPSI_ISIAN, CHOCI_INTERPRETASI } from './seeds/seed-choci'
-import { seedMCMI, MCMI_SOAL, MCMI_OPSI } from './seeds/seed-mcmi'
+import { seedCHOCI } from './seeds/seed-choci'
+import { seedMCMI } from './seeds/seed-mcmi'
 
 const prisma = new PrismaClient()
 
@@ -35,8 +35,6 @@ export {
   RCMAS_OPSI,
   RCMAS_INTERPRETASI,
   seedPBQ,
-  PBQ_SOAL,
-  PBQ_OPSI,
   seedCDI,
   CDI_SOAL,
   CDI_INTERPRETASI,
@@ -46,13 +44,7 @@ export {
   CATS_OPSI_GEJALA,
   CATS_INTERPRETASI,
   seedCHOCI,
-  CHOCI_SOAL,
-  CHOCI_OPSI_GEJALA,
-  CHOCI_OPSI_ISIAN,
-  CHOCI_INTERPRETASI,
   seedMCMI,
-  MCMI_SOAL,
-  MCMI_OPSI,
 }
 
 // ============================================================================

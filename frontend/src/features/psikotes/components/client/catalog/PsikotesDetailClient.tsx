@@ -307,6 +307,7 @@ export default function PsikotesDetailClient({ params }: { params: { testId: str
     title: apiData.judul || "Paket Psikotes Empathika",
     image: bannerImage,
     description: deskripsiText,
+    psikoedukasi: apiData.psikoedukasi || "",
     questions: `${apiData.jumlah_soal ?? apiData.soal_psikotes?.length ?? 0} Pertanyaan`,
     targetUsia,
     price: effectivePrice,
@@ -356,84 +357,77 @@ export default function PsikotesDetailClient({ params }: { params: { testId: str
                 )}
               </div>
 
-              {/* Guidelines (Gratis Online) atau Psikoedukasi (Berbayar Offline) */}
+              {/* Guidelines (Gratis Online) atau Psikoedukasi (Berbayar Offline dari DB) */}
               {isPaidPackage ? (
                 (() => {
-                  const isMcmi = data.title.toLowerCase().includes("mcmi");
+                  const rawPsiko = data.psikoedukasi.trim();
+                  if (rawPsiko) {
+                    const lines = rawPsiko.split(/\r?\n/);
+                    let mainHeading = "Psikoedukasi Asesmen";
+                    const blocks: Array<
+                      | { type: "sub"; text: string }
+                      | { type: "p"; text: string }
+                      | { type: "ul"; items: string[] }
+                    > = [];
+                    let bulletBuffer: string[] = [];
+                    const flushBullets = () => {
+                      if (bulletBuffer.length > 0) {
+                        blocks.push({ type: "ul", items: [...bulletBuffer] });
+                        bulletBuffer = [];
+                      }
+                    };
+                    for (const line of lines) {
+                      const t = line.trim();
+                      if (!t) {
+                        flushBullets();
+                        continue;
+                      }
+                      if (t.startsWith("# ") && mainHeading === "Psikoedukasi Asesmen") {
+                        flushBullets();
+                        mainHeading = t.slice(2).trim();
+                      } else if (t.startsWith("## ")) {
+                        flushBullets();
+                        blocks.push({ type: "sub", text: t.slice(3).trim() });
+                      } else if (t.startsWith("- ")) {
+                        bulletBuffer.push(t.slice(2).trim());
+                      } else {
+                        flushBullets();
+                        blocks.push({ type: "p", text: t });
+                      }
+                    }
+                    flushBullets();
 
-                  if (isMcmi) {
                     return (
                       <div className="space-y-6">
                         <div>
                           <h2 className="text-lg sm:text-xl font-bold text-gray-900 mb-3 tracking-tight">
-                            Mengenal dan Memahami Dirimu
+                            {mainHeading}
                           </h2>
-                          <div className="bg-purple-50/40 rounded-2xl p-5 sm:p-6 border border-purple-100/80 space-y-5 text-sm text-gray-700 leading-relaxed">
-                            <div className="space-y-2">
-                              <h3 className="font-bold text-gray-900">Setiap Orang Memiliki Pola yang Berbeda</h3>
-                              <p>
-                                Pernahkah kamu bertanya-tanya mengapa kamu merespons suatu situasi dengan cara tertentu, merasa nyaman dengan hal-hal tertentu, atau memiliki cara yang berbeda dalam menjalin hubungan dengan orang lain?
-                              </p>
-                              <p>
-                                Kepribadian merupakan bagian dari bagaimana kita berpikir, merasakan, dan berinteraksi dengan lingkungan. Pola ini terbentuk melalui berbagai pengalaman dan dapat memengaruhi cara kita menghadapi kehidupan sehari-hari.
-                              </p>
-                              <p>
-                                Memahami diri bukan berarti mencari kekurangan atau menentukan apakah dirimu sudah cukup baik. Sebaliknya, ini merupakan kesempatan untuk mengenali kebutuhan, memahami respons emosional, dan melihat bagaimana pengalaman membentuk cara kita menjalani kehidupan.
-                              </p>
-                            </div>
-
-                            <div className="space-y-2 pt-3 border-t border-purple-100/80">
-                              <h3 className="font-bold text-gray-900">Mengenali Pola, Bukan Memberi Label</h3>
-                              <p>
-                                Dalam proses mengenali diri, terkadang kita menemukan pola yang terasa membantu, tetapi ada pula pola yang mungkin membuat kita kesulitan menghadapi situasi tertentu.
-                              </p>
-                              <p>
-                                Misalnya, keinginan untuk melakukan segala sesuatu dengan sempurna dapat membantu seseorang menjadi teliti. Namun, ketika tuntutan terhadap diri sendiri terasa terlalu tinggi, hal tersebut mungkin membuatnya sulit beristirahat atau menerima kesalahan.
-                              </p>
-                              <p>
-                                Begitu pula dengan kebutuhan akan dukungan dari orang lain. Hal tersebut merupakan bagian wajar dari hubungan manusia, tetapi penting juga untuk membangun kepercayaan terhadap diri sendiri.
-                              </p>
-                              <p>
-                                Tidak ada satu pola yang dapat menjelaskan keseluruhan dirimu. Setiap orang memiliki sisi yang beragam, dan memahami konteks di balik suatu perilaku merupakan bagian penting dalam mengenali diri.
-                              </p>
-                            </div>
-
-                            <div className="space-y-2 pt-3 border-t border-purple-100/80">
-                              <h3 className="font-bold text-gray-900">Apa yang Bisa Kamu Pelajari dari Hasil Asesmen?</h3>
-                              <p>
-                                Hasil asesmen psikologis dapat menjadi salah satu bahan untuk membantu memahami pola kepribadian dan pengalaman psikologis yang mungkin sedang kamu alami.
-                              </p>
-                              <p>
-                                Melalui MCMI-IV, psikolog dapat mengeksplorasi berbagai aspek kepribadian dan gejala klinis sebagai bagian dari pemahaman yang lebih menyeluruh mengenai dirimu.
-                              </p>
-                              <p>
-                                Namun, hasil asesmen bukanlah label yang menentukan siapa dirimu. Interpretasinya perlu mempertimbangkan wawancara, pengalaman hidup, serta konteks pribadi. Karena itu, hasil sebaiknya dipahami bersama psikolog agar tidak disalahartikan atau dijadikan kesimpulan tentang diri sendiri.
-                              </p>
-                            </div>
-
-                            <div className="space-y-2 pt-3 border-t border-purple-100/80">
-                              <h3 className="font-bold text-gray-900">Mulai dari Memahami, Bukan Menghakimi</h3>
-                              <p>Saat mengenali pola diri, cobalah bertanya kepada dirimu:</p>
-                              <ul className="list-disc pl-5 space-y-1.5 text-gray-700">
-                                <li>Situasi seperti apa yang membuatku merasa nyaman atau justru tertekan?</li>
-                                <li>Bagaimana biasanya aku merespons ketika menghadapi konflik atau kesulitan?</li>
-                                <li>Apa yang selama ini menjadi kekuatanku?</li>
-                                <li>Adakah pola yang ingin kupahami atau kuubah secara perlahan?</li>
-                              </ul>
-                              <p>
-                                Tidak perlu menjawab semuanya sekaligus. Mengenali diri merupakan proses yang membutuhkan waktu, pengalaman, dan kesediaan untuk melihat diri dengan lebih terbuka.
-                              </p>
-                            </div>
-
-                            <div className="space-y-2 pt-3 border-t border-purple-100/80">
-                              <h3 className="font-bold text-gray-900">Bertumbuh dengan Lebih Mengenal Diri</h3>
-                              <p>
-                                Perubahan tidak harus dimulai dari langkah besar. Memahami kebutuhan diri, belajar mengelola emosi, membangun hubungan yang sehat, dan memberi ruang untuk beristirahat dapat menjadi bagian dari proses pertumbuhan.
-                              </p>
-                              <p>
-                                Jika ada bagian dari hasil asesmen yang membuatmu bertanya-tanya atau merasa kurang nyaman, kamu dapat membicarakannya bersama psikolog. Pendampingan profesional dapat membantumu memahami hasil dengan lebih tepat dan menemukan langkah yang sesuai dengan kebutuhanmu.
-                              </p>
-                            </div>
+                          <div className="bg-purple-50/40 rounded-2xl p-5 sm:p-6 border border-purple-100/80 space-y-3 text-sm text-gray-700 leading-relaxed">
+                            {blocks.map((blk, i) => {
+                              if (blk.type === "sub") {
+                                return (
+                                  <h3
+                                    key={i}
+                                    className={`font-bold text-gray-900 ${
+                                      i > 0 ? "pt-3 border-t border-purple-100/80" : ""
+                                    }`}
+                                  >
+                                    {blk.text}
+                                  </h3>
+                                );
+                              }
+                              if (blk.type === "ul") {
+                                return (
+                                  <ul key={i} className="list-disc pl-5 space-y-1.5 text-gray-700">
+                                    {blk.items.map((it, idx) => (
+                                      <li key={idx}>{it}</li>
+                                    ))}
+                                  </ul>
+                                );
+                              }
+                              return <p key={i}>{blk.text}</p>;
+                            })}
                           </div>
                         </div>
                       </div>

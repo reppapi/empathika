@@ -99,12 +99,14 @@ export default function AdminDetailPaketClient({ paketId }: Props) {
   const [editForm, setEditForm] = useState<{
     judul: string;
     tentang_tes: string;
+    psikoedukasi: string;
     harga: string;
     status: "PUBLISHED" | "DRAFT";
     banner_url: string;
   }>({
     judul: "",
     tentang_tes: "",
+    psikoedukasi: "",
     harga: "0",
     status: "PUBLISHED",
     banner_url: "",
@@ -115,6 +117,7 @@ export default function AdminDetailPaketClient({ paketId }: Props) {
     setEditForm({
       judul: paket.judul || "",
       tentang_tes: paket.tentang_tes || "",
+      psikoedukasi: paket.psikoedukasi || "",
       harga: String(Number(paket.harga) || 0),
       status: paket.status === "DRAFT" ? "DRAFT" : "PUBLISHED",
       banner_url: paket.banner_url || "",
@@ -163,6 +166,7 @@ export default function AdminDetailPaketClient({ paketId }: Props) {
       const payload = {
         judul: cleanJudul,
         tentang_tes: editForm.tentang_tes.trim() || null,
+        psikoedukasi: editForm.psikoedukasi.trim() || null,
         harga: parsedHarga,
         status: editForm.status,
         banner_url: editForm.banner_url.trim() || null,
@@ -534,6 +538,31 @@ export default function AdminDetailPaketClient({ paketId }: Props) {
                   }`}
                 />
               </div>
+              {/* Psikoedukasi (Khusus Psikotes Premium / Offline) */}
+              {!isGratis && (
+                <div>
+                  <div className="flex items-center justify-between mb-1.5">
+                    <label className="text-xs font-semibold text-gray-500 block">
+                      Konten Psikoedukasi (Halaman Detail)
+                    </label>
+                    <span className="text-[11px] text-gray-400">
+                      Mendukung format # Judul, ## Subjudul, dan - poin
+                    </span>
+                  </div>
+                  <textarea
+                    rows={10}
+                    disabled={!isEditingInfo}
+                    value={isEditingInfo ? editForm.psikoedukasi : paket.psikoedukasi || ""}
+                    onChange={(e) => setEditForm((prev) => ({ ...prev, psikoedukasi: e.target.value }))}
+                    placeholder="Isi psikoedukasi untuk tes premium ini belum diisi."
+                    className={`w-full px-3.5 py-2.5 rounded-xl border text-xs sm:text-sm leading-relaxed transition focus:outline-none ${
+                      !isEditingInfo
+                        ? "bg-gray-50/80 border-gray-200/80 text-gray-700 cursor-default resize-none"
+                        : "bg-white border-gray-300 text-gray-900 focus:border-[#561269]"
+                    }`}
+                  />
+                </div>
+              )}
             </div>
           </form>
 

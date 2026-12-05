@@ -187,6 +187,7 @@ export class PsikotesPaketRepository {
       data: {
         judul: data.judul,
         tentang_tes: data.tentang_tes || null,
+        psikoedukasi: data.psikoedukasi || null,
         banner_url: data.banner_url || null,
         jenis_akses: data.jenis_akses || 'GRATIS',
         harga: data.harga ?? 0,
@@ -247,6 +248,7 @@ export class PsikotesPaketRepository {
         data: {
           ...(data.judul !== undefined ? { judul: data.judul } : {}),
           ...(data.tentang_tes !== undefined ? { tentang_tes: data.tentang_tes } : {}),
+          ...(data.psikoedukasi !== undefined ? { psikoedukasi: data.psikoedukasi } : {}),
           ...(data.banner_url !== undefined ? { banner_url: data.banner_url } : {}),
           ...(data.jenis_akses !== undefined ? { jenis_akses: data.jenis_akses } : {}),
           ...(data.harga !== undefined ? { harga: data.harga } : {}),
