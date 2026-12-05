@@ -342,29 +342,32 @@ export default function PsikotesDetailClient({ params }: { params: { testId: str
           
           {/* Left Column: Title, Description & Guidelines */}
           <div className="w-full lg:w-2/3">
-            <div className="bg-white rounded-[2.5rem] p-6 sm:p-10 md:p-12 shadow-sm border border-gray-100 flex flex-col gap-8">
+            <div className={`bg-white rounded-[2.5rem] p-6 sm:p-10 md:p-12 shadow-sm border border-gray-100 flex flex-col ${isPaidPackage ? "gap-5" : "gap-8"}`}>
               <div>
-                <h1 className="text-2xl sm:text-3xl font-extrabold text-gray-900 tracking-tight leading-tight mb-3.5">
+                <h1 className="text-2xl sm:text-3xl font-extrabold text-gray-900 tracking-tight leading-tight mb-3">
                   {data.title}
                 </h1>
-                <p className="text-gray-600 text-sm sm:text-base leading-relaxed font-normal">
-                  {data.description}
-                </p>
                 {data.targetUsia && (
-                  <p className="text-xs sm:text-sm text-gray-500 font-medium mt-3">
+                  <p className={`text-xs sm:text-sm text-gray-500 font-medium ${!isPaidPackage ? "mb-3.5" : ""}`}>
                     Rentang usia: <span className="text-gray-800 font-semibold">{data.targetUsia}</span>
+                  </p>
+                )}
+                {!isPaidPackage && (
+                  <p className="text-gray-600 text-sm sm:text-base leading-relaxed font-normal text-justify">
+                    {data.description}
                   </p>
                 )}
               </div>
 
-              {/* Guidelines (Gratis Online) atau Psikoedukasi (Berbayar Offline dari DB) */}
+              {/* Guidelines (Gratis Online) atau Tentang Tes / Psikoedukasi (Berbayar Offline) */}
               {isPaidPackage ? (
                 (() => {
-                  const rawPsiko = data.psikoedukasi.trim();
-                  if (rawPsiko) {
-                    const lines = rawPsiko.split(/\r?\n/);
-                    let mainHeading = "Psikoedukasi Asesmen";
+                  const rawText = (data.description || data.psikoedukasi || "").trim();
+                  const hasMarkdown = /^#{1,2}\s/m.test(rawText);
+                  if (rawText && hasMarkdown) {
+                    const lines = rawText.split(/\r?\n/);
                     const blocks: Array<
+                      | { type: "h1"; text: string }
                       | { type: "sub"; text: string }
                       | { type: "p"; text: string }
                       | { type: "ul"; items: string[] }
@@ -382,9 +385,9 @@ export default function PsikotesDetailClient({ params }: { params: { testId: str
                         flushBullets();
                         continue;
                       }
-                      if (t.startsWith("# ") && mainHeading === "Psikoedukasi Asesmen") {
+                      if (t.startsWith("# ")) {
                         flushBullets();
-                        mainHeading = t.slice(2).trim();
+                        blocks.push({ type: "h1", text: t.slice(2).trim() });
                       } else if (t.startsWith("## ")) {
                         flushBullets();
                         blocks.push({ type: "sub", text: t.slice(3).trim() });
@@ -398,89 +401,52 @@ export default function PsikotesDetailClient({ params }: { params: { testId: str
                     flushBullets();
 
                     return (
-                      <div className="space-y-6">
-                        <div>
-                          <h2 className="text-lg sm:text-xl font-bold text-gray-900 mb-3 tracking-tight">
-                            {mainHeading}
-                          </h2>
-                          <div className="bg-purple-50/40 rounded-2xl p-5 sm:p-6 border border-purple-100/80 space-y-3 text-sm text-gray-700 leading-relaxed">
-                            {blocks.map((blk, i) => {
-                              if (blk.type === "sub") {
-                                return (
-                                  <h3
-                                    key={i}
-                                    className={`font-bold text-gray-900 ${
-                                      i > 0 ? "pt-3 border-t border-purple-100/80" : ""
-                                    }`}
-                                  >
-                                    {blk.text}
-                                  </h3>
-                                );
-                              }
-                              if (blk.type === "ul") {
-                                return (
-                                  <ul key={i} className="list-disc pl-5 space-y-1.5 text-gray-700">
-                                    {blk.items.map((it, idx) => (
-                                      <li key={idx}>{it}</li>
-                                    ))}
-                                  </ul>
-                                );
-                              }
-                              return <p key={i}>{blk.text}</p>;
-                            })}
-                          </div>
+                      <div className="space-y-4">
+                        <div className="space-y-3 text-gray-600 text-sm sm:text-base leading-relaxed font-normal text-justify">
+                          {blocks.map((blk, i) => {
+                            if (blk.type === "h1") {
+                              return (
+                                <h2
+                                  key={i}
+                                  className={`text-lg sm:text-xl font-bold text-gray-900 tracking-tight ${
+                                    i > 0 ? "pt-4 border-t border-gray-100" : ""
+                                  }`}
+                                >
+                                  {blk.text}
+                                </h2>
+                              );
+                            }
+                            if (blk.type === "sub") {
+                              return (
+                                <h3
+                                  key={i}
+                                  className={`font-bold text-gray-900 text-base sm:text-lg ${
+                                    i > 0 && blocks[i - 1]?.type !== "h1" ? "pt-2" : ""
+                                  }`}
+                                >
+                                  {blk.text}
+                                </h3>
+                              );
+                            }
+                            if (blk.type === "ul") {
+                              return (
+                                <ul key={i} className="list-disc pl-5 space-y-1.5 text-gray-600">
+                                  {blk.items.map((it, idx) => (
+                                    <li key={idx}>{it}</li>
+                                  ))}
+                                </ul>
+                              );
+                            }
+                            return <p key={i}>{blk.text}</p>;
+                          })}
                         </div>
                       </div>
                     );
                   }
 
                   return (
-                    <div className="space-y-6">
-                      <div>
-                        <h2 className="text-lg sm:text-xl font-bold text-gray-900 mb-3 tracking-tight">
-                          Psikoedukasi Asesmen
-                        </h2>
-                        <div className="bg-purple-50/40 rounded-2xl p-5 sm:p-6 border border-purple-100/80 space-y-5 text-sm text-gray-700 leading-relaxed">
-                          <div className="space-y-1.5">
-                            <h3 className="font-bold text-gray-900">Apa yang Diukur?</h3>
-                            <p>
-                              Asesmen psikologi klinis ini membantu memetakan kondisi kepribadian, dinamika emosi, pola pikir, serta kecenderungan respons psikologis secara mendalam menggunakan instrumen terstandar. Hasilnya memberikan gambaran menyeluruh yang tidak dapat diperoleh hanya dari skrining singkat.
-                            </p>
-                          </div>
-
-                          <div className="space-y-1.5 pt-3 border-t border-purple-100/80">
-                            <h3 className="font-bold text-gray-900">Siapa yang Cocok Mengikuti?</h3>
-                            <p>
-                              Layanan ini cocok bagi kamu yang membutuhkan evaluasi psikologis yang lebih komprehensif, baik untuk keperluan pemahaman diri, pertimbangan klinis sebelum terapi, maupun kebutuhan asesmen personal lainnya.
-                            </p>
-                          </div>
-
-                          <div className="space-y-1.5 pt-3 border-t border-purple-100/80">
-                            <h3 className="font-bold text-gray-900">Mengapa Dilaksanakan Secara Offline?</h3>
-                            <p>
-                              Untuk menjaga validitas hasil, etika profesi, dan keamanan klinis, proses administrasi tes dilakukan secara tatap muka bersama psikolog Empathika. Psikolog dapat melakukan observasi langsung serta memberikan penjelasan hasil secara personal dan akurat.
-                            </p>
-                          </div>
-
-                          <div className="space-y-2.5 pt-3 border-t border-purple-100/80">
-                            <h3 className="font-bold text-gray-900">Alur Pelaksanaan</h3>
-                            <ul className="space-y-2.5">
-                              {[
-                                "Hubungi Admin Empathika untuk konsultasi awal dan penentuan jadwal sesi offline.",
-                                "Ikuti sesi asesmen tatap muka bersama psikolog sesuai jadwal yang disepakati.",
-                                "Hasil asesmen akan ditelaah secara profesional dan disampaikan dalam bentuk laporan psikologis resmi.",
-                              ].map((step, idx) => (
-                                <li key={idx} className="flex items-start gap-3">
-                                  <span className="w-6 h-6 rounded-full bg-white flex items-center justify-center font-bold text-[#561269] shadow-xs shrink-0 text-xs border border-purple-200/70 mt-0.5">
-                                    {idx + 1}
-                                  </span>
-                                  <span className="text-gray-700 leading-relaxed text-sm">{step}</span>
-                                </li>
-                              ))}
-                            </ul>
-                          </div>
-                        </div>
-                      </div>
+                    <div className="space-y-3 text-gray-600 text-sm sm:text-base leading-relaxed font-normal">
+                      <p>{rawText}</p>
                     </div>
                   );
                 })()

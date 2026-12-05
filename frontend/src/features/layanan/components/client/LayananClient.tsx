@@ -421,12 +421,19 @@ export default function LayananClient({ initialCategory }: { initialCategory?: s
                       const textColors = ["text-white", "text-white", "text-white", "text-gray-900", "text-white"]
                       const shapes = ["circles", "circles-dark", "heart", "circles", "circles-dark"]
                       const isBerbayar = p.jenis_akses === "BERBAYAR"
+                      const plainTentangTes = (p.tentang_tes || "")
+                        .split(/\r?\n/)
+                        .map((l) => l.trim())
+                        .filter((l) => l && !l.startsWith("# "))
+                        .map((l) => l.replace(/^##\s+/, "").replace(/^-\s+/, ""))
+                        .join(" ")
+                        .trim()
                       return {
                         topTitle: p.judul.toUpperCase(),
                         topSubtitle: isBerbayar ? "Offline • Hubungi Admin" : "Online • Gratis",
                         bottomTitle: p.judul,
                         bottomDescription:
-                          p.tentang_tes ||
+                          plainTentangTes ||
                           "Kenali kondisi dirimu dan pahami bagaimana perasaan serta pikiranmu melalui asesmen psikologi terstandar ini.",
                         bgColor: colors[idx % colors.length],
                         titleColor: textColors[idx % textColors.length],

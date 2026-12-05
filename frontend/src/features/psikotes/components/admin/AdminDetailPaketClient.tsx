@@ -338,34 +338,38 @@ export default function AdminDetailPaketClient({ paketId }: Props) {
           <span>Informasi Paket</span>
         </button>
 
-        <button
-          type="button"
-          onClick={() => setActiveTab("soal")}
-          className={`flex items-center gap-2 px-4 py-3 text-xs sm:text-sm font-bold border-b-2 transition-all cursor-pointer whitespace-nowrap shrink-0 ${
-            activeTab === "soal"
-              ? "border-[#561269] text-[#561269] bg-purple-50/30 rounded-t-xl"
-              : "border-transparent text-gray-500 hover:text-gray-900 hover:border-gray-300"
-          }`}
-        >
-          <ListOrdered className="w-4 h-4" />
-          <span>Daftar Soal</span>
-          <span className="text-[10px] bg-gray-100 text-gray-700 px-2 py-0.5 rounded-full font-bold">
-            {soalList.length}
-          </span>
-        </button>
+        {isGratis && (
+          <>
+            <button
+              type="button"
+              onClick={() => setActiveTab("soal")}
+              className={`flex items-center gap-2 px-4 py-3 text-xs sm:text-sm font-bold border-b-2 transition-all cursor-pointer whitespace-nowrap shrink-0 ${
+                activeTab === "soal"
+                  ? "border-[#561269] text-[#561269] bg-purple-50/30 rounded-t-xl"
+                  : "border-transparent text-gray-500 hover:text-gray-900 hover:border-gray-300"
+              }`}
+            >
+              <ListOrdered className="w-4 h-4" />
+              <span>Daftar Soal</span>
+              <span className="text-[10px] bg-gray-100 text-gray-700 px-2 py-0.5 rounded-full font-bold">
+                {soalList.length}
+              </span>
+            </button>
 
-        <button
-          type="button"
-          onClick={() => setActiveTab("skoring_interpretasi")}
-          className={`flex items-center gap-2 px-4 py-3 text-xs sm:text-sm font-bold border-b-2 transition-all cursor-pointer whitespace-nowrap shrink-0 ${
-            activeTab === "skoring_interpretasi"
-              ? "border-[#561269] text-[#561269] bg-purple-50/30 rounded-t-xl"
-              : "border-transparent text-gray-500 hover:text-gray-900 hover:border-gray-300"
-          }`}
-        >
-          <Scale className="w-4 h-4" />
-          <span>Skoring &amp; Interpretasi</span>
-        </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab("skoring_interpretasi")}
+              className={`flex items-center gap-2 px-4 py-3 text-xs sm:text-sm font-bold border-b-2 transition-all cursor-pointer whitespace-nowrap shrink-0 ${
+                activeTab === "skoring_interpretasi"
+                  ? "border-[#561269] text-[#561269] bg-purple-50/30 rounded-t-xl"
+                  : "border-transparent text-gray-500 hover:text-gray-900 hover:border-gray-300"
+              }`}
+            >
+              <Scale className="w-4 h-4" />
+              <span>Skoring &amp; Interpretasi</span>
+            </button>
+          </>
+        )}
       </div>
 
       {/* ── TAB CONTENT ── */}
@@ -520,13 +524,20 @@ export default function AdminDetailPaketClient({ paketId }: Props) {
                 </div>
               </div>
 
-              {/* Tentang Tes */}
+              {/* Tentang Tes (Sekaligus Psikoedukasi untuk Psikotes Premium) */}
               <div>
-                <label className="text-xs font-semibold text-gray-500 block mb-1.5">
-                  Tentang Tes
-                </label>
+                <div className="flex items-center justify-between mb-1.5">
+                  <label className="text-xs font-semibold text-gray-500 block">
+                    {isGratis ? "Tentang Tes" : "Tentang Tes / Psikoedukasi"}
+                  </label>
+                  {!isGratis && (
+                    <span className="text-[11px] text-gray-400">
+                      Mendukung format # Judul, ## Subjudul, dan - poin
+                    </span>
+                  )}
+                </div>
                 <textarea
-                  rows={3}
+                  rows={isGratis ? 3 : 10}
                   disabled={!isEditingInfo}
                   value={isEditingInfo ? editForm.tentang_tes : paket.tentang_tes || ""}
                   onChange={(e) => setEditForm((prev) => ({ ...prev, tentang_tes: e.target.value }))}
@@ -538,31 +549,6 @@ export default function AdminDetailPaketClient({ paketId }: Props) {
                   }`}
                 />
               </div>
-              {/* Psikoedukasi (Khusus Psikotes Premium / Offline) */}
-              {!isGratis && (
-                <div>
-                  <div className="flex items-center justify-between mb-1.5">
-                    <label className="text-xs font-semibold text-gray-500 block">
-                      Konten Psikoedukasi (Halaman Detail)
-                    </label>
-                    <span className="text-[11px] text-gray-400">
-                      Mendukung format # Judul, ## Subjudul, dan - poin
-                    </span>
-                  </div>
-                  <textarea
-                    rows={10}
-                    disabled={!isEditingInfo}
-                    value={isEditingInfo ? editForm.psikoedukasi : paket.psikoedukasi || ""}
-                    onChange={(e) => setEditForm((prev) => ({ ...prev, psikoedukasi: e.target.value }))}
-                    placeholder="Isi psikoedukasi untuk tes premium ini belum diisi."
-                    className={`w-full px-3.5 py-2.5 rounded-xl border text-xs sm:text-sm leading-relaxed transition focus:outline-none ${
-                      !isEditingInfo
-                        ? "bg-gray-50/80 border-gray-200/80 text-gray-700 cursor-default resize-none"
-                        : "bg-white border-gray-300 text-gray-900 focus:border-[#561269]"
-                    }`}
-                  />
-                </div>
-              )}
             </div>
           </form>
 
@@ -591,7 +577,7 @@ export default function AdminDetailPaketClient({ paketId }: Props) {
                 <div>
                   <span className="text-xs font-medium text-gray-400 block mb-1">Alur Hasil</span>
                   <p className="font-semibold text-gray-900">
-                    {paket.perlu_review_psikolog || !isGratis ? "Review Psikolog" : "Otomatis Sistem"}
+                    {!isGratis ? "Offline / Via Admin" : "Otomatis Sistem"}
                   </p>
                 </div>
 
@@ -602,13 +588,16 @@ export default function AdminDetailPaketClient({ paketId }: Props) {
                   </p>
                 </div>
 
-                <div>
-                  <span className="text-xs font-medium text-gray-400 block mb-1">Jumlah Soal</span>
-                  <p className="font-semibold text-gray-900">{soalList.length} Butir Soal</p>
-                </div>
+                {isGratis && (
+                  <div>
+                    <span className="text-xs font-medium text-gray-400 block mb-1">Jumlah Soal</span>
+                    <p className="font-semibold text-gray-900">{soalList.length} Butir Soal</p>
+                  </div>
+                )}
               </div>
 
-              <div className="border-t border-gray-100 pt-5 space-y-3">
+              {isGratis && (
+                <div className="border-t border-gray-100 pt-5 space-y-3">
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-xs font-medium text-gray-400">
                     Dimensi yang Diukur
@@ -657,7 +646,8 @@ export default function AdminDetailPaketClient({ paketId }: Props) {
                 ) : (
                   <span className="text-gray-500">Skala Tunggal (Unidimensi)</span>
                 )}
-              </div>
+                </div>
+              )}
             </div>
           </div>
         </div>
@@ -666,7 +656,7 @@ export default function AdminDetailPaketClient({ paketId }: Props) {
         {/* ==================================================================== */}
         {/* 3. DAFTAR SOAL */}
         {/* ==================================================================== */}
-        {activeTab === "soal" && (
+        {isGratis && activeTab === "soal" && (
           <div className="space-y-5 animate-in fade-in duration-200">
             {paginatedSoalList.length === 0 ? (
               <div className="p-12 text-center bg-white rounded-2xl border border-gray-200/80 text-gray-400 space-y-2">
@@ -782,7 +772,7 @@ export default function AdminDetailPaketClient({ paketId }: Props) {
         {/* ==================================================================== */}
         {/* 4. SKORING & INTERPRETASI */}
         {/* ==================================================================== */}
-        {activeTab === "skoring_interpretasi" && (
+        {isGratis && activeTab === "skoring_interpretasi" && (
           <div className="space-y-6 animate-in fade-in duration-200">
             {/* 1. Konfigurasi Skoring */}
             <div className="bg-white rounded-2xl border border-gray-200/80 shadow-xs p-6 sm:p-8 space-y-6">
