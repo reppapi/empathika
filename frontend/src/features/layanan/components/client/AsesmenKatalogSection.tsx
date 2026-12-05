@@ -111,7 +111,7 @@ export default function AsesmenKatalogSection() {
           </button>
         </div>
       ) : filteredModuls.length > 0 ? (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {filteredModuls.map((modul, idx) => {
             const num = String(idx + 1).padStart(2, "0")
             const modulWaUrl = `https://wa.me/${ADMIN_WA_NUMBER}?text=${encodeURIComponent(
@@ -123,19 +123,19 @@ export default function AsesmenKatalogSection() {
                 href={modulWaUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="group bg-white rounded-2xl p-5 border border-gray-200/80 hover:border-gray-400 transition-all flex flex-col justify-between gap-3"
+                className="group bg-white rounded-2xl p-5 border border-gray-200/80 hover:border-gray-400 transition-all flex flex-col justify-between gap-3 overflow-hidden"
               >
                 <div className="space-y-2.5">
                   <div className="flex items-center justify-between gap-2 text-[11px]">
-                    <span className="font-semibold text-[#561269] bg-purple-50 px-2 py-0.5 rounded-md">
+                    <span className="font-semibold text-[#561269] bg-purple-50 px-2 py-0.5 rounded-md truncate min-w-0">
                       {modul.kategori}
                     </span>
-                    <span className="text-gray-400 font-mono">{num}</span>
+                    <span className="text-gray-400 font-mono shrink-0">{num}</span>
                   </div>
-                  <h3 className="text-sm font-bold text-gray-900 group-hover:text-[#561269] transition-colors leading-snug">
+                  <h3 className="text-sm font-bold text-gray-900 group-hover:text-[#561269] transition-colors leading-snug break-words">
                     {modul.judul}
                   </h3>
-                  <p className="text-xs text-gray-500 leading-relaxed">{modul.deskripsi}</p>
+                  <p className="text-xs text-gray-500 leading-relaxed break-words line-clamp-3">{modul.deskripsi}</p>
                 </div>
               </a>
             )

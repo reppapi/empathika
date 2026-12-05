@@ -300,40 +300,51 @@ export default function LayananClient({ initialCategory }: { initialCategory?: s
         </svg>
       </div>
 
-      <div className="relative z-10 mx-auto w-full max-w-[1200px] px-6 pt-24 pb-4 lg:pt-[96px] lg:pb-3 lg:h-screen lg:overflow-hidden">
+      <div className="relative z-10 mx-auto w-full max-w-[1440px] px-4 sm:px-6 lg:px-10 pt-24 pb-4 lg:pt-[96px] lg:pb-3 lg:h-screen lg:overflow-hidden">
 
       {/* Container utama */}
       <div className="relative flex h-full flex-col gap-8 lg:block">
 
-        {/* Kolom Kiri: Daftar Kategori (TIDAK BISA SCROLL & STABIL TANPA JUMPING) */}
-        <div className="flex shrink-0 flex-col gap-3 lg:w-1/3 lg:gap-5">
+        {/* Kolom Kiri: Daftar Kategori (Horizontal di HP, Vertikal di Desktop) */}
+        <div className="flex shrink-0 flex-row overflow-x-auto gap-5 pb-2 border-b border-gray-200/80 lg:border-b-0 lg:pb-0 lg:overflow-visible lg:flex-col lg:w-1/3 lg:gap-5">
           {CATEGORIES.map((cat) => {
             const isActive = activeCategory === cat.id
             return (
               <button
                 key={cat.id}
                 onClick={() => handleCategoryChange(cat.id)}
-                className="group flex flex-col items-start text-left cursor-pointer h-[76px] lg:h-[84px] justify-center shrink-0 transition-all duration-300 ease-out"
+                className={`group relative flex items-center gap-2 lg:gap-3.5 text-left cursor-pointer py-1.5 lg:py-2.5 shrink-0 transition-all duration-300 ease-out border-b-2 lg:border-b-0 -mb-2 lg:mb-0 ${
+                  isActive
+                    ? "border-[#561269] lg:translate-x-2"
+                    : "border-transparent lg:hover:translate-x-1.5"
+                }`}
               >
                 <span
-                  className={`font-bold transition-all duration-300 ease-out leading-none ${
-                    isActive ? "text-[26px] text-[#EAB308]" : "text-[22px] text-[#EAB308]/40"
+                  className={`hidden lg:block w-1 rounded-full transition-all duration-300 shrink-0 ${
+                    isActive ? "h-10 bg-[#561269]" : "h-6 bg-transparent"
                   }`}
-                >
-                  {cat.id}
-                </span>
-                <span
-                  style={{
-                    color: isActive ? "var(--biro-theme-color, #561269)" : undefined,
-                  }}
-                  className={`transition-all duration-300 ease-out leading-tight mt-1 ${
-                    isActive
-                      ? "text-[30px] lg:text-[32px] font-bold"
-                      : "text-[24px] lg:text-[26px] font-semibold category-tab-inactive"
-                  }`}
-                >
-                  {cat.title}
-                </span>
+                />
+                <div className="flex flex-row lg:flex-col items-baseline lg:items-start gap-1.5 lg:gap-0">
+                  <span
+                    className={`font-bold transition-all duration-300 ease-out leading-none ${
+                      isActive ? "text-xs lg:text-[26px] text-[#EAB308]" : "text-xs lg:text-[22px] text-[#EAB308]/50 group-hover:text-[#EAB308]/80"
+                    }`}
+                  >
+                    {cat.id}
+                  </span>
+                  <span
+                    style={{
+                      color: isActive ? "var(--biro-theme-color, #561269)" : undefined,
+                    }}
+                    className={`transition-all duration-300 ease-out leading-tight lg:mt-1 whitespace-nowrap ${
+                      isActive
+                        ? "text-sm lg:text-[32px] font-bold"
+                        : "text-sm lg:text-[26px] font-semibold category-tab-inactive group-hover:text-[#561269]"
+                    }`}
+                  >
+                    {cat.title}
+                  </span>
+                </div>
               </button>
             )
           })}
