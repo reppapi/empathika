@@ -29,6 +29,7 @@ import kerjaSamaRoutes from "./modules/kerja-sama/kerja-sama.route"
 import invoiceRoutes from "./modules/invoice/invoice.route"
 import accountSettingsRoutes from "./modules/psikolog/account-settings.route"
 import testimoniRoutes from "./modules/testimoni/testimoni.route"
+import asesmenRoutes from "./modules/asesmen/asesmen.route"
 import { internshipRoutes } from "./modules/internship/internship.route"
 
 // Jobs
@@ -77,6 +78,7 @@ app.register(kerjaSamaRoutes, { prefix: "/kerja-sama" })
 app.register(invoiceRoutes, { prefix: "/invoice" })
 app.register(accountSettingsRoutes, { prefix: "/api" })
 app.register(testimoniRoutes, { prefix: "/testimoni" })
+app.register(asesmenRoutes, { prefix: "/asesmen" })
 
 // Background Job Scheduler: Jalankan pembersihan slot pending kedaluwarsa tiap 5 menit
 app.addHook("onReady", async () => {

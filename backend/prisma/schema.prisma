@@ -920,3 +920,17 @@ model InternshipApplication {
 
   @@map("internship_applications")
 }
+
+model KatalogAsesmen {
+  id        String   @id @default(uuid())
+  judul     String   @unique
+  kategori  String
+  deskripsi String   @db.Text
+  urutan    Int      @default(0)
+  aktif     Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([aktif, urutan])
+  @@map("katalog_asesmen")
+}
