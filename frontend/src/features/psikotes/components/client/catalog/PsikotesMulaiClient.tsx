@@ -1718,7 +1718,7 @@ export default function PsikotesMulaiClient({ params }: { params: { testId: stri
     );
   }
 
-  // Layar Formulir Identitas Peserta (Khusus Paket Berbayar / DASS-42)
+  /* Layar Formulir Identitas Peserta (dinonaktifkan sementara / dikomentari)
   if (shouldShowIdentityForm) {
     return (
       <PsikotesFormIdentitas
@@ -1728,6 +1728,7 @@ export default function PsikotesMulaiClient({ params }: { params: { testId: stri
       />
     );
   }
+  */
 
   // Layar Menu Pemilihan Bagian Asesmen Khusus Multi-Informan CHOCI-R
   if (isCHOCIDual && activeDualSection === "hub") {

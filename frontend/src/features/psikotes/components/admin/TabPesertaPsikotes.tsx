@@ -326,6 +326,7 @@ Terima kasih banyak atas bantuan dan dedikasinya! 🙏`;
         <span className="font-semibold text-gray-800">{peserta.paket}</span>
       ),
     },
+    /* Kolom Status & Pengiriman WA dinonaktifkan sementara (dikomentari)
     {
       key: "status",
       header: "Status",
@@ -365,11 +366,8 @@ Terima kasih banyak atas bantuan dan dedikasinya! 🙏`;
           const pengerjaanTime = new Date(peserta.rawTanggal || peserta.tanggal).getTime();
           const hoursSincePengerjaan = !isNaN(pengerjaanTime) ? (nowMs - pengerjaanTime) / (1000 * 60 * 60) : 0;
 
-          // 1. Indikator Belum Ada yang Ambil: Kolam antrean > 24 jam belum diklaim atau mendekati batas SLA
           const isBelumAdaYangAmbil = !isSedangDitinjau && hoursSincePengerjaan >= 24;
           const isUnclaimedUrgent = !isSedangDitinjau && (sla.isOverdue || diffHours <= 24);
-
-          // 2. Indikator Hampir Habis Batas: Sudah di-keep tapi mendekati batas SLA (<= 24 jam) atau telat
           const isHampirHabisBatas = isSedangDitinjau && (sla.isOverdue || diffHours <= 24);
 
           return (
@@ -501,9 +499,10 @@ Terima kasih banyak atas bantuan dan dedikasinya! 🙏`;
           },
         ]
       : []),
+    */
     {
       key: "tanggal",
-      header: isSelectedPaketNeedReview ? "Waktu & Batas Review (Maks 3 Hari)" : "Waktu Pengerjaan",
+      header: "Waktu Pengerjaan",
       render: (peserta: AdminPsikotesPeserta) => {
         const rawDate = peserta.rawTanggal || peserta.tanggal;
         const dateObj = new Date(rawDate);
@@ -579,7 +578,7 @@ Terima kasih banyak atas bantuan dan dedikasinya! 🙏`;
 
   return (
     <AdminTableContainer>
-      {/* 1. Reminder Otomatis Admin: Peringatan SLA Kritis (H-1 / <= 24 Jam) - Hanya untuk Admin Utama Empathika */}
+      {/* 1. Reminder Otomatis Admin: Peringatan SLA Kritis (dinonaktifkan sementara)
       {!isBiroContext && urgentTickets.length > 0 && (
         <div className="mb-5 p-3.5 sm:p-4 rounded-xl bg-rose-50/40 border border-rose-200/70 shadow-2xs space-y-3 animate-in fade-in duration-300">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 pb-2.5 border-b border-rose-100">
@@ -644,7 +643,6 @@ Terima kasih banyak atas bantuan dan dedikasinya! 🙏`;
         </div>
       )}
 
-      {/* 1b. Reminder Otomatis Admin: Kolam Antrean Belum Diambil & Mendekati Batas SLA (H-1) */}
       {!isBiroContext && unclaimedUrgentTickets.length > 0 && (
         <div className="mb-5 p-3.5 sm:p-4 rounded-xl bg-amber-50/40 border border-amber-200/70 shadow-2xs space-y-3 animate-in fade-in duration-300">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 pb-2.5 border-b border-amber-100">
@@ -710,6 +708,7 @@ Terima kasih banyak atas bantuan dan dedikasinya! 🙏`;
           </div>
         </div>
       )}
+      */}
 
       {/* 3. Kontrol Filter Dropdown & Pencarian */}
       <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 mb-4">
@@ -803,7 +802,7 @@ Terima kasih banyak atas bantuan dan dedikasinya! 🙏`;
               Semua
             </button>
 
-            {/* 2. Menunggu Review */}
+            {/* 2. Menunggu Review & 3. Sedang Direview dinonaktifkan sementara
             <button
               type="button"
               onClick={() => setStatusFilter("MENUNGGU_TINJAU")}
@@ -825,7 +824,6 @@ Terima kasih banyak atas bantuan dan dedikasinya! 🙏`;
               ) : null}
             </button>
 
-            {/* 3. Sedang Direview */}
             <button
               type="button"
               onClick={() => setStatusFilter("SEDANG_DITINJAU")}
@@ -846,6 +844,7 @@ Terima kasih banyak atas bantuan dan dedikasinya! 🙏`;
                 </span>
               ) : null}
             </button>
+            */}
 
             {/* 4. Selesai */}
             <button

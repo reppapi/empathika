@@ -32,7 +32,7 @@ export interface AdminPsikotesClientProps {
 }
 
 export default function AdminPsikotesClient({ isBiroContext = false }: AdminPsikotesClientProps = {}) {
-  const [activeTab, setActiveTab] = useState<"peserta" | "paket" | "asesmen">("peserta");
+  const [activeTab, setActiveTab] = useState<"peserta" | "paket" | "asesmen">("paket");
   const [searchPaket, setSearchPaket] = useState("");
   const [searchPeserta, setSearchPeserta] = useState("");
   const [selectedPaketPeserta, setSelectedPaketPeserta] = useState<string>("ALL");
@@ -538,6 +538,7 @@ export default function AdminPsikotesClient({ isBiroContext = false }: AdminPsik
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
             {/* Tab Switcher (Gaya konsisten Admin Empathika) */}
             <div className="flex flex-wrap items-center gap-1.5 p-1.5 bg-gray-100/90 rounded-2xl w-fit border border-gray-200/80 shadow-inner">
+              {/* Tab Peserta Psikotes & Peserta Asesmen dinonaktifkan sementara (dikomentari)
               <button
                 type="button"
                 onClick={() => setActiveTab("peserta")}
@@ -571,6 +572,7 @@ export default function AdminPsikotesClient({ isBiroContext = false }: AdminPsik
                   </span>
                 )}
               </button>
+              */}
 
               <button
                 type="button"
@@ -588,8 +590,8 @@ export default function AdminPsikotesClient({ isBiroContext = false }: AdminPsik
         );
       })()}
 
-      {/* ── 2. Content Tabs ── */}
-      {activeTab === "asesmen" ? (
+      {/* ── 2. Content Tabs (Tabel Peserta & Ringkasan dinonaktifkan sementara / dikomentari) ── */}
+      {/* activeTab === "asesmen" ? (
         <div className="flex flex-col gap-6">
           <PsikotesSummaryCards
             isBiroContext={isBiroContext}
@@ -617,13 +619,11 @@ export default function AdminPsikotesClient({ isBiroContext = false }: AdminPsik
         </div>
       ) : isBiroContext || activeTab === "peserta" ? (
         <div className="flex flex-col gap-6">
-          {/* Ringkasan Statistik Peserta */}
           <PsikotesSummaryCards
             isBiroContext={isBiroContext}
             summary={buildPesertaReviewSummary(pesertaList, { baseSummary: pesertaSummary })}
           />
 
-          {/* Tabel Data Klien */}
           <TabPesertaPsikotes
             pesertaList={pesertaList}
             searchQuery={searchPeserta}
@@ -652,7 +652,7 @@ export default function AdminPsikotesClient({ isBiroContext = false }: AdminPsik
             isBiroContext={isBiroContext}
           />
         </div>
-      ) : (
+      ) : */ (
         <div className="flex flex-col gap-10">
           {/* Tabel Kelola Paket Psikotes */}
           <div className="space-y-4">
