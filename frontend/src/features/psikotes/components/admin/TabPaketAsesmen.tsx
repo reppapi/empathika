@@ -176,7 +176,7 @@ export default function TabPaketAsesmen(_props: TabPaketAsesmenProps) {
       key: "kategori",
       header: "Kategori",
       render: (item) => (
-        <span className="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-semibold bg-purple-50 text-[#561269]">
+        <span className="text-xs font-semibold text-gray-700 whitespace-nowrap">
           {item.kategori}
         </span>
       ),
@@ -232,7 +232,7 @@ export default function TabPaketAsesmen(_props: TabPaketAsesmenProps) {
         <button
           type="button"
           onClick={openCreateModal}
-          className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#561269] hover:bg-[#430D53] text-white text-xs font-bold transition cursor-pointer shrink-0"
+          className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#EAB308] hover:bg-[#CA8A04] text-gray-950 text-xs font-bold transition shadow-xs cursor-pointer shrink-0"
         >
           <Plus className="w-4 h-4" />
           <span>Tambah Modul</span>

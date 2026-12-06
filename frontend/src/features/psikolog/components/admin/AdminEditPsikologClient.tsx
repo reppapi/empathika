@@ -210,13 +210,6 @@ export default function AdminEditPsikologClient({ psikologId }: Props) {
         setKeahlian(keahlianArr)
         setJumlahSesi(jumlahSesiVal)
         setTanggalBergabung(tanggalBergabungVal)
-        setIsReviewerPsikotes(
-          Boolean(
-            backendData?.is_reviewer_psikotes ??
-            backendData?.isReviewerPsikotes ??
-            false
-          )
-        )
 
         const accId =
           backendData.account?.id ||
@@ -376,12 +369,10 @@ export default function AdminEditPsikologClient({ psikologId }: Props) {
       // 1. Simpan perubahan ke backend database
       await psikologService.createPsikologBaru({
         ...updatedTenaga,
-        is_reviewer_psikotes: isReviewerPsikotes,
       })
       if (effectiveId) {
         await psikologService
           .updatePsikolog(effectiveId, {
-            is_reviewer_psikotes: isReviewerPsikotes,
             status: statusAkses === "NONAKTIF" ? "INACTIVE" : "ACTIVE",
           })
           .catch(() => {})

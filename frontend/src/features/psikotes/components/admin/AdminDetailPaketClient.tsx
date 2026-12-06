@@ -18,6 +18,7 @@ import {
   Scale,
   ChevronLeft,
   ChevronRight,
+  Save,
   Loader2,
   AlertCircle,
   AlertTriangle,
@@ -233,6 +234,15 @@ export default function AdminDetailPaketClient({ paketId }: Props) {
   const dimensiList = alatUkur?.dimensiList || [];
   const soalList = paket?.soal_psikotes || [];
   const interpretasiList = paket?.interpretasi_psikotes || [];
+  const [isEditingInterpretasi, setIsEditingInterpretasi] = useState(false);
+  const [draftInterpretasi, setDraftInterpretasi] = useState(interpretasiList);
+
+  useEffect(() => {
+    setDraftInterpretasi(paket?.interpretasi_psikotes || []);
+    setIsEditingInterpretasi(false);
+  }, [paket?.id]);
+
+  const activeInterpretasiList = draftInterpretasi;
 
   // Urutan butir soal
   const sortedSoalList = useMemo(() => {
@@ -416,9 +426,9 @@ export default function AdminDetailPaketClient({ paketId }: Props) {
                 <button
                   type="button"
                   onClick={handleStartEditInfo}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold text-gray-700 bg-white border border-gray-200 hover:bg-gray-50 transition shadow-xs cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold text-gray-950 bg-[#EAB308] hover:bg-[#CA8A04] transition shadow-xs cursor-pointer"
                 >
-                  <Pencil className="w-3.5 h-3.5 text-gray-500" />
+                  <Pencil className="w-3.5 h-3.5" />
                   <span>Edit Informasi</span>
                 </button>
               )}
@@ -836,12 +846,50 @@ export default function AdminDetailPaketClient({ paketId }: Props) {
                     Kategori Hasil &amp; Deskripsi Interpretasi
                   </h3>
                 </div>
-                <span className="text-xs text-gray-400 font-medium">
-                  {interpretasiList.length} Kategori
-                </span>
+                <div className="flex items-center gap-3">
+                  <span className="text-xs text-gray-400 font-medium">
+                    {activeInterpretasiList.length} Kategori
+                  </span>
+                  {isEditingInterpretasi ? (
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setDraftInterpretasi(interpretasiList);
+                          setIsEditingInterpretasi(false);
+                        }}
+                        className="px-3 py-1.5 rounded-lg text-xs font-semibold text-gray-600 hover:bg-gray-100 transition cursor-pointer"
+                      >
+                        Batal
+                      </button>
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          if (paket?.id) {
+                            await psikotesService.updateInterpretasi(paket.id, draftInterpretasi);
+                          }
+                          setIsEditingInterpretasi(false);
+                        }}
+                        className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold bg-[#EAB308] text-gray-950 hover:bg-[#CA8A04] transition shadow-xs cursor-pointer"
+                      >
+                        <Save className="w-3.5 h-3.5" />
+                        Simpan
+                      </button>
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setIsEditingInterpretasi(true)}
+                      className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold bg-[#EAB308] text-gray-950 hover:bg-[#CA8A04] transition shadow-xs cursor-pointer"
+                    >
+                      <Pencil className="w-3.5 h-3.5" />
+                      Edit Interpretasi
+                    </button>
+                  )}
+                </div>
               </div>
 
-              {interpretasiList.length === 0 ? (
+              {activeInterpretasiList.length === 0 ? (
                 <div className="p-8 text-center text-gray-400 text-sm">
                   Belum ada data interpretasi yang tersimpan untuk paket ini.
                 </div>
@@ -862,7 +910,7 @@ export default function AdminDetailPaketClient({ paketId }: Props) {
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-gray-100">
-                      {interpretasiList.map((inter, idx) => (
+                      {activeInterpretasiList.map((inter, idx) => (
                         <tr
                           key={inter.id || idx}
                           className="hover:bg-gray-50/40 transition-colors"
@@ -886,15 +934,34 @@ export default function AdminDetailPaketClient({ paketId }: Props) {
 
                           {/* Deskripsi */}
                           <td className="px-6 py-4 text-gray-700 leading-relaxed align-top">
-                            <div className="text-xs sm:text-sm text-gray-700 leading-relaxed space-y-2">
-                              {(inter.deskripsi || "Tidak ada keterangan interpretasi.")
-                                .split(/\r?\n\s*\r?\n/)
-                                .map((p) => p.trim())
-                                .filter(Boolean)
-                                .map((para, pIdx) => (
-                                  <p key={pIdx}>{para}</p>
-                                ))}
-                            </div>
+                            {isEditingInterpretasi ? (
+                              <div className="space-y-1.5">
+                                <textarea
+                                  rows={10}
+                                  value={inter.deskripsi || ""}
+                                  onChange={(e) => {
+                                    const next = [...draftInterpretasi];
+                                    next[idx] = { ...inter, deskripsi: e.target.value };
+                                    setDraftInterpretasi(next);
+                                  }}
+                                  placeholder="Tulis deskripsi interpretasi (tekan Enter 2x untuk paragraf baru)..."
+                                  className="w-full min-h-[220px] px-3 py-2.5 rounded-xl border border-gray-200 text-xs sm:text-sm text-gray-700 leading-relaxed focus:outline-none focus:ring-2 focus:ring-[#561269]/20"
+                                />
+                                <p className="text-[11px] text-gray-400">
+                                  Tips: Tekan Enter 2 kali untuk membuat paragraf baru.
+                                </p>
+                              </div>
+                            ) : (
+                              <div className="text-xs sm:text-sm text-gray-700 leading-relaxed space-y-2 whitespace-pre-line">
+                                {(inter.deskripsi || "Tidak ada keterangan interpretasi.")
+                                  .split(/\r?\n\s*\r?\n/)
+                                  .map((p) => p.trim())
+                                  .filter(Boolean)
+                                  .map((para, pIdx) => (
+                                    <p key={pIdx}>{para}</p>
+                                  ))}
+                              </div>
+                            )}
                           </td>
                         </tr>
                       ))}

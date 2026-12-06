@@ -22,7 +22,6 @@ import {
   PsikotesPaketRepository,
   PsikotesPengerjaanRepository,
   PsikotesBookingRepository,
-  PsikotesReviewRepository,
   PsikotesPesertaRepository,
 } from './repositories'
 
@@ -33,14 +32,12 @@ export class PsikotesRepository {
   private paketRepo: PsikotesPaketRepository
   private pengerjaanRepo: PsikotesPengerjaanRepository
   private bookingRepo: PsikotesBookingRepository
-  private reviewRepo: PsikotesReviewRepository
   private pesertaRepo: PsikotesPesertaRepository
 
   constructor(prisma: PrismaClient) {
     this.paketRepo = new PsikotesPaketRepository(prisma)
     this.pengerjaanRepo = new PsikotesPengerjaanRepository(prisma)
     this.bookingRepo = new PsikotesBookingRepository(prisma)
-    this.reviewRepo = new PsikotesReviewRepository(prisma)
     this.pesertaRepo = new PsikotesPesertaRepository(prisma)
   }
 
@@ -94,29 +91,28 @@ export class PsikotesRepository {
 
   // ── 4. Domain Review / Telaah Klinis Psikolog ─────────────────────────────────
   async getReviewList(
-    params?: ReviewPsikotesQueryInput,
-    userId?: string,
-    userRole?: string
+    _params?: ReviewPsikotesQueryInput,
+    _userId?: string,
+    _userRole?: string
   ) {
-    this.purgeExpiredPsikotesData().catch(() => {})
-    return this.reviewRepo.getReviewList(params, userId, userRole)
+    return { items: [], total: 0, page: 1, limit: 10, totalPages: 0 }
   }
 
   async submitReview(
-    bookingId: string,
-    input: SubmitReviewPsikotesInput,
-    userId?: string,
-    userRole?: string
+    _bookingId: string,
+    _input: SubmitReviewPsikotesInput,
+    _userId?: string,
+    _userRole?: string
   ) {
-    return this.reviewRepo.submitReview(bookingId, input, userId, userRole)
+    throw new Error('Alur review psikotes berbayar telah dinonaktifkan')
   }
 
-  async releaseReviewTicket(bookingId: string, userId?: string, userRole?: string) {
-    return this.reviewRepo.releaseReviewTicket(bookingId, userId, userRole)
+  async releaseReviewTicket(_bookingId: string, _userId?: string, _userRole?: string) {
+    return { released: false }
   }
 
-  async assignPsikolog(bookingId: string, idPsikolog: string) {
-    return this.reviewRepo.assignPsikolog(bookingId, idPsikolog)
+  async assignPsikolog(_bookingId: string, _idPsikolog: string) {
+    throw new Error('Alur review psikotes berbayar telah dinonaktifkan')
   }
 
   // ── 5. Domain Peserta & Manajemen Retensi Lifecycle ─────────────────────────

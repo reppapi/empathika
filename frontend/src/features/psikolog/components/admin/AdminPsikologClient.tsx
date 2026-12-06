@@ -86,9 +86,6 @@ export default function AdminPsikologClient() {
               ? p.keahlian.split(",").map((s: string) => s.trim()).filter(Boolean)
               : [],
             tanggalBergabung: p.createdAt ? new Date(p.createdAt).toLocaleDateString("id-ID") : "Terdaftar di DB",
-            isReviewerPsikotes: Boolean(
-              p.is_reviewer_psikotes ?? p.isReviewerPsikotes ?? false
-            ),
             accountId,
             accountAktif,
             tokenAktivasi: p.tokenAktivasi || p.token_aktivasi || p.account?.token_aktivasi || undefined,
@@ -142,19 +139,6 @@ export default function AdminPsikologClient() {
     persistData(updated, msg)
     if (selectedDetailPsikolog && selectedDetailPsikolog.id === item.id) {
       setSelectedDetailPsikolog({ ...selectedDetailPsikolog, isReviewerPsikotes: newStatus })
-    }
-
-    try {
-      await psikologService.updatePsikolog(item.id, {
-        is_reviewer_psikotes: newStatus,
-      })
-    } catch {
-      // Fallback
-      psikologService.createPsikologBaru({
-        ...item,
-        isReviewerPsikotes: newStatus,
-        is_reviewer_psikotes: newStatus,
-      }).catch(() => {})
     }
   }
 

@@ -199,11 +199,8 @@ export default function AdminPsikotesClient({ isBiroContext = false }: AdminPsik
         .getList({ status: "ALL" })
         .then((res: any) => {
           const raw = Array.isArray(res) ? res : Array.isArray(res?.data) ? res.data : [];
-          const reviewers = raw.filter((p: any) =>
-            Boolean(p.is_reviewer_psikotes ?? p.isReviewerPsikotes)
-          );
           setPsikologOptions(
-            reviewers.map((p: any) => ({
+            raw.map((p: any) => ({
               id: p.id,
               nama_gelar: p.nama_gelar || p.account?.nama || p.nama || "Psikolog Empathika",
               kategori: p.kategori || "",
@@ -523,11 +520,6 @@ export default function AdminPsikotesClient({ isBiroContext = false }: AdminPsik
                   }`}
                 >
                   <span>Peserta Asesmen Online</span>
-                  {countReviewAsesmen > 0 && (
-                    <span className="inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full text-[11px] font-bold bg-rose-500 text-white shadow-xs animate-pulse">
-                      {countReviewAsesmen > 99 ? "99+" : countReviewAsesmen}
-                    </span>
-                  )}
                 </button>
               </div>
             </div>
@@ -557,8 +549,8 @@ export default function AdminPsikotesClient({ isBiroContext = false }: AdminPsik
         return null;
       })()}
 
-      {/* ── 2. Content Tabs (Tabel Peserta & Ringkasan dinonaktifkan sementara / dikomentari) ── */}
-      {/* activeTab === "asesmen" ? (
+      {/* ── 2. Content Tabs ── */}
+      {activeTab === "asesmen" ? (
         <div className="flex flex-col gap-6">
           <PsikotesSummaryCards
             isBiroContext={isBiroContext}
@@ -619,12 +611,12 @@ export default function AdminPsikotesClient({ isBiroContext = false }: AdminPsik
             isBiroContext={isBiroContext}
           />
         </div>
-      ) : */ (
+      ) : (
         <div className="flex flex-col gap-10">
           {/* Tabel Kelola Paket Psikotes */}
           <div className="space-y-4">
             <div>
-              <h2 className="text-base sm:text-lg font-extrabold text-gray-900 tracking-tight">
+              <h2 className="text-base sm:text-lg font-extrabold text-[#561269] tracking-tight">
                 Katalog Paket Psikotes
               </h2>
               <p className="text-xs text-gray-500 mt-0.5">
@@ -646,12 +638,22 @@ export default function AdminPsikotesClient({ isBiroContext = false }: AdminPsik
 
           {/* Tabel Kelola Paket Asesmen */}
           {!isBiroContext && (
-            <TabPaketAsesmen
-              asesmenList={asesmenPaketList}
-              isLoading={isLoadingAsesmenPaket}
-              onToggleStatus={handleToggleAsesmenStatus}
-              onDelete={handleDeleteAsesmen}
-            />
+            <div className="space-y-4">
+              <div>
+                <h2 className="text-base sm:text-lg font-extrabold text-[#561269] tracking-tight">
+                  Katalog Paket Asesmen
+                </h2>
+                <p className="text-xs text-gray-500 mt-0.5">
+                  Kelola modul asesmen offline beserta kategori dan status tayangnya.
+                </p>
+              </div>
+              <TabPaketAsesmen
+                asesmenList={asesmenPaketList}
+                isLoading={isLoadingAsesmenPaket}
+                onToggleStatus={handleToggleAsesmenStatus}
+                onDelete={handleDeleteAsesmen}
+              />
+            </div>
           )}
         </div>
       )}

@@ -4,14 +4,13 @@
 import { useEffect } from "react";
 import { useSearchParams } from "next/navigation";
 import PsikotesHasilGratisClient from "./PsikotesHasilGratisClient";
-import PsikotesHasilBerbayarClient from "./PsikotesHasilBerbayarClient";
 import {
   hasPsikotesDetailOrigin,
   markPsikotesDetailOrigin,
 } from "@/features/psikotes/utils/navigationHistory";
 import { isCHOCI, isDASS, isMCMI } from "@/features/psikotes/utils/instrumentDetector";
 
-export { PsikotesHasilGratisClient, PsikotesHasilBerbayarClient };
+export { PsikotesHasilGratisClient };
 
 export default function PsikotesHasilClient({ params }: { params: { testId: string } }) {
   const searchParams = useSearchParams();
@@ -67,10 +66,6 @@ export default function PsikotesHasilClient({ params }: { params: { testId: stri
   const isExplicitFree = searchParams.get("paket") === "gratis";
 
   const isPaid = (isPaidInstrument || isExplicitPaid) && !isExplicitFree;
-
-  if (isPaid) {
-    return <PsikotesHasilBerbayarClient params={params} />;
-  }
 
   return <PsikotesHasilGratisClient params={params} />;
 }

@@ -544,7 +544,7 @@ export class PsikotesController {
       )
       return reply.code(200).send({
         success: true,
-        message: `Tiket asesmen berhasil ditugaskan kepada ${data.psikolog.nama_gelar}.`,
+        message: 'Alur review psikotes berbayar telah dinonaktifkan.',
         data,
       })
     } catch (err: any) {

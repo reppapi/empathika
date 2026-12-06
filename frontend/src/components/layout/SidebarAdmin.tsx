@@ -48,8 +48,6 @@ export function SidebarAdmin({ isOpen, onClose }: SidebarAdminProps) {
   const [isMounted, setIsMounted] = useState(false)
   const [unreadKerjaSamaCount, setUnreadKerjaSamaCount] = useState<number>(0)
   const [pendingInternshipCount, setPendingInternshipCount] = useState<number>(0)
-  const [pendingPsikotesCount, setPendingPsikotesCount] = useState<number>(0)
-  const [pendingAsesmenCount, setPendingAsesmenCount] = useState<number>(0)
 
   useEffect(() => {
     setIsMounted(true)
@@ -81,53 +79,6 @@ export function SidebarAdmin({ isOpen, onClose }: SidebarAdminProps) {
       window.removeEventListener("empathika_internship_applications_updated", updatePendingInternship)
     }
   }, [])
-
-  useEffect(() => {
-    let isMountedFetch = true
-    const updatePendingPsikotes = () => {
-      Promise.all([
-        psikotesService.getPeserta({ jenis_akses: "BERBAYAR", is_asesmen_online: false, limit: 200 }),
-        psikotesService.getPeserta({ jenis_akses: "BERBAYAR", is_asesmen_online: true, limit: 200 }),
-      ])
-        .then(([psikotesRes, asesmenRes]) => {
-          if (!isMountedFetch) return
-          const isPendingOrInReview = (p: any) =>
-            p.status === "Menunggu Review" || p.status_pengerjaan === "MENUNGGU_REVIEW"
-
-          const psikotesItems = Array.isArray(psikotesRes?.data?.items) ? psikotesRes.data.items : []
-          const psikotesCount = psikotesItems.filter((p: any) => {
-            if (p.is_asesmen_online) return false
-            return (
-              isReviewRequiredPaket(p.nama_paket, p.perlu_review_psikolog) &&
-              isPendingOrInReview(p)
-            )
-          }).length
-
-          const asesmenItems = Array.isArray(asesmenRes?.data?.items) ? asesmenRes.data.items : []
-          const asesmenCount = asesmenItems.filter(
-            (p: any) => Boolean(p.is_asesmen_online) && isPendingOrInReview(p)
-          ).length
-
-          setPendingPsikotesCount(psikotesCount)
-          setPendingAsesmenCount(asesmenCount)
-        })
-        .catch(() => {})
-    }
-
-    updatePendingPsikotes()
-    window.addEventListener("storage", updatePendingPsikotes)
-    window.addEventListener("focus", updatePendingPsikotes)
-    window.addEventListener("empathika_psikotes_updated", updatePendingPsikotes)
-    const timer = setInterval(updatePendingPsikotes, 60000)
-
-    return () => {
-      isMountedFetch = false
-      window.removeEventListener("storage", updatePendingPsikotes)
-      window.removeEventListener("focus", updatePendingPsikotes)
-      window.removeEventListener("empathika_psikotes_updated", updatePendingPsikotes)
-      clearInterval(timer)
-    }
-  }, [pathname])
 
   useEffect(() => {
     const updateUnreadKerjaSama = () => {
@@ -283,8 +234,6 @@ export function SidebarAdmin({ isOpen, onClose }: SidebarAdminProps) {
                   ? unreadKerjaSamaCount
                   : item.name === "Internship"
                   ? pendingInternshipCount
-                  : item.name === "Psikotes & Asesmen"
-                  ? pendingPsikotesCount + pendingAsesmenCount
                   : item.badge
 
               return (
