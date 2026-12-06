@@ -98,7 +98,13 @@ export function usePsikologScheduleData({
       }
 
       if (res && res.psikolog) {
-        setActivePsikolog(res.psikolog)
+        setActivePsikolog((prev: any) =>
+          prev?.id === res.psikolog.id &&
+          prev?.nama_gelar === res.psikolog.nama_gelar &&
+          prev?.kategori === res.psikolog.kategori
+            ? prev
+            : res.psikolog
+        )
         if (typeof window !== "undefined") {
           localStorage.setItem("active_psikolog_id", res.psikolog.id)
           localStorage.setItem("active_psikolog_name", res.psikolog.nama_gelar)
@@ -106,8 +112,8 @@ export function usePsikologScheduleData({
             localStorage.setItem("active_psikolog_kategori", res.psikolog.kategori)
           }
         }
-      } else if (!activePsikolog && currentPsi) {
-        setActivePsikolog(currentPsi)
+      } else if (currentPsi) {
+        setActivePsikolog((prev: any) => prev || currentPsi)
       }
 
       const sessionMap = new Map<string, BookedSession>()
@@ -419,7 +425,6 @@ export function usePsikologScheduleData({
     deletedCustomSlots,
     user,
     resolveActivePsikolog,
-    activePsikolog,
     resolvedPsikologId,
     resolvedPsikologName,
     resolvedAccountId,

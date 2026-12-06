@@ -250,7 +250,7 @@ export default function JadwalAdmin({ isBiroContext = false }: JadwalAdminProps)
         }}
       />
 
-      {/* Jadwal Asesmen (Calendar & Time Slot Picker: Hanya untuk Admin Utama, disembunyikan untuk Admin Biro) */}
+      {/* [DINONAKTIFKAN SEMENTARA] Pengatur slot jadwal asesmen tidak dipakai. Buka komentar untuk memulihkan.
       {!isBiroContext && (
         <JadwalAsesmenPicker
           date={date}
@@ -261,6 +261,7 @@ export default function JadwalAdmin({ isBiroContext = false }: JadwalAdminProps)
           timeSlots={TIME_SLOTS}
         />
       )}
+      */}
 
       {/* Jadwal Mingguan (Weekly Assessment Schedule Grid) */}
       <JadwalMingguanGrid
@@ -277,7 +278,8 @@ export default function JadwalAdmin({ isBiroContext = false }: JadwalAdminProps)
         matchLayanan={matchLayanan}
         today={today}
         onSelectSession={handleSelectWeeklySession}
-        onRemoveSlot={isBiroContext ? undefined : handleRemoveWeeklySlot}
+        // [DINONAKTIFKAN SEMENTARA] Hapus slot asesmen di grid mingguan; buka komentar untuk memulihkan.
+        // onRemoveSlot={isBiroContext ? undefined : handleRemoveWeeklySlot}
       />
 
       {/* ── Modal Tambah Sesi ── */}

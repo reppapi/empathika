@@ -8,7 +8,7 @@ import {
   isSessionCancelled,
   removeRescheduledSession,
 } from "@/features/konseling/utils/cancellationSync"
-import { BookedSession } from "../components/psikolog/types"
+import { BookedSession, DEFAULT_TIME_SLOTS } from "../components/psikolog/types"
 import { formatDateKey, matchPsikologSession } from "../components/psikolog/utils/psikologDateUtils"
 import { usePsikologProfileAndServices } from "./psikolog/usePsikologProfileAndServices"
 import { usePsikologWeekNavigation } from "./psikolog/usePsikologWeekNavigation"
@@ -48,17 +48,12 @@ export function usePsikologJadwal() {
     return d
   })
   const [bookingSuccessMsg, setBookingSuccessMsg] = useState<string | null>(null)
+  const [isSubmittingSlots, setIsSubmittingSlots] = useState(false)
   const [isCustomTime, setIsCustomTime] = useState(false)
   const [customStart, setCustomStart] = useState("")
   const [customEnd, setCustomEnd] = useState("")
   const [deletedCustomSlots, setDeletedCustomSlots] = useState<string[]>([])
-  const [timeSlots, setTimeSlots] = useState<string[]>([
-    "09:00 - 10:00",
-    "10:00 - 11:00",
-    "13:30 - 14:30",
-    "14:30 - 15:30",
-    "15:30 - 16:30",
-  ])
+  const [timeSlots, setTimeSlots] = useState<string[]>(DEFAULT_TIME_SLOTS)
 
   const resetSelection = () => {
     setSelectedTimes([])
@@ -201,14 +196,15 @@ export function usePsikologJadwal() {
       (s) => s.waktu === timeToRemove && (!targetDateKey || s.date === targetDateKey)
     )
 
-    for (const session of sessionsToRemove) {
-      if (session.id && !session.id.startsWith("mock-")) {
-        try {
-          await psikologService.deleteJadwalSlot(session.id)
-        } catch (err: any) {
-          console.warn("Delete custom slot notice:", err?.message)
-        }
-      }
+    const deleteTargets = sessionsToRemove.filter((s) => s.id && !s.id.startsWith("mock-"))
+    if (deleteTargets.length > 0) {
+      await Promise.allSettled(
+        deleteTargets.map((session) =>
+          psikologService.deleteJadwalSlot(session.id).catch((err: any) => {
+            console.warn("Delete custom slot notice:", err?.message)
+          })
+        )
+      )
     }
 
     setBookedSessions((prev) =>
@@ -219,9 +215,9 @@ export function usePsikologJadwal() {
     setTimeout(() => setBookingSuccessMsg(null), 3000)
   }
 
-  // Buka slot ketersediaan jadwal
+  // Buka slot ketersediaan jadwal (1 bulk request + optimistic update dengan rollback)
   const handleBooking = async () => {
-    if (!date) return
+    if (!date || isSubmittingSlots) return
     const dateKey = formatDateKey(date)
 
     const timesToOpen: string[] = [...selectedTimes]
@@ -260,15 +256,15 @@ export function usePsikologJadwal() {
       user?.name ||
       "Tenaga Ahli"
 
-    const newSessions: BookedSession[] = []
-    const newSlotItems: JadwalSlotItem[] = []
+    const previousSessions = bookedSessions
+    const cancelIdsToRelease: string[] = []
+    const bulkSlotPayloads: { jam_mulai: string; jam_selesai: string; force_release?: boolean }[] = []
+    const optimisticSessions: BookedSession[] = []
 
     for (const finalWaktu of timesToOpen) {
       const [start, end] = finalWaktu.split(" - ")
       const jamMulai = start?.trim() || "09:00"
       const jamSelesai = end?.trim() || "10:00"
-
-      let savedSlotId = ""
 
       const matchedCancelled = bookedSessions.find(
         (s) =>
@@ -283,89 +279,21 @@ export function usePsikologJadwal() {
         (matchedCancelled as any)?.id_booking ||
         (matchedCancelled as any)?.booking?.id_booking ||
         (matchedCancelled as any)?.bookingId
-      if (
-        bookingIdToCancel &&
-        /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(bookingIdToCancel)
-      ) {
-        try {
-          await bookingService.cancelBooking(bookingIdToCancel)
-        } catch { }
-      } else if (
-        matchedCancelled?.id &&
-        /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
-          matchedCancelled.id
-        )
-      ) {
-        try {
-          await bookingService.cancelBooking(matchedCancelled.id)
-        } catch { }
+      const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
+      if (bookingIdToCancel && uuidRegex.test(bookingIdToCancel)) {
+        cancelIdsToRelease.push(bookingIdToCancel)
+      } else if (matchedCancelled?.id && uuidRegex.test(matchedCancelled.id)) {
+        cancelIdsToRelease.push(matchedCancelled.id)
       }
 
-      try {
-        const res: any = await psikologService.createJadwalSlot({
-          id_psikolog: effectivePsikologId,
-          tanggal: dateKey,
-          jam_mulai: jamMulai,
-          jam_selesai: jamSelesai,
-          tipe_jadwal: "KONSULTASI",
-          metode: selectedMetode,
-          layanan: selectedLayanan,
-          force_release: isReopeningCancelledSlot,
-        })
-        if (res && res.id) {
-          savedSlotId = res.id
-        } else {
-          throw new Error("Gagal memperoleh ID slot dari server.")
-        }
-      } catch (err: any) {
-        if (!isReopeningCancelledSlot && (err?.message || err?.response?.data?.message || "").includes("bentrok")) {
-          try {
-            const retryRes: any = await psikologService.createJadwalSlot({
-              id_psikolog: effectivePsikologId,
-              tanggal: dateKey,
-              jam_mulai: jamMulai,
-              jam_selesai: jamSelesai,
-              tipe_jadwal: "KONSULTASI",
-              metode: selectedMetode,
-              layanan: selectedLayanan,
-              force_release: true,
-            })
-            if (retryRes && retryRes.id) {
-              savedSlotId = retryRes.id
-            } else {
-              throw err
-            }
-          } catch (retryErr: any) {
-            console.error("Gagal simpan slot ke database (retry):", retryErr)
-            const errMsg =
-              retryErr?.response?.data?.message || retryErr?.message || "Gagal menyimpan jadwal ke database."
-            alert(`Gagal membuka slot jam ${jamMulai} - ${jamSelesai}: ${errMsg}`)
-            return
-          }
-        } else {
-          console.error("Gagal simpan slot ke database:", err)
-          const errMsg = err?.response?.data?.message || err?.message || "Gagal menyimpan jadwal ke database."
-          alert(`Gagal membuka slot jam ${jamMulai} - ${jamSelesai}: ${errMsg}`)
-          return
-        }
-      }
-
-      newSlotItems.push({
-        id: savedSlotId,
-        id_psikolog: psikologId,
-        nama_psikolog: psikologNama,
-        tanggal: dateKey,
+      bulkSlotPayloads.push({
         jam_mulai: jamMulai,
         jam_selesai: jamSelesai,
-        label_waktu: finalWaktu,
-        metode: selectedMetode,
-        layanan: selectedLayanan,
-        status: "TERSEDIA",
-        tipe_jadwal: "KONSULTASI",
+        force_release: isReopeningCancelledSlot,
       })
 
-      newSessions.push({
-        id: savedSlotId,
+      optimisticSessions.push({
+        id: `optimistic-${dateKey}-${jamMulai}`,
         date: dateKey,
         waktu: finalWaktu,
         layanan: selectedLayanan,
@@ -378,41 +306,117 @@ export function usePsikologJadwal() {
       })
     }
 
+    // 1. Optimistic UI update agar jadwal langsung muncul di layar
+    setIsSubmittingSlots(true)
     setBookedSessions((prev) => {
       const sessionMap = new Map<string, BookedSession>()
       prev.forEach((s) => sessionMap.set(`${s.date}_${s.waktu}`, s))
-      newSessions.forEach((s) => sessionMap.set(`${s.date}_${s.waktu}`, s))
+      optimisticSessions.forEach((s) => sessionMap.set(`${s.date}_${s.waktu}`, s))
       return Array.from(sessionMap.values())
     })
 
     try {
-      const raw = localStorage.getItem("empathika_custom_jadwal_slots")
-      const current = raw ? JSON.parse(raw) : []
-      const merged = Array.isArray(current) ? [...current] : []
-
-      newSlotItems.forEach((newItem) => {
-        const time5 = newItem.jam_mulai.substring(0, 5)
-        const idx = merged.findIndex(
-          (m: any) => m.tanggal === newItem.tanggal && (m.jam_mulai || "").substring(0, 5) === time5
+      if (cancelIdsToRelease.length > 0) {
+        await Promise.allSettled(
+          cancelIdsToRelease.map((cid) => bookingService.cancelBooking(cid).catch(() => {}))
         )
-        if (idx >= 0) {
-          merged[idx] = { ...merged[idx], ...newItem }
-        } else {
-          merged.push(newItem)
-        }
+      }
+
+      const bulkRes: any = await psikologService.createBulkJadwalSlots({
+        id_psikolog: effectivePsikologId,
+        tanggal: dateKey,
+        tipe_jadwal: "KONSULTASI",
+        metode: selectedMetode,
+        layanan: selectedLayanan,
+        slots: bulkSlotPayloads,
       })
-      localStorage.setItem("empathika_custom_jadwal_slots", JSON.stringify(merged))
-      window.dispatchEvent(new Event("storage"))
-    } catch { }
 
-    await loadScheduleForPsikolog()
+      const savedSlots: any[] = Array.isArray(bulkRes?.slots) ? bulkRes.slots : []
+      if (savedSlots.length === 0) {
+        throw new Error("Gagal memperoleh data slot dari server.")
+      }
 
-    setBookingSuccessMsg(
-      `${timesToOpen.length} slot jam (${selectedMetode}) berhasil dibuka sekaligus atas nama ${psikologNama}! Slot ini sekarang aktif di database dan sistem booking klien.`
-    )
-    setSelectedTimes([])
-    setIsCustomTime(false)
-    setTimeout(() => setBookingSuccessMsg(null), 4500)
+      const newSlotItems: JadwalSlotItem[] = []
+      const confirmedSessions: BookedSession[] = []
+
+      savedSlots.forEach((saved: any, idx: number) => {
+        const jamMulai = (saved.jam_mulai || bulkSlotPayloads[idx]?.jam_mulai || "09:00").substring(0, 5)
+        const jamSelesai = (saved.jam_selesai || bulkSlotPayloads[idx]?.jam_selesai || "10:00").substring(0, 5)
+        const finalWaktu = `${jamMulai} - ${jamSelesai}`
+
+        newSlotItems.push({
+          id: saved.id,
+          id_psikolog: psikologId,
+          nama_psikolog: psikologNama,
+          tanggal: dateKey,
+          jam_mulai: jamMulai,
+          jam_selesai: jamSelesai,
+          label_waktu: finalWaktu,
+          metode: selectedMetode,
+          layanan: selectedLayanan,
+          status: "TERSEDIA",
+          tipe_jadwal: "KONSULTASI",
+        })
+
+        confirmedSessions.push({
+          id: saved.id,
+          date: dateKey,
+          waktu: finalWaktu,
+          layanan: selectedLayanan,
+          metode: selectedMetode,
+          namaKlien: "Tersedia",
+          id_psikolog: psikologId,
+          namaPsikolog: psikologNama,
+          isAvailableSlot: true,
+          status: "TERSEDIA",
+        })
+      })
+
+      setBookedSessions((prev) => {
+        const sessionMap = new Map<string, BookedSession>()
+        prev.forEach((s) => sessionMap.set(`${s.date}_${s.waktu}`, s))
+        confirmedSessions.forEach((s) => sessionMap.set(`${s.date}_${s.waktu}`, s))
+        return Array.from(sessionMap.values())
+      })
+
+      try {
+        const raw = localStorage.getItem("empathika_custom_jadwal_slots")
+        const current = raw ? JSON.parse(raw) : []
+        const merged = Array.isArray(current) ? [...current] : []
+
+        newSlotItems.forEach((newItem) => {
+          const time5 = newItem.jam_mulai.substring(0, 5)
+          const idx = merged.findIndex(
+            (m: any) => m.tanggal === newItem.tanggal && (m.jam_mulai || "").substring(0, 5) === time5
+          )
+          if (idx >= 0) {
+            merged[idx] = { ...merged[idx], ...newItem }
+          } else {
+            merged.push(newItem)
+          }
+        })
+        localStorage.setItem("empathika_custom_jadwal_slots", JSON.stringify(merged))
+        window.dispatchEvent(new Event("storage"))
+      } catch { }
+
+      setBookingSuccessMsg(
+        `${timesToOpen.length} slot jam (${selectedMetode}) berhasil dibuka sekaligus atas nama ${psikologNama}! Slot ini sekarang aktif di database dan sistem booking klien.`
+      )
+      setSelectedTimes([])
+      setIsCustomTime(false)
+      setTimeout(() => setBookingSuccessMsg(null), 4500)
+
+      // Sinkronisasi penuh di latar belakang tanpa memblokir UI
+      void loadScheduleForPsikolog()
+    } catch (err: any) {
+      // Rollback ke state sebelum optimistic update jika server gagal / timeout
+      setBookedSessions(previousSessions)
+      console.error("Gagal simpan slot ke database:", err)
+      const errMsg = err?.response?.data?.message || err?.message || "Gagal menyimpan jadwal ke database."
+      alert(`Gagal membuka slot jadwal: ${errMsg}`)
+    } finally {
+      setIsSubmittingSlots(false)
+    }
   }
 
   const isCurrentPsikolog = (s: BookedSession) => {
@@ -455,6 +459,7 @@ export function usePsikologJadwal() {
     isCurrentPsikolog,
     handleBooking,
     bookingSuccessMsg,
+    isSubmittingSlots,
     weekRangeLabel,
     canGoPrevWeek,
     canGoNextWeek,

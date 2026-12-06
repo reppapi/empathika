@@ -41,6 +41,7 @@ export default async function bookingRoutes(fastify: FastifyInstance) {
           waktu: { type: 'string' },
           tipe_jadwal: { type: 'string' },
           id_psikolog: { type: 'string' },
+          metode: { type: 'string' },
         },
       },
     },
@@ -64,11 +65,13 @@ export default async function bookingRoutes(fastify: FastifyInstance) {
     handler: controller.create,
   })
 
-  // Konfirmasi pembayaran booking (simulasi checkout / webhook gateway)
+  // Konfirmasi pembayaran booking (hanya Admin; pembayaran publik otomatis via webhook Midtrans)
   fastify.post('/:id/confirm-payment', {
+    preHandler: [adminGuard],
     schema: {
-      tags: ['Booking & Jadwal'],
-      summary: 'Konfirmasi pembayaran sesi booking konseling',
+      tags: ['Booking & Jadwal - Admin'],
+      summary: 'Konfirmasi pembayaran sesi booking konseling (Admin)',
+      security: [{ bearerAuth: [] }],
     },
     handler: controller.confirmPayment,
   })

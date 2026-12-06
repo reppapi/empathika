@@ -9,6 +9,10 @@ import {
   resolveLayananForAdminSesi,
   resolveLayananForClientBooking,
   resolvePsikologId,
+  MAX_OFFLINE_ROOMS_PER_SLOT,
+  countOverlappingOfflineBookings,
+  fetchActiveOfflineBookings,
+  assertOfflineRoomAvailable,
 } from './booking.helpers'
 
 function calculateLayananNominal(layanan: any, psikologKategori: string, tanggal?: Date | string | null): number {
@@ -452,7 +456,7 @@ export class BookingRepository {
     }
 
     // Jalankan seluruh query pembacaan secara paralel (pembersihan pending > 30m sudah ditangani background job)
-    const [requestedService, activeBookings, bookedSlots, availableCandidates] = await Promise.all([
+    const [requestedService, activeBookings, activeOfflineBookings, bookedSlots, availableCandidates] = await Promise.all([
       shouldFetchService
         ? this.prisma.layanan
             .findFirst({
@@ -483,6 +487,7 @@ export class BookingRepository {
           },
         },
       }),
+      fetchActiveOfflineBookings(this.prisma, parsedTanggal),
       this.prisma.jadwalSlot.findMany({
         where: {
           status: { in: ['SUDAH_DIBOOKING', 'TIDAK_TERSEDIA'] as any },
@@ -549,32 +554,56 @@ export class BookingRepository {
       }
     })
 
-    // 4. FILTER MUTLAK: Buang slot apa pun yang sudah dibooking, berbentrok waktu, atau metodenya tidak didukung layanan!
-    return availableCandidates.filter((slot) => {
-      if (occupiedSlotIds.has(slot.id)) return false
+    // 4. FILTER MUTLAK: Buang slot apa pun yang sudah dibooking, berbentrok waktu, metodenya tidak didukung layanan,
+    // atau kuota 2 ruangan OFFLINE di jam & tanggal tersebut sudah penuh!
+    return availableCandidates.flatMap((slot) => {
+      if (occupiedSlotIds.has(slot.id)) return []
       const dStr = formatDateToString(slot.tanggal)
       const jStr = formatTimeToString(slot.jam_mulai)
 
       if (slot.tipe_jadwal === 'ASESMEN') {
         // Untuk slot asesmen, tidak boleh diblokir oleh jadwal internal psikolog yang teralokasi.
         // Namun jika sesi asesmen pada jam tersebut sudah dibooking aktif oleh klien, kunci seluruh layanan asesmen di jam tersebut.
-        if (occupiedAsesmenTimeKeys.has(`${dStr}_${jStr}`)) return false
+        if (occupiedAsesmenTimeKeys.has(`${dStr}_${jStr}`)) return []
       } else {
-        if (occupiedTimeKeys.has(`${slot.id_psikolog}_${dStr}_${jStr}`)) return false
+        if (occupiedTimeKeys.has(`${slot.id_psikolog}_${dStr}_${jStr}`)) return []
       }
 
       if (requestedService && requestedService.metode) {
         const sMetode = requestedService.metode.toUpperCase()
         const slotMetode = (slot.metode || 'KEDUANYA').toUpperCase()
         if (slotMetode === 'OFFLINE' && !sMetode.includes('OFFLINE') && !sMetode.includes('KEDUANYA')) {
-          return false
+          return []
         }
         if (slotMetode === 'ONLINE' && !sMetode.includes('ONLINE') && !sMetode.includes('KEDUANYA')) {
-          return false
+          return []
         }
       }
 
-      return true
+      const offlineRoomsUsed = countOverlappingOfflineBookings(
+        activeOfflineBookings,
+        slot.tanggal,
+        slot.jam_mulai,
+        slot.jam_selesai
+      )
+      if (offlineRoomsUsed >= MAX_OFFLINE_ROOMS_PER_SLOT) {
+        const effectiveSlotMetode =
+          slot.tipe_jadwal === 'ASESMEN' ? 'OFFLINE' : (slot.metode || 'KEDUANYA').toUpperCase()
+        if (effectiveSlotMetode === 'OFFLINE' || params.metode?.toUpperCase() === 'OFFLINE') {
+          return []
+        }
+        if (effectiveSlotMetode === 'KEDUANYA') {
+          if (requestedService && requestedService.metode) {
+            const sMetode = requestedService.metode.toUpperCase()
+            if (!sMetode.includes('ONLINE') && !sMetode.includes('KEDUANYA')) {
+              return []
+            }
+          }
+          return [{ ...slot, metode: 'ONLINE' }]
+        }
+      }
+
+      return [slot]
     })
   }
 
@@ -734,6 +763,11 @@ export class BookingRepository {
         layanan?.kategori === 'ASESMEN' ||
         (layanan?.nama || '').toLowerCase().includes('asesmen')
 
+      const effectiveMetode = (data.metode || (isAsesmen ? 'OFFLINE' : 'ONLINE')).toUpperCase()
+      if (effectiveMetode.includes('OFFLINE')) {
+        await assertOfflineRoomAvailable(tx, data.tanggal, data.jam_mulai, data.jam_selesai)
+      }
+
       // 2. Hubungkan ke JadwalSlot yang sudah dibuka psikolog, atau buat baru jika belum ada
       let slot = await tx.jadwalSlot.findFirst({
         where: {
@@ -848,7 +882,10 @@ export class BookingRepository {
       jenis_kelamin?: string
     }
   }) {
-    return this.prisma.$transaction(async (tx) => {
+    const maxAttempts = 3
+    for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+      try {
+        return await this.prisma.$transaction(async (tx) => {
       // 0. Resolusi Biro Tenant jika booking berasal dari link website biro
       let resolvedBiroId: string | null = null
       if (isUuidString(data.id_biro)) {
@@ -985,11 +1022,16 @@ export class BookingRepository {
             )
           }
 
+          const targetMetode = (data.metode || 'ONLINE').toUpperCase()
+          if (targetMetode.includes('OFFLINE')) {
+            await assertOfflineRoomAvailable(tx, slot.tanggal, slot.jam_mulai, slot.jam_selesai, existingBooking.id)
+          }
+
           // Klien yang sama melanjutkan booking PENDING: perbarui data dan kembalikan (mencegah error duplikasi P2002)
           const updatedBooking = await tx.bookingKonsultasi.update({
             where: { id: existingBooking.id },
             data: {
-              metode: (data.metode || 'ONLINE').toUpperCase(),
+              metode: targetMetode,
               deskripsi_trauma: data.deskripsi_trauma || existingBooking.deskripsi_trauma,
             },
             include: {
@@ -1022,6 +1064,14 @@ export class BookingRepository {
             new Error('Mohon maaf, slot sesi ini baru saja dipesan oleh klien lain. Silakan pilih jadwal sesi lainnya.'),
             { statusCode: 409 }
           )
+        }
+
+        const effectiveClientMetode = (
+          data.metode ||
+          (slot.tipe_jadwal === 'ASESMEN' ? 'OFFLINE' : slot.metode === 'OFFLINE' ? 'OFFLINE' : 'ONLINE')
+        ).toUpperCase()
+        if (effectiveClientMetode.includes('OFFLINE')) {
+          await assertOfflineRoomAvailable(tx, slot.tanggal, slot.jam_mulai, slot.jam_selesai)
         }
 
         // Jika slot sebelumnya pernah memiliki booking berstatus CANCELLED,
@@ -1156,7 +1206,15 @@ export class BookingRepository {
       }
 
       return booking
-    }, { timeout: 30000, maxWait: 10000 })
+    }, { isolationLevel: 'Serializable', timeout: 30000, maxWait: 10000 })
+      } catch (err: any) {
+        if (err?.code === 'P2034' && attempt < maxAttempts) {
+          continue
+        }
+        throw err
+      }
+    }
+    throw new Error('Gagal memproses booking')
   }
 
   async confirmBookingPayment(bookingId: string) {
@@ -1846,6 +1904,10 @@ export class BookingRepository {
       const tipeJadwal = booking.jadwal?.tipe_jadwal || 'KONSULTASI'
       const metode = booking.metode || booking.jadwal?.metode || 'ONLINE'
 
+      if (metode.toUpperCase().includes('OFFLINE')) {
+        await assertOfflineRoomAvailable(tx, parsedNewDate, parsedJamMulai, parsedJamSelesai, booking.id)
+      }
+
       // 4. Cari apakah sudah ada slot jadwal di tanggal dan jam baru tersebut
       const targetSlot = await tx.jadwalSlot.findFirst({
         where: {
@@ -1984,7 +2046,7 @@ export class BookingRepository {
                r."nama_klien", r."nama_layanan", r."tipe_jadwal", r."metode", r."alasan",
                p."nama_gelar"
         FROM "riwayat_reschedule" r
-        LEFT JOIN "psikolog" p ON p."id" = r."id_psikolog"
+        LEFT JOIN "psikologs" p ON p."id" = r."id_psikolog"
         WHERE (${params?.id_psikolog || null}::text IS NULL OR r."id_psikolog" = ${params?.id_psikolog || null})
           AND (${params?.id_biro || null}::text IS NULL OR r."id_biro" = ${params?.id_biro || null})
           AND (${params?.tipe_jadwal || null}::text IS NULL OR r."tipe_jadwal" = ${params?.tipe_jadwal || null})

@@ -19,7 +19,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     pageTitle = "Ringkasan Operasional"
     pageDescription = "Pantau aktivitas, statistik, dan perkembangan operasional Empathika secara menyeluruh."
   } else if (pathname?.startsWith("/admin/jadwal")) {
-    pageTitle = "Jadwal & Sesi"
+    pageTitle = "Jadwal Konsultasi"
     pageDescription = "Kelola sesi konsultasi baru untuk client dan pantau daftar client yang melakukan booking."
   } else if (pathname?.startsWith("/admin/event")) {
     pageTitle = "Manajemen Event"

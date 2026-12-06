@@ -55,6 +55,7 @@ interface PsikologBukaJadwalSectionProps {
   isCurrentPsikolog: (s: BookedSession) => boolean
   handleBooking: () => void
   bookingSuccessMsg: string | null
+  isSubmittingSlots?: boolean
 }
 
 export function PsikologBukaJadwalSection({
@@ -88,6 +89,7 @@ export function PsikologBukaJadwalSection({
   isCurrentPsikolog,
   handleBooking,
   bookingSuccessMsg,
+  isSubmittingSlots = false,
 }: PsikologBukaJadwalSectionProps) {
   return (
     <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 md:p-8">
@@ -472,7 +474,7 @@ export function PsikologBukaJadwalSection({
             )}
             {(() => {
               const isCustomValid = isCustomTime && Boolean(customStart) && Boolean(customEnd) && customEnd > customStart
-              const canSubmit = selectedTimes.length > 0 || isCustomValid
+              const canSubmit = (selectedTimes.length > 0 || isCustomValid) && !isSubmittingSlots
 
               return (
                 <button
@@ -484,13 +486,15 @@ export function PsikologBukaJadwalSection({
                     : "bg-[#d6d6d6] text-gray-500 cursor-not-allowed"
                     }`}
                 >
-                  {selectedTimes.length > 0
-                    ? `Buka ${selectedTimes.length} Jam Sesi Sekaligus`
-                    : isCustomValid
-                      ? `Buka Jam Kustom: ${customStart} - ${customEnd}`
-                      : isCustomTime
-                        ? "Tentukan Jam Mulai & Selesai Dulu"
-                        : "Pilih Jam Terlebih Dahulu"}
+                  {isSubmittingSlots
+                    ? "Menyimpan Slot Jadwal..."
+                    : selectedTimes.length > 0
+                      ? `Buka ${selectedTimes.length} Jam Sesi Sekaligus`
+                      : isCustomValid
+                        ? `Buka Jam Kustom: ${customStart} - ${customEnd}`
+                        : isCustomTime
+                          ? "Tentukan Jam Mulai & Selesai Dulu"
+                          : "Pilih Jam Terlebih Dahulu"}
                 </button>
               )
             })()}

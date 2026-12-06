@@ -121,6 +121,7 @@ export function useBayarClient() {
         waktu: qTime5 || undefined,
         tipe_jadwal: isAsesmenLayanan ? "ASESMEN" : "KONSULTASI",
         id_psikolog: !isAsesmenLayanan ? qPsikologId || undefined : undefined,
+        metode: qMetodeKonseling.toUpperCase() === "OFFLINE" ? "OFFLINE" : "ONLINE",
       })
 
       if (res && res.available === false) {

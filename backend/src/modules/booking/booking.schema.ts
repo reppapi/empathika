@@ -27,6 +27,24 @@ export const createJadwalSlotSchema = z.object({
   force_release: z.boolean().optional(),
 })
 
+export const createBulkJadwalSlotSchema = z.object({
+  id_psikolog: z.string().optional(),
+  tanggal: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Format tanggal harus YYYY-MM-DD'),
+  tipe_jadwal: z.enum(['KONSULTASI', 'ASESMEN']).default('KONSULTASI'),
+  metode: z.string().optional().default('ONLINE'),
+  layanan: z.string().optional(),
+  force_release: z.boolean().optional(),
+  slots: z
+    .array(
+      z.object({
+        jam_mulai: z.string().regex(/^([01]\d|2[0-3]):([0-5]\d)$/, 'Format jam_mulai harus HH:mm'),
+        jam_selesai: z.string().regex(/^([01]\d|2[0-3]):([0-5]\d)$/, 'Format jam_selesai harus HH:mm'),
+        force_release: z.boolean().optional(),
+      })
+    )
+    .min(1, 'Minimal pilih 1 slot jam'),
+})
+
 // ── 3. Jadwal & Sesi Konsultasi di Admin ──
 export const getAdminJadwalQuerySchema = z.object({
   date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
@@ -104,6 +122,7 @@ export const createClientBookingSchema = z.object({
 export type GetJadwalTersediaQuery = z.infer<typeof getJadwalTersediaQuerySchema>
 export type GetJadwalPsikologMeQuery = z.infer<typeof getJadwalPsikologMeQuerySchema>
 export type CreateJadwalSlotInput = z.infer<typeof createJadwalSlotSchema>
+export type CreateBulkJadwalSlotInput = z.infer<typeof createBulkJadwalSlotSchema>
 export type GetAdminJadwalQuery = z.infer<typeof getAdminJadwalQuerySchema>
 export type CreateAdminJadwalSlotInput = z.infer<typeof createAdminJadwalSlotSchema>
 export type CreateAdminSesiInput = z.infer<typeof createAdminSesiSchema>

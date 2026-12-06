@@ -7,6 +7,7 @@ import {
   getJadwalPsikologMeQuerySchema,
   getAllPsikologQuerySchema,
   createJadwalSlotSchema,
+  createBulkJadwalSlotSchema,
   updatePsikologProfileSchema,
   registerPsikologBaruSchema,
 } from './psikolog.schema'
@@ -64,6 +65,18 @@ export default async function psikologRoutes(fastify: FastifyInstance) {
       body: createJadwalSlotSchema,
     },
     handler: controller.createJadwalSlot,
+  })
+
+  // Psikolog membuka banyak slot jam ketersediaan sekaligus dalam 1 request
+  fastify.post('/me/jadwal-slots/bulk', {
+    preHandler: [psikologGuard],
+    schema: {
+      tags: ['Psikolog - Portal'],
+      summary: 'Buka banyak slot jam ketersediaan sekaligus',
+      security: [{ bearerAuth: [] }],
+      body: createBulkJadwalSlotSchema,
+    },
+    handler: controller.createBulkJadwalSlots,
   })
 
   // Psikolog menghapus slot jam yang belum dibooking

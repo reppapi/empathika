@@ -30,6 +30,7 @@ export class BookingController {
         waktu?: string
         tipe_jadwal?: string
         id_psikolog?: string
+        metode?: string
       }
     }>,
     reply: FastifyReply

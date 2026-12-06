@@ -4,6 +4,7 @@ import type {
   GetJadwalTersediaQuery,
   GetJadwalPsikologMeQuery,
   CreateJadwalSlotInput,
+  CreateBulkJadwalSlotInput,
   CreatePsikologInput,
   UpdatePsikologInput,
   UpdatePsikologProfileInput,
@@ -58,6 +59,25 @@ export class PsikologController {
     try {
       const user = request.user as { id: string; role: string } | undefined
       const data = await this.service.createJadwalSlot(
+        request.body,
+        user?.role === 'PSIKOLOG' ? user.id : undefined
+      )
+      reply.code(201).send(data)
+    } catch (err: any) {
+      reply.code(400).send({ error: 'Bad Request', message: err.message })
+    }
+  }
+
+  /**
+   * Endpoint Psikolog: Membuka banyak slot jam ketersediaan sekaligus
+   */
+  createBulkJadwalSlots = async (
+    request: FastifyRequest<{ Body: CreateBulkJadwalSlotInput }>,
+    reply: FastifyReply
+  ) => {
+    try {
+      const user = request.user as { id: string; role: string } | undefined
+      const data = await this.service.createBulkJadwalSlots(
         request.body,
         user?.role === 'PSIKOLOG' ? user.id : undefined
       )

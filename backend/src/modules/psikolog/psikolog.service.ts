@@ -8,6 +8,7 @@ import type {
   GetJadwalTersediaQuery,
   GetJadwalPsikologMeQuery,
   CreateJadwalSlotInput,
+  CreateBulkJadwalSlotInput,
   CreatePsikologInput,
   UpdatePsikologInput,
   UpdatePsikologProfileInput,
@@ -120,6 +121,13 @@ export class PsikologService {
    */
   async createJadwalSlot(input: CreateJadwalSlotInput, accountId?: string) {
     return this.bookingService.createPsikologJadwalSlot(input, accountId)
+  }
+
+  /**
+   * Menambahkan banyak slot ketersediaan sekaligus - Didelegasikan ke Modul Booking
+   */
+  async createBulkJadwalSlots(input: CreateBulkJadwalSlotInput, accountId?: string) {
+    return this.bookingService.createBulkPsikologJadwalSlots(input, accountId)
   }
 
   /**
