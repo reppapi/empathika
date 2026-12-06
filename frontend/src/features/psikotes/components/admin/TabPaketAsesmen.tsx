@@ -242,6 +242,7 @@ export default function TabPaketAsesmen(_props: TabPaketAsesmenProps) {
       <AdminDataTable<KatalogAsesmenItem>
         columns={columns}
         data={filteredList}
+        maxHeight="max-h-[515px]"
         keyExtractor={(item) => item.id}
         isLoading={isLoading}
         emptyMessage={

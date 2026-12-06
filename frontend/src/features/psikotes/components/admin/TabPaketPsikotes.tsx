@@ -269,6 +269,7 @@ export default function TabPaketPsikotes({
         <AdminDataTable
           columns={columns}
           data={filteredJudul}
+          maxHeight="max-h-[515px]"
           keyExtractor={(item) => String(item.id)}
           onRowClick={(item) => {
             const targetId = item.paketList[0]?.id || item.id;
