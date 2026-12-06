@@ -53,7 +53,6 @@ export class PsikotesPengerjaanRepository {
       )
       const targetStatusPengerjaan = isNeedReview ? 'MENUNGGU_REVIEW' : 'SELESAI'
       */
-      const isNeedReview = false
       const targetStatusPengerjaan = 'SELESAI'
 
       // 2. Normalisasi format jawaban (baik array [{ id_soal, id_pilihan }] maupun record { [id_soal]: id_pilihan })
@@ -444,7 +443,7 @@ export class PsikotesPengerjaanRepository {
         })
       }
 
-      let effectiveStatusPengerjaan: 'MENUNGGU_REVIEW' | 'SELESAI' = targetStatusPengerjaan
+      const effectiveStatusPengerjaan: 'MENUNGGU_REVIEW' | 'SELESAI' = targetStatusPengerjaan
 
       // Jika ada booking berjalan yang sudah ada, klaim secara atomik agar tidak terjadi submit ganda bersamaan
       if (booking && !booking.hasil_tes) {
