@@ -25,33 +25,33 @@ export const GAD7_INTERPRETASI = [
     min_skor: 0,
     max_skor: 4,
     grade: 'Minimal',
-    judul: 'Yay, Kamu Baik-baik Saja!',
+    judul: 'Gejala Kecemasan Minimal',
     deskripsi:
-      'Hasil tes menunjukkan bahwa gejala kecemasan yang kamu alami tergolong minimal. Dalam keseharian, kamu mungkin sesekali merasa khawatir, gugup, atau gelisah ketika menghadapi situasi tertentu. Namun, perasaan tersebut cenderung tidak muncul secara intens atau berkepanjangan.\n\nKamu mungkin masih dapat mengelola kekhawatiran dan menjalani aktivitas sehari-hari dengan cukup nyaman. Meski begitu, bukan berarti kamu tidak pernah mengalami kecemasan. Perasaan khawatir merupakan hal yang wajar dialami setiap orang, terutama ketika menghadapi situasi yang tidak pasti.\n\nTetap luangkan waktu untuk mengenali perasaan dan kebutuhan diri sendiri. Menjaga keseimbangan antara aktivitas dan waktu istirahat, melakukan kegiatan yang disukai, serta berbagi cerita dengan orang yang dipercaya dapat membantu menjaga kesejahteraan emosionalmu.',
+      'Hasil skrining menunjukkan bahwa skor gejala kecemasanmu berada dalam kategori minimal. Dalam keseharian, kamu mungkin sesekali merasa khawatir, gugup, atau gelisah ketika menghadapi situasi tertentu. Namun, berdasarkan jawabanmu, gejala-gejala tersebut relatif jarang muncul dalam dua minggu terakhir.\n\nPerasaan khawatir merupakan hal yang wajar dialami setiap orang, terutama ketika menghadapi situasi yang tidak pasti. Meski gejala kecemasan yang kamu alami tergolong minimal, bukan berarti kamu tidak pernah merasa khawatir atau mengalami kesulitan secara emosional.\n\nTetap luangkan waktu untuk mengenali perasaan dan kebutuhan diri sendiri. Menjaga keseimbangan antara aktivitas dan waktu istirahat, melakukan kegiatan yang disukai, serta berbagi cerita dengan orang yang dipercaya dapat membantu menjaga kesejahteraan emosionalmu.',
   },
   {
     min_skor: 5,
     max_skor: 9,
     grade: 'Ringan',
-    judul: 'Kondisimu Sedikit Tegang (Kecemasan Ringan)',
+    judul: 'Ada Hal yang Mungkin Sedang Membuatmu Khawatir',
     deskripsi:
-      'Hasil tes menunjukkan bahwa kamu mengalami gejala kecemasan dalam kategori ringan. Dalam beberapa situasi, kamu mungkin lebih sering merasa khawatir, gugup, atau gelisah dibandingkan biasanya. Ada kalanya pikiran terasa sulit dihentikan karena terus memikirkan berbagai kemungkinan yang belum tentu terjadi.\n\nKamu juga mungkin mengalami kesulitan untuk benar-benar merasa santai, mudah tersinggung, atau merasa tidak tenang ketika menghadapi hal-hal tertentu. Meskipun gejala tersebut belum tentu mengganggu seluruh aktivitas, pengalaman ini tetap dapat membuatmu merasa kurang nyaman dalam menjalani keseharian.\n\nCobalah mulai memperhatikan situasi yang sering memicu kekhawatiranmu. Memberikan waktu bagi diri sendiri untuk beristirahat, melakukan aktivitas yang menenangkan, dan berbagi cerita dengan orang tepercaya dapat menjadi langkah awal untuk mengelola kecemasan. Jika gejala semakin sering muncul atau mulai mengganggu aktivitas, kamu dapat mempertimbangkan konsultasi dengan psikolog.',
+      'Hasil skrining menunjukkan bahwa skor gejala kecemasanmu berada dalam kategori ringan. Dalam beberapa situasi, kamu mungkin merasa lebih khawatir, gugup, atau gelisah. Ada kalanya pikiran terasa sulit dihentikan karena terus memikirkan berbagai kemungkinan yang belum tentu terjadi.\n\nKamu juga mungkin mengalami kesulitan untuk benar-benar merasa santai atau menjadi lebih mudah tersinggung ketika menghadapi hal-hal tertentu. Meski gejala tersebut belum tentu mengganggu seluruh aktivitas, pengalaman ini tetap dapat membuatmu merasa kurang nyaman dalam menjalani keseharian.\n\nCobalah mulai memperhatikan situasi yang sering memicu kekhawatiranmu. Memberikan waktu bagi diri sendiri untuk beristirahat, melakukan aktivitas yang menenangkan, dan berbagi cerita dengan orang tepercaya dapat menjadi langkah awal untuk mengelola kecemasan. Jika gejala semakin sering muncul atau mulai mengganggu aktivitas, kamu dapat mempertimbangkan konsultasi dengan psikolog.',
   },
   {
     min_skor: 10,
     max_skor: 14,
     grade: 'Sedang',
-    judul: 'Kecemasan Tingkat Sedang Terdeteksi',
+    judul: 'Kecemasanmu Perlu Mendapat Perhatian',
     deskripsi:
-      'Hasil tes menunjukkan bahwa gejala kecemasan yang kamu alami berada dalam kategori sedang. Kamu mungkin cukup sering merasa khawatir, gelisah, atau kesulitan mengendalikan pikiran yang terus memikirkan berbagai hal. Bahkan, ketika tidak sedang menghadapi masalah tertentu, perasaan tidak tenang mungkin tetap muncul dan membuatmu sulit merasa rileks.\n\nKondisi ini juga dapat disertai dengan mudah tersinggung, kesulitan untuk duduk tenang, atau munculnya rasa takut seolah-olah sesuatu yang buruk akan terjadi. Pengalaman tersebut bisa membuatmu lebih sulit berkonsentrasi, menikmati waktu istirahat, maupun menjalankan aktivitas dengan nyaman.\n\nPada kondisi ini, penting untuk tidak mengabaikan apa yang sedang kamu rasakan. Cobalah mengenali hal-hal yang memicu kekhawatiran, memberikan waktu bagi diri sendiri untuk beristirahat, dan mencari dukungan dari orang yang dipercaya. Kamu juga disarankan mempertimbangkan konsultasi dengan psikolog agar gejala yang dialami dapat dipahami lebih lanjut dan memperoleh pendampingan yang sesuai.',
+      'Hasil skrining menunjukkan bahwa skor gejala kecemasanmu berada dalam kategori sedang. Kamu mungkin cukup sering merasa khawatir, gelisah, atau kesulitan mengendalikan pikiran yang terus memikirkan berbagai hal. Perasaan tidak tenang juga mungkin muncul dalam situasi tertentu dan membuatmu lebih sulit merasa rileks.\n\nGejala kecemasan dapat disertai dengan mudah tersinggung, kesulitan untuk duduk tenang, atau munculnya rasa takut seolah-olah sesuatu yang buruk akan terjadi. Pengalaman tersebut bisa membuatmu lebih sulit berkonsentrasi, menikmati waktu istirahat, maupun menjalankan aktivitas dengan nyaman.\n\nPada kondisi ini, penting untuk tidak mengabaikan apa yang sedang kamu rasakan. Cobalah mengenali hal-hal yang memicu kekhawatiran, memberikan waktu bagi diri sendiri untuk beristirahat, dan mencari dukungan dari orang yang dipercaya. Kamu disarankan mempertimbangkan konsultasi dengan psikolog agar gejala yang dialami dapat dipahami lebih lanjut dan memperoleh pendampingan yang sesuai.',
   },
   {
     min_skor: 15,
     max_skor: 21,
     grade: 'Berat',
-    judul: 'Kondisimu Memerlukan Perhatian Khusus',
+    judul: 'Gejala Kecemasanmu Membutuhkan Perhatian Lebih',
     deskripsi:
-      'Hasil tes menunjukkan bahwa gejala kecemasan yang kamu alami berada dalam kategori berat. Kamu mungkin merasakan kekhawatiran yang intens dan sulit dikendalikan, bahkan ketika sudah berusaha menenangkan diri. Pikiran dapat terus dipenuhi berbagai kemungkinan buruk sehingga membuatmu merasa tidak tenang dan sulit melepaskan diri dari rasa khawatir.\n\nSelain itu, kamu mungkin mengalami kegelisahan yang cukup kuat, kesulitan untuk bersantai atau duduk diam, mudah tersinggung, hingga perasaan takut seolah-olah sesuatu yang buruk akan terjadi. Gejala-gejala tersebut dapat terasa melelahkan secara emosional maupun fisik dan berpotensi mengganggu konsentrasi, waktu istirahat, hubungan dengan orang lain, serta aktivitas sehari-hari.\n\nApa yang kamu rasakan tetap layak untuk diperhatikan dan mendapatkan dukungan. Kamu tidak perlu menyalahkan diri sendiri atau merasa harus menghadapi semuanya sendirian. Cobalah mencari dukungan dari orang-orang yang kamu percaya dan sangat disarankan untuk berkonsultasi dengan psikolog atau tenaga profesional agar dapat memahami kondisi yang dialami serta memperoleh pendampingan yang sesuai.',
+      'Hasil skrining menunjukkan bahwa kamu sedang mengalami gejala kecemasan dalam kategori berat. Kamu mungkin merasakan kekhawatiran yang intens dan sulit dikendalikan. Pikiran dapat terus dipenuhi berbagai kemungkinan sehingga membuatmu merasa tidak tenang dan sulit melepaskan diri dari rasa khawatir.\n\nSelain itu, kamu mungkin mengalami kegelisahan yang cukup kuat, kesulitan untuk bersantai atau duduk diam, mudah tersinggung, hingga perasaan takut seolah-olah sesuatu yang buruk akan terjadi. Gejala-gejala tersebut dapat terasa melelahkan secara emosional maupun fisik dan berpotensi mengganggu konsentrasi, waktu istirahat, hubungan dengan orang lain, serta aktivitas sehari-hari.\n\nApa yang kamu rasakan tetap layak untuk diperhatikan dan mendapatkan dukungan. Cobalah mencari dukungan dari orang-orang yang kamu percaya. Kamu sangat disarankan untuk berkonsultasi dengan psikolog atau tenaga profesional agar dapat memahami kondisi yang dialami serta memperoleh pendampingan yang sesuai. Jika kamu merasa tidak aman atau tidak sanggup menunggu jadwal konsultasi, segera datangi IGD terdekat atau hubungi 119.',
   },
 ]
 
@@ -75,7 +75,7 @@ export async function seedGAD7(prisma: PrismaClient) {
 
   // 2. Produk Paket GAD-7 (Gratis)
   console.log('\n--- Menyemai Produk Paket GAD-7 (Gratis) ---')
-  const judulPaket = 'Tes Kecemasan'
+  const judulPaket = 'Tes Tingkat Kecemasan (GAD-7)'
   let paket = await prisma.paketPsikotes.findFirst({
     where: {
       OR: [

@@ -6,6 +6,7 @@ import type {
   PsikotesQueryInput,
 } from '../psikotes.schema'
 import { getAlatUkur } from '../alat-ukur'
+import { resolvePaketForAsesmenLayanan } from './layanan-paket.helper'
 
 export class PsikotesPaketRepository {
   constructor(private prisma: PrismaClient) {}
@@ -47,6 +48,12 @@ export class PsikotesPaketRepository {
       where.status = { in: ['PUBLISHED', 'published', 'AKTIF', 'aktif'] }
     }
 
+    if (!includeDraft && params?.status !== 'ALL') {
+      where.NOT = {
+        judul: { contains: 'Skrining Awal Asesmen', mode: 'insensitive' },
+      }
+    }
+
     const rawList = await this.prisma.paketPsikotes.findMany({
       where,
       include: {
@@ -81,7 +88,7 @@ export class PsikotesPaketRepository {
       }
     }
 
-    const item = await this.prisma.paketPsikotes.findFirst({
+    let item = await this.prisma.paketPsikotes.findFirst({
       where,
       include: {
         soal_psikotes: {
@@ -103,6 +110,25 @@ export class PsikotesPaketRepository {
         },
       },
     })
+
+    // Jika id berasal dari Layanan Asesmen, resolve ke PaketPsikotes berbayar terkait
+    if (!item) {
+      const resolved = await resolvePaketForAsesmenLayanan(this.prisma, id, {
+        allowDraft,
+        include: {
+          soal_psikotes: {
+            include: {
+              pilihan_jawaban: { orderBy: { label: 'asc' as const } },
+            },
+            orderBy: { urutan: 'asc' as const },
+          },
+          interpretasi_psikotes: { orderBy: { min_skor: 'asc' as const } },
+          alat_ukur: true,
+          _count: { select: { booking_psikotes: true } },
+        },
+      })
+      item = resolved.paket
+    }
 
     if (!item) return null
 

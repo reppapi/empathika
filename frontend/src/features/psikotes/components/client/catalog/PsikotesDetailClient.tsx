@@ -292,9 +292,10 @@ export default function PsikotesDetailClient({ params }: { params: { testId: str
     return "Asesmen ini dirancang untuk membantumu mengenali kondisi emosional dan psikologis diri secara lebih mendalam sebagai langkah awal merawat kesehatan mental.";
   })();
 
+  const numericHarga = Number(apiData.harga ?? 0);
   const effectivePrice =
-    typeof apiData.harga === "number" && apiData.harga > 0
-      ? apiData.harga
+    Number.isFinite(numericHarga) && numericHarga > 0
+      ? numericHarga
       : (apiData.jenis_akses === "BERBAYAR" || (!apiData && isDASSInstrument))
       ? 49000
       : 0;
@@ -306,7 +307,7 @@ export default function PsikotesDetailClient({ params }: { params: { testId: str
     title: apiData.judul || "Paket Psikotes Empathika",
     image: bannerImage,
     description: deskripsiText,
-    questions: `${apiData.soal_psikotes?.length || 0} Pertanyaan`,
+    questions: `${apiData.jumlah_soal ?? apiData.soal_psikotes?.length ?? 0} Pertanyaan`,
     targetUsia,
     price: effectivePrice,
     formattedPrice,
@@ -355,32 +356,167 @@ export default function PsikotesDetailClient({ params }: { params: { testId: str
                 )}
               </div>
 
-              {/* Guidelines */}
-              <div>
-                <h2 className="text-lg sm:text-xl font-bold text-gray-900 mb-3.5 flex items-center gap-2 tracking-tight">
-                  <svg className="w-5 h-5 text-[#d97706]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path>
-                  </svg>
-                  Panduan Pengisian
-                </h2>
-                <div className="bg-amber-50/60 rounded-2xl p-5 sm:p-6 border border-amber-100 shadow-xs">
-                  <ul className="space-y-3">
-                    {data.guidelines.map((guide, idx) => (
-                      <li key={idx} className="flex items-start gap-3">
-                        <span className="w-6 h-6 rounded-full bg-white flex items-center justify-center font-bold text-[#d97706] shadow-xs shrink-0 text-xs border border-amber-200/50 mt-0.5">
-                          {idx + 1}
-                        </span>
-                        <span className="text-gray-700 leading-relaxed text-sm font-normal">{guide}</span>
-                      </li>
-                    ))}
-                  </ul>
-                  <div className="mt-4 pt-3.5 border-t border-amber-200/50">
-                    <p className="text-gray-600 text-xs sm:text-sm font-medium leading-relaxed text-center">
-                      Selamat mengerjakan! Semoga tes ini membantu kamu lebih mengenal kondisi emosionalmu.
-                    </p>
+              {/* Guidelines (Gratis Online) atau Psikoedukasi (Berbayar Offline) */}
+              {isPaidPackage ? (
+                (() => {
+                  const isMcmi = data.title.toLowerCase().includes("mcmi");
+
+                  if (isMcmi) {
+                    return (
+                      <div className="space-y-6">
+                        <div>
+                          <h2 className="text-lg sm:text-xl font-bold text-gray-900 mb-3 tracking-tight">
+                            Mengenal dan Memahami Dirimu
+                          </h2>
+                          <div className="bg-purple-50/40 rounded-2xl p-5 sm:p-6 border border-purple-100/80 space-y-5 text-sm text-gray-700 leading-relaxed">
+                            <div className="space-y-2">
+                              <h3 className="font-bold text-gray-900">Setiap Orang Memiliki Pola yang Berbeda</h3>
+                              <p>
+                                Pernahkah kamu bertanya-tanya mengapa kamu merespons suatu situasi dengan cara tertentu, merasa nyaman dengan hal-hal tertentu, atau memiliki cara yang berbeda dalam menjalin hubungan dengan orang lain?
+                              </p>
+                              <p>
+                                Kepribadian merupakan bagian dari bagaimana kita berpikir, merasakan, dan berinteraksi dengan lingkungan. Pola ini terbentuk melalui berbagai pengalaman dan dapat memengaruhi cara kita menghadapi kehidupan sehari-hari.
+                              </p>
+                              <p>
+                                Memahami diri bukan berarti mencari kekurangan atau menentukan apakah dirimu sudah cukup baik. Sebaliknya, ini merupakan kesempatan untuk mengenali kebutuhan, memahami respons emosional, dan melihat bagaimana pengalaman membentuk cara kita menjalani kehidupan.
+                              </p>
+                            </div>
+
+                            <div className="space-y-2 pt-3 border-t border-purple-100/80">
+                              <h3 className="font-bold text-gray-900">Mengenali Pola, Bukan Memberi Label</h3>
+                              <p>
+                                Dalam proses mengenali diri, terkadang kita menemukan pola yang terasa membantu, tetapi ada pula pola yang mungkin membuat kita kesulitan menghadapi situasi tertentu.
+                              </p>
+                              <p>
+                                Misalnya, keinginan untuk melakukan segala sesuatu dengan sempurna dapat membantu seseorang menjadi teliti. Namun, ketika tuntutan terhadap diri sendiri terasa terlalu tinggi, hal tersebut mungkin membuatnya sulit beristirahat atau menerima kesalahan.
+                              </p>
+                              <p>
+                                Begitu pula dengan kebutuhan akan dukungan dari orang lain. Hal tersebut merupakan bagian wajar dari hubungan manusia, tetapi penting juga untuk membangun kepercayaan terhadap diri sendiri.
+                              </p>
+                              <p>
+                                Tidak ada satu pola yang dapat menjelaskan keseluruhan dirimu. Setiap orang memiliki sisi yang beragam, dan memahami konteks di balik suatu perilaku merupakan bagian penting dalam mengenali diri.
+                              </p>
+                            </div>
+
+                            <div className="space-y-2 pt-3 border-t border-purple-100/80">
+                              <h3 className="font-bold text-gray-900">Apa yang Bisa Kamu Pelajari dari Hasil Asesmen?</h3>
+                              <p>
+                                Hasil asesmen psikologis dapat menjadi salah satu bahan untuk membantu memahami pola kepribadian dan pengalaman psikologis yang mungkin sedang kamu alami.
+                              </p>
+                              <p>
+                                Melalui MCMI-IV, psikolog dapat mengeksplorasi berbagai aspek kepribadian dan gejala klinis sebagai bagian dari pemahaman yang lebih menyeluruh mengenai dirimu.
+                              </p>
+                              <p>
+                                Namun, hasil asesmen bukanlah label yang menentukan siapa dirimu. Interpretasinya perlu mempertimbangkan wawancara, pengalaman hidup, serta konteks pribadi. Karena itu, hasil sebaiknya dipahami bersama psikolog agar tidak disalahartikan atau dijadikan kesimpulan tentang diri sendiri.
+                              </p>
+                            </div>
+
+                            <div className="space-y-2 pt-3 border-t border-purple-100/80">
+                              <h3 className="font-bold text-gray-900">Mulai dari Memahami, Bukan Menghakimi</h3>
+                              <p>Saat mengenali pola diri, cobalah bertanya kepada dirimu:</p>
+                              <ul className="list-disc pl-5 space-y-1.5 text-gray-700">
+                                <li>Situasi seperti apa yang membuatku merasa nyaman atau justru tertekan?</li>
+                                <li>Bagaimana biasanya aku merespons ketika menghadapi konflik atau kesulitan?</li>
+                                <li>Apa yang selama ini menjadi kekuatanku?</li>
+                                <li>Adakah pola yang ingin kupahami atau kuubah secara perlahan?</li>
+                              </ul>
+                              <p>
+                                Tidak perlu menjawab semuanya sekaligus. Mengenali diri merupakan proses yang membutuhkan waktu, pengalaman, dan kesediaan untuk melihat diri dengan lebih terbuka.
+                              </p>
+                            </div>
+
+                            <div className="space-y-2 pt-3 border-t border-purple-100/80">
+                              <h3 className="font-bold text-gray-900">Bertumbuh dengan Lebih Mengenal Diri</h3>
+                              <p>
+                                Perubahan tidak harus dimulai dari langkah besar. Memahami kebutuhan diri, belajar mengelola emosi, membangun hubungan yang sehat, dan memberi ruang untuk beristirahat dapat menjadi bagian dari proses pertumbuhan.
+                              </p>
+                              <p>
+                                Jika ada bagian dari hasil asesmen yang membuatmu bertanya-tanya atau merasa kurang nyaman, kamu dapat membicarakannya bersama psikolog. Pendampingan profesional dapat membantumu memahami hasil dengan lebih tepat dan menemukan langkah yang sesuai dengan kebutuhanmu.
+                              </p>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  }
+
+                  return (
+                    <div className="space-y-6">
+                      <div>
+                        <h2 className="text-lg sm:text-xl font-bold text-gray-900 mb-3 tracking-tight">
+                          Psikoedukasi Asesmen
+                        </h2>
+                        <div className="bg-purple-50/40 rounded-2xl p-5 sm:p-6 border border-purple-100/80 space-y-5 text-sm text-gray-700 leading-relaxed">
+                          <div className="space-y-1.5">
+                            <h3 className="font-bold text-gray-900">Apa yang Diukur?</h3>
+                            <p>
+                              Asesmen psikologi klinis ini membantu memetakan kondisi kepribadian, dinamika emosi, pola pikir, serta kecenderungan respons psikologis secara mendalam menggunakan instrumen terstandar. Hasilnya memberikan gambaran menyeluruh yang tidak dapat diperoleh hanya dari skrining singkat.
+                            </p>
+                          </div>
+
+                          <div className="space-y-1.5 pt-3 border-t border-purple-100/80">
+                            <h3 className="font-bold text-gray-900">Siapa yang Cocok Mengikuti?</h3>
+                            <p>
+                              Layanan ini cocok bagi kamu yang membutuhkan evaluasi psikologis yang lebih komprehensif, baik untuk keperluan pemahaman diri, pertimbangan klinis sebelum terapi, maupun kebutuhan asesmen personal lainnya.
+                            </p>
+                          </div>
+
+                          <div className="space-y-1.5 pt-3 border-t border-purple-100/80">
+                            <h3 className="font-bold text-gray-900">Mengapa Dilaksanakan Secara Offline?</h3>
+                            <p>
+                              Untuk menjaga validitas hasil, etika profesi, dan keamanan klinis, proses administrasi tes dilakukan secara tatap muka bersama psikolog Empathika. Psikolog dapat melakukan observasi langsung serta memberikan penjelasan hasil secara personal dan akurat.
+                            </p>
+                          </div>
+
+                          <div className="space-y-2.5 pt-3 border-t border-purple-100/80">
+                            <h3 className="font-bold text-gray-900">Alur Pelaksanaan</h3>
+                            <ul className="space-y-2.5">
+                              {[
+                                "Hubungi Admin Empathika untuk konsultasi awal dan penentuan jadwal sesi offline.",
+                                "Ikuti sesi asesmen tatap muka bersama psikolog sesuai jadwal yang disepakati.",
+                                "Hasil asesmen akan ditelaah secara profesional dan disampaikan dalam bentuk laporan psikologis resmi.",
+                              ].map((step, idx) => (
+                                <li key={idx} className="flex items-start gap-3">
+                                  <span className="w-6 h-6 rounded-full bg-white flex items-center justify-center font-bold text-[#561269] shadow-xs shrink-0 text-xs border border-purple-200/70 mt-0.5">
+                                    {idx + 1}
+                                  </span>
+                                  <span className="text-gray-700 leading-relaxed text-sm">{step}</span>
+                                </li>
+                              ))}
+                            </ul>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })()
+              ) : (
+                <div>
+                  <h2 className="text-lg sm:text-xl font-bold text-gray-900 mb-3.5 flex items-center gap-2 tracking-tight">
+                    <svg className="w-5 h-5 text-[#d97706]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path>
+                    </svg>
+                    Panduan Pengisian
+                  </h2>
+                  <div className="bg-amber-50/60 rounded-2xl p-5 sm:p-6 border border-amber-100 shadow-xs">
+                    <ul className="space-y-3">
+                      {data.guidelines.map((guide, idx) => (
+                        <li key={idx} className="flex items-start gap-3">
+                          <span className="w-6 h-6 rounded-full bg-white flex items-center justify-center font-bold text-[#d97706] shadow-xs shrink-0 text-xs border border-amber-200/50 mt-0.5">
+                            {idx + 1}
+                          </span>
+                          <span className="text-gray-700 leading-relaxed text-sm font-normal">{guide}</span>
+                        </li>
+                      ))}
+                    </ul>
+                    <div className="mt-4 pt-3.5 border-t border-amber-200/50">
+                      <p className="text-gray-600 text-xs sm:text-sm font-medium leading-relaxed text-center">
+                        Selamat mengerjakan! Semoga tes ini membantu kamu lebih mengenal kondisi emosionalmu.
+                      </p>
+                    </div>
                   </div>
                 </div>
-              </div>
+              )}
             </div>
           </div>
 
@@ -394,27 +530,31 @@ export default function PsikotesDetailClient({ params }: { params: { testId: str
                   <FileQuestion className="w-4 h-4" />
                 </div>
                 <div className="min-w-0">
-                  <p className="text-[10px] text-gray-400 font-medium">Jumlah Soal</p>
-                  <p className="text-xs sm:text-sm font-bold text-gray-900 leading-tight truncate">{data.questions}</p>
+                  <p className="text-[10px] text-gray-400 font-medium">
+                    {isPaidPackage ? "Metode Pelaksanaan" : "Jumlah Soal"}
+                  </p>
+                  <p className="text-xs sm:text-sm font-bold text-gray-900 leading-tight truncate">
+                    {isPaidPackage ? "Tatap Muka (Offline)" : data.questions}
+                  </p>
                 </div>
               </div>
 
-              {/* Detail Plan Berbayar atau Gratis */}
+              {/* Detail Plan Berbayar (Offline / Psikoedukasi) atau Gratis */}
               {isPaidPackage ? (
-                /* Detail Plan Berbayar */
-                <div className="flex flex-col gap-5 p-5 rounded-2xl bg-gradient-to-b from-purple-50/60 to-white border border-purple-100">
+                /* Detail Plan Berbayar — Clean Price & Link Hubungi Admin */
+                <div className="flex flex-col gap-5 p-5 rounded-2xl bg-white border border-gray-200/80">
                   <div>
-                    <span className="text-[11px] text-gray-500 block">Total Biaya Akses</span>
-                    <div className="flex items-baseline gap-2 pt-1">
-                      <span className="text-3xl sm:text-4xl font-extrabold text-[#561269] tracking-tight">
+                    <span className="text-[11px] text-gray-400 font-medium block">Biaya Layanan</span>
+                    <div className="flex items-baseline gap-1.5 pt-1">
+                      <span className="text-3xl font-extrabold text-[#561269] tracking-tight">
                         {data.formattedPrice}
                       </span>
-                      <span className="text-xs text-gray-400 font-medium">/ 1x tes</span>
+                      <span className="text-xs text-gray-400 font-medium">/ sesi</span>
                     </div>
                   </div>
 
-                  <div className="space-y-2 border-t border-purple-100/80 pt-3 text-xs text-gray-700">
-                    <p className="font-bold text-gray-900">Termasuk dalam paket ini:</p>
+                  <div className="space-y-2 border-t border-gray-100 pt-3.5 text-xs text-gray-700">
+                    <p className="font-bold text-gray-900">Informasi &amp; fasilitas layanan:</p>
                     {data.paidBenefits.map((item, idx) => (
                       <div key={idx} className="flex items-start gap-2">
                         <Check className="w-4 h-4 text-[#561269] shrink-0 mt-0.5" />
@@ -423,34 +563,19 @@ export default function PsikotesDetailClient({ params }: { params: { testId: str
                     ))}
                   </div>
 
-                  {/* CTA Button Berbayar */}
-                  <Link 
-                    href={checkoutUrl as any}
-                    onClick={() => clearPsikotesDetailOrigin()}
-                    className="w-full flex items-center justify-center gap-2 py-4 rounded-xl bg-[#EAB308] hover:bg-[#CA8A04] text-gray-950 font-extrabold text-sm sm:text-base transition-all duration-200 shadow-md hover:shadow-lg active:scale-98 cursor-pointer"
-                  >
-                    <span>Lanjut ke Pembayaran</span>
-                    <ArrowRight className="w-4 h-4" />
-                  </Link>
-
-                  {/* Link Akses Tiket (Bukan tombol, teks link halus di bawah tombol pembayaran) */}
-                  <div className="text-center -mt-1.5">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setTicketError(null);
-                        setTicketSuccess(null);
-                        setShowTicketModal(true);
-                      }}
-                      className="text-xs text-gray-500 hover:text-[#561269] transition inline-block cursor-pointer font-medium"
+                  {/* Link CTA tanpa badge tombol */}
+                  <div className="border-t border-gray-100 pt-4">
+                    <a
+                      href={`https://wa.me/6287878785498?text=${encodeURIComponent(
+                        `Halo Admin Empathika, saya tertarik dengan "${data.title}". Mohon informasi jadwal dan pendaftarannya ya.`
+                      )}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 text-sm font-bold text-[#561269] hover:text-[#763E8B] underline underline-offset-4 transition"
                     >
-                      <span>
-                        Sudah bayar?{" "}
-                        <span className="font-semibold text-[#561269] underline underline-offset-2 hover:text-[#763E8B]">
-                          Masukkan kode akses di sini
-                        </span>
-                      </span>
-                    </button>
+                      <span>Tertarik dengan tes ini? Hubungi lewat Admin</span>
+                      <ArrowRight className="w-4 h-4 shrink-0" />
+                    </a>
                   </div>
                 </div>
               ) : (

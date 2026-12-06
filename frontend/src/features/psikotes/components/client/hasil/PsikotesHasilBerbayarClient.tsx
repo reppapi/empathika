@@ -354,7 +354,7 @@ export default function PsikotesHasilBerbayarClient({ params }: { params: { test
 
   // Status Menunggu Review Psikolog (SLA Maks. 3 Hari)
   // Menahan tampilan hasil analitik mentah/grafik klinis sebelum verifikasi psikolog diterbitkan
-  const isKlinisPerluReview = Boolean((dbPackage as any)?.perlu_review_psikolog) || isMCMI || isCHOCI;
+  const isKlinisPerluReview = Boolean((dbPackage as any)?.perlu_review_psikolog) || isMCMI || isCHOCI || isDASS;
   const isMenungguReview =
     bookingReport?.statusPengerjaan === "MENUNGGU_REVIEW" ||
     (isKlinisPerluReview &&
@@ -786,8 +786,22 @@ export default function PsikotesHasilBerbayarClient({ params }: { params: { test
           .trim()
           .replace(/\s+/g, "-");
         const fileName = `Laporan-Psikotes-${safeName}.pdf`;
+        let targetPdfUrl = bookingReport.fileLaporanUrl;
+        if (targetPdfUrl.includes("/upload/dokumen/") && peserta.bookingId) {
+          const accessToken =
+            searchParams.get("token") ||
+            (typeof window !== "undefined"
+              ? localStorage.getItem(`empathika_psikotes_token_${peserta.bookingId}`) || ""
+              : "");
+          if (accessToken) {
+            const sep = targetPdfUrl.includes("?") ? "&" : "?";
+            targetPdfUrl = `${targetPdfUrl}${sep}bookingId=${encodeURIComponent(
+              peserta.bookingId
+            )}&token=${encodeURIComponent(accessToken)}`;
+          }
+        }
         try {
-          const response = await fetch(bookingReport.fileLaporanUrl);
+          const response = await fetch(targetPdfUrl);
           if (response.ok) {
             const blob = await response.blob();
             const blobUrl = URL.createObjectURL(blob);
@@ -803,7 +817,7 @@ export default function PsikotesHasilBerbayarClient({ params }: { params: { test
         } catch {
           // Fallback jika fetch terhalang CORS
         }
-        window.open(bookingReport.fileLaporanUrl, "_blank", "noopener,noreferrer");
+        window.open(targetPdfUrl, "_blank", "noopener,noreferrer");
         return;
       }
 

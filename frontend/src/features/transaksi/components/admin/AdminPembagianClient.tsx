@@ -166,7 +166,10 @@ export default function AdminPembagianClient() {
       "Sudah Dibayarkan",
       "Status",
     ]
-    const rows = displayedPsikologList.map((p) => [
+    const sortedList = [...displayedPsikologList].sort((a, b) =>
+      (a.namaPsikolog || "").localeCompare(b.namaPsikolog || "", "id-ID", { sensitivity: "base" })
+    )
+    const rows = sortedList.map((p) => [
       `"${(p.namaPsikolog || "").replace(/"/g, '""')}"`,
       `"${(p.rekeningBank || "-").replace(/"/g, '""')}"`,
       p.jumlahSesi,
@@ -476,6 +479,42 @@ export default function AdminPembagianClient() {
       showToast(err?.response?.data?.message || "Gagal menandai pembayaran", "danger")
     }
     setSelectedItemIds((prev) => prev.filter((id) => id !== itemId))
+  }
+
+  // 1-klik: Tandai 1 Transaksi Biro Selesai
+  const handleMarkOneBiroItemDone = async (itemId: string) => {
+    try {
+      await transaksiService.markPembagianDibayarkan({
+        idPembagian: itemId,
+        dibayarkanOleh: "Direktur",
+        tanggalDibayarkan: new Date().toISOString(),
+      })
+      showToast("Transaksi biro berhasil ditandai selesai dibayar!", "success")
+      await loadBiroData()
+    } catch (err: any) {
+      showToast(err?.response?.data?.message || "Gagal menandai pembayaran", "danger")
+    }
+  }
+
+  // 1-klik: Tandai Semua Transaksi Biro Selesai
+  const handleMarkAllBiroDone = async () => {
+    if (!selectedBiro) return
+    const unpaidItems = selectedBiro.items.filter((it) => it.status !== "BERHASIL")
+    if (unpaidItems.length === 0) return
+
+    try {
+      for (const it of unpaidItems) {
+        await transaksiService.markPembagianDibayarkan({
+          idPembagian: it.id,
+          dibayarkanOleh: "Direktur",
+          tanggalDibayarkan: new Date().toISOString(),
+        })
+      }
+      showToast(`${unpaidItems.length} transaksi biro ditandai selesai dibayar!`, "success")
+      await loadBiroData()
+    } catch (err: any) {
+      showToast(err?.response?.data?.message || "Gagal menandai semua pembayaran", "danger")
+    }
   }
 
   // 1-klik: Tandai yang dicentang selesai (ala SMS HP)
@@ -802,15 +841,27 @@ export default function AdminPembagianClient() {
 
           {/* Kolom Kanan: Rincian Transaksi Klien Biro */}
           <div className="lg:col-span-5 bg-white rounded-3xl border border-gray-200/90 shadow-sm overflow-hidden flex flex-col lg:sticky lg:top-6">
-            <div className="bg-[#EFE8F3] px-5 py-3 border-b border-purple-100 flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <h3 className="text-sm sm:text-base font-bold text-[#561269]">Rincian Transaksi Klien Biro</h3>
+            <div className="bg-[#EFE8F3] px-4 py-3 border-b border-purple-100 flex items-center justify-between gap-2 flex-nowrap">
+              <div className="flex items-center gap-1.5 min-w-0">
+                <h3 className="text-xs sm:text-sm font-bold text-[#561269] whitespace-nowrap">Rincian Transaksi Klien Biro</h3>
                 {selectedBiro && (
-                  <span className="text-[11px] font-bold text-[#561269] bg-white/80 px-2.5 py-0.5 rounded-full border border-purple-200">
+                  <span className="text-[10px] font-bold text-[#561269] bg-white/80 px-2 py-0.5 rounded-full border border-purple-200 whitespace-nowrap shrink-0">
                     {selectedBiro.items.length} Transaksi
                   </span>
                 )}
               </div>
+
+              {/* Tombol Tandai Semua Selesai di Header Paling Atas */}
+              {selectedBiro && selectedBiro.items.some((it) => it.status !== "BERHASIL") && (
+                <button
+                  type="button"
+                  onClick={handleMarkAllBiroDone}
+                  className="px-2.5 py-1 rounded-full bg-[#561269] hover:bg-[#6b1a81] text-white text-[10px] font-bold transition shadow-xs cursor-pointer flex items-center gap-1 active:scale-95 shrink-0 whitespace-nowrap"
+                >
+                  <Check className="w-3 h-3 shrink-0" />
+                  <span>Tandai Semua Selesai</span>
+                </button>
+              )}
             </div>
 
             {selectedBiro ? (
@@ -853,11 +904,28 @@ export default function AdminPembagianClient() {
                           </p>
                         </div>
 
-                        <div className="flex flex-col items-end gap-0.5 shrink-0">
-                          <span className="font-extrabold text-[#561269] text-xs">
-                            {formatRupiah(it.totalTransaksi)}
-                          </span>
-                          <span className="text-[10px] text-gray-400">Harga Layanan</span>
+                        <div className="flex items-center justify-end gap-3 shrink-0">
+                          <div className="flex flex-col items-end gap-0.5">
+                            <span className="font-extrabold text-[#561269] text-xs">
+                              {formatRupiah(it.totalTransaksi)}
+                            </span>
+                            <span className="text-[10px] text-gray-400">Harga Layanan</span>
+                          </div>
+
+                          {it.status === "BERHASIL" ? (
+                            <span className="font-bold text-emerald-600 flex items-center gap-1 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-full text-[10px]">
+                              <CheckCircle className="w-3 h-3" /> Selesai Dibayar
+                            </span>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => handleMarkOneBiroItemDone(it.id)}
+                              className="px-3 py-1 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[10px] transition shadow-xs cursor-pointer flex items-center gap-1 active:scale-95"
+                            >
+                              <Check className="w-3 h-3" />
+                              <span>Tandai Selesai</span>
+                            </button>
+                          )}
                         </div>
                       </div>
                     ))

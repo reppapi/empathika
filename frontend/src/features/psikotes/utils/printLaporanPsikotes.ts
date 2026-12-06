@@ -3,6 +3,7 @@ import type { AdminPsikotesPeserta, JudulPsikotesItem } from "../types/adminPsik
 import { getPesertaReportDetail } from "./adminPsikotesMapper";
 import { evaluateDASS } from "./dassEvaluation";
 import { psikotesService } from "@/services/psikotes.service";
+import { getAuthCookie } from "@/lib/cookie";
 import {
   downloadLaporanPsikotesPdf,
   tailwindBarToHex,
@@ -44,7 +45,10 @@ export async function printLaporanPsikotes(
       .replace(/\s+/g, "-");
     const fileName = `Laporan-Psikotes-${safeName}.pdf`;
     try {
-      const response = await fetch(uploadedPdfUrl);
+      const authToken = getAuthCookie("access_token");
+      const response = await fetch(uploadedPdfUrl, {
+        headers: authToken ? { Authorization: `Bearer ${authToken}` } : undefined,
+      });
       if (response.ok) {
         const blob = await response.blob();
         const blobUrl = URL.createObjectURL(blob);

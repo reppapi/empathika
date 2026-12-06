@@ -25,6 +25,7 @@ export default function PsikotesCheckoutClient() {
     attemptedSubmit,
     isFailed,
     failedReason,
+    testIdParam,
     judulParam,
     subjudulParam,
     kategoriParam,
@@ -33,6 +34,10 @@ export default function PsikotesCheckoutClient() {
     handleSelectPayment,
     handleSubmit,
   } = usePsikotesBayar()
+
+  const isAsesmenCheckout =
+    kategoriParam.toLowerCase().includes("asesmen") ||
+    judulParam.toLowerCase().includes("asesmen")
 
   return (
     <div className="relative min-h-screen w-full font-poppins bg-[#FAFAFA] pb-32">
@@ -68,10 +73,14 @@ export default function PsikotesCheckoutClient() {
         {/* Title */}
         <div className="mb-2 text-center">
           <h1 className="text-2xl sm:text-[28px] font-extrabold text-[#561269] mb-2">
-            Pendaftaran &amp; Pembayaran Psikotes
+            {isAsesmenCheckout
+              ? "Pendaftaran & Pembayaran Asesmen"
+              : "Pendaftaran & Pembayaran Psikotes"}
           </h1>
           <p className="text-xs sm:text-sm text-gray-600 max-w-2xl mx-auto">
-            Lengkapi data diri kamu dan selesaikan pembayaran untuk mengaktifkan paket tes psikotes serta laporan analisis profesional.
+            {isAsesmenCheckout
+              ? "Lengkapi data diri kamu dan selesaikan pembayaran untuk mengaktifkan layanan asesmen serta laporan analisis profesional."
+              : "Lengkapi data diri kamu dan selesaikan pembayaran untuk mengaktifkan paket tes psikotes serta laporan analisis profesional."}
           </p>
         </div>
 
@@ -102,6 +111,7 @@ export default function PsikotesCheckoutClient() {
 
         {/* ── Box 1: Detail Paket Psikotes ── */}
         <PsikotesRingkasanPaket
+          testId={testIdParam}
           judul={judulParam}
           subjudul={subjudulParam}
           kategori={kategoriParam}

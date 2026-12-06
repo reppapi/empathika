@@ -14,24 +14,12 @@ import {
   Calendar,
   Clock,
   CheckCircle2,
+  RefreshCw,
 } from "lucide-react";
 import { formatToIndonesianPhone } from "@/components/shared/checkout/FormDataPeserta";
 import { calculateReviewSla } from "../../utils/reviewSla";
+import { isReviewRequiredPaket } from "../../utils/adminPsikotesHelpers";
 import type { AdminPsikotesPeserta } from "../../types/adminPsikotes";
-
-function isReviewRequiredPaket(paketName?: string | null, perluReviewFlag?: boolean): boolean {
-  const lower = (paketName || "").toLowerCase();
-  const isDass = lower.includes("dass") || lower.includes("depresi, kecemasan, dan stres");
-  if (isDass) return false;
-  return Boolean(
-    perluReviewFlag ||
-    lower.includes("mcmi") ||
-    lower.includes("pola klinis") ||
-    lower.includes("multiaxial") ||
-    lower.includes("choci") ||
-    lower.includes("ocd")
-  );
-}
 
 export interface TabPesertaPsikotesProps {
   pesertaList: AdminPsikotesPeserta[];
@@ -43,6 +31,7 @@ export interface TabPesertaPsikotesProps {
   isLoading: boolean;
   onSelectPeserta: (peserta: AdminPsikotesPeserta) => void;
   onToggleWaStatus?: (bookingId: string, currentSent?: boolean) => void;
+  onRefresh?: () => void;
   isBiroContext?: boolean;
 }
 
@@ -56,6 +45,7 @@ export default function TabPesertaPsikotes({
   isLoading,
   onSelectPeserta,
   onToggleWaStatus,
+  onRefresh,
   isBiroContext = false,
 }: TabPesertaPsikotesProps) {
   // Local state jika prop eksternal tidak dipass
@@ -274,6 +264,17 @@ Terima kasih banyak atas bantuan dan dedikasinya! 🙏`;
 
   const columns: ColumnDef<AdminPsikotesPeserta>[] = [
     {
+      key: "no",
+      header: "No",
+      align: "center",
+      width: "60px",
+      render: (_peserta: AdminPsikotesPeserta, index: number) => (
+        <span className="text-xs font-bold text-gray-500 tabular-nums">
+          {index + 1}
+        </span>
+      ),
+    },
+    {
       key: "peserta",
       header: "Nama Peserta",
       render: (peserta: AdminPsikotesPeserta) => {
@@ -342,7 +343,11 @@ Terima kasih banyak atas bantuan dan dedikasinya! 🙏`;
         if (isMenungguReview) {
           const isSedangDitinjau = Boolean(peserta.id_psikolog || peserta.psikolog);
           const badgeVariant = isSedangDitinjau ? "info" : "warning";
-          const badgeText = isSedangDitinjau ? "Sedang Direview" : "Menunggu Review";
+          const badgeText = isSedangDitinjau
+            ? "Sedang Direview"
+            : isBiroContext
+              ? "Menunggu Review"
+              : "Belum Ditugaskan";
 
           if (isBiroContext) {
             return (
@@ -393,14 +398,6 @@ Terima kasih banyak atas bantuan dan dedikasinya! 🙏`;
                   </span>
                   <span>{sla.isOverdue ? "Lewat Batas SLA (Belum Ditugaskan)" : "Belum Ditugaskan (Sisa ≤ 24 Jam)"}</span>
                 </span>
-              ) : isBelumAdaYangAmbil ? (
-                <span className="text-[11px] font-bold text-amber-700 mt-0.5 flex items-center gap-1.5 animate-pulse">
-                  <span className="relative flex h-2 w-2 shrink-0">
-                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75" />
-                    <span className="relative inline-flex rounded-full h-2 w-2 bg-amber-500" />
-                  </span>
-                  <span>Belum Ditugaskan</span>
-                </span>
               ) : null}
 
               {isHampirHabisBatas && (
@@ -447,21 +444,6 @@ Terima kasih banyak atas bantuan dan dedikasinya! 🙏`;
             header: "Pengiriman WA",
             align: "center" as const,
             render: (peserta: AdminPsikotesPeserta) => {
-              const isDass = Boolean(
-                peserta.paket?.toLowerCase().includes("dass") ||
-                peserta.paket?.toLowerCase().includes("depresi, kecemasan, dan stres")
-              );
-              if (isDass) {
-                return (
-                  <span
-                    className="text-gray-300 text-xs font-mono select-none"
-                    title="Hasil tes otomatis tampil di web untuk peserta (tidak perlu dikirim WA)"
-                  >
-                    —
-                  </span>
-                );
-              }
-
               const isMenungguReview =
                 peserta.status === "Menunggu Review" ||
                 peserta.status === "MENUNGGU_REVIEW";
@@ -789,6 +771,18 @@ Terima kasih banyak atas bantuan dan dedikasinya! 🙏`;
               className="!w-full lg:!w-full"
             />
           </div>
+          {onRefresh && (
+            <button
+              type="button"
+              onClick={onRefresh}
+              disabled={isLoading}
+              title="Perbarui Data"
+              aria-label="Perbarui Data"
+              className="p-2.5 rounded-full border border-gray-200 bg-white text-gray-600 hover:text-[#561269] hover:bg-purple-50 hover:border-purple-200 shadow-2xs transition-all active:scale-95 disabled:opacity-50 cursor-pointer shrink-0"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? "animate-spin text-[#561269]" : ""}`} />
+            </button>
+          )}
         </div>
       </div>
 
@@ -806,7 +800,7 @@ Terima kasih banyak atas bantuan dan dedikasinya! 🙏`;
                   : "text-gray-700 hover:bg-gray-200/70"
               }`}
             >
-              Semua ({statusStats.total})
+              Semua
             </button>
 
             {/* 2. Menunggu Review */}
@@ -819,16 +813,16 @@ Terima kasih banyak atas bantuan dan dedikasinya! 🙏`;
                   : "text-gray-700 hover:bg-gray-200/70"
               }`}
             >
-              <span>Menunggu Review</span>
+              <span>{isBiroContext ? "Menunggu Review" : "Belum Ditugaskan"}</span>
               {isBiroContext ? (
-                <span>({statusStats.menungguTinjau})</span>
+                statusStats.menungguTinjau > 0 ? (
+                  <span>({statusStats.menungguTinjau})</span>
+                ) : null
               ) : statusStats.menungguTinjau > 0 ? (
                 <span className="inline-flex items-center justify-center px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-rose-500 text-white shadow-xs animate-pulse shrink-0">
                   {statusStats.menungguTinjau > 99 ? "99+" : statusStats.menungguTinjau}
                 </span>
-              ) : (
-                <span className="opacity-70">(0)</span>
-              )}
+              ) : null}
             </button>
 
             {/* 3. Sedang Direview */}
@@ -843,14 +837,14 @@ Terima kasih banyak atas bantuan dan dedikasinya! 🙏`;
             >
               <span>Sedang Direview</span>
               {isBiroContext ? (
-                <span>({statusStats.sedangDitinjau})</span>
+                statusStats.sedangDitinjau > 0 ? (
+                  <span>({statusStats.sedangDitinjau})</span>
+                ) : null
               ) : statusStats.sedangDitinjau > 0 ? (
                 <span className="inline-flex items-center justify-center px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-rose-500 text-white shadow-xs animate-pulse shrink-0">
                   {statusStats.sedangDitinjau > 99 ? "99+" : statusStats.sedangDitinjau}
                 </span>
-              ) : (
-                <span className="opacity-70">(0)</span>
-              )}
+              ) : null}
             </button>
 
             {/* 4. Selesai */}
@@ -863,7 +857,7 @@ Terima kasih banyak atas bantuan dan dedikasinya! 🙏`;
                   : "text-gray-700 hover:bg-gray-200/70"
               }`}
             >
-              Selesai ({statusStats.selesai})
+              Selesai
             </button>
           </div>
         )}

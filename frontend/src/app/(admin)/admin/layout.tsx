@@ -34,8 +34,8 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     pageTitle = "Manajemen Psikolog"
     pageDescription = "Kelola data psikolog, informasi profesional, spesialisasi, dan status keanggotaan."
   } else if (pathname?.startsWith("/admin/psikotes")) {
-    pageTitle = "Manajemen Psikotes"
-    pageDescription = "Kelola paket psikotes, soal, interpretasi, dan hasil tes yang tersedia di Empathika."
+    pageTitle = "Manajemen Psikotes & Asesmen"
+    pageDescription = "Kelola paket psikotes, layanan asesmen, peserta online, penugasan review, dan hasil tes di Empathika."
   } else if (pathname?.startsWith("/admin/blog")) {
     pageTitle = "Manajemen Blog"
     pageDescription = "Kelola artikel, dan publikasi konten edukasi di website Empathika."

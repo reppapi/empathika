@@ -335,7 +335,7 @@ export async function seedCATS(prisma: PrismaClient) {
 
   // 2. Produk Paket CATS (Gratis - Rp 0)
   console.log('\n--- Menyemai Produk Paket CATS (Gratis) ---')
-  const judulPaket = 'Tes Pengalaman Traumatis dan Gejala Pascatrauma'
+  const judulPaket = 'Skrining Trauma Anak & Remaja (CATS)'
   let paket = await prisma.paketPsikotes.findFirst({
     where: {
       OR: [

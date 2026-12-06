@@ -138,16 +138,16 @@ export default function AdminDokumentasiEventClient() {
             )}
           </div>
         ) : (
-          <div className="overflow-x-auto rounded-2xl border border-gray-200/80 bg-white admin-table-scrollbar max-h-[500px] overflow-y-auto p-1">
-            <table className="w-full text-left text-sm border-separate border-spacing-y-2">
-              <thead className="sticky top-0 z-10 bg-white">
-                <tr className="bg-purple-100/70 text-gray-700 text-xs uppercase font-extrabold tracking-wider">
-                  <th className="py-3 px-4 rounded-l-xl sticky top-0 bg-purple-100/90 z-10">Event Selesai</th>
-                  <th className="py-3 px-4 sticky top-0 bg-purple-100/90 z-10">Tanggal Pelaksanaan</th>
-                  <th className="py-3 px-4 rounded-r-xl text-center sticky top-0 bg-purple-100/90 z-10">Aksi</th>
+          <div className="overflow-x-auto rounded-2xl border border-gray-200/80 bg-white admin-table-scrollbar max-h-[500px] overflow-y-auto">
+            <table className="w-full text-left text-sm min-w-[760px]">
+              <thead className="sticky top-0 z-10 bg-[#FAF4FC]">
+                <tr className="bg-[#FAF4FC] text-xs text-gray-800 uppercase font-extrabold tracking-wider border-b border-purple-100">
+                  <th className="py-4 px-6 sticky top-0 bg-[#FAF4FC] z-10">Event Selesai</th>
+                  <th className="py-4 px-4 sticky top-0 bg-[#FAF4FC] z-10">Tanggal Pelaksanaan</th>
+                  <th className="py-4 px-6 text-center sticky top-0 bg-[#FAF4FC] z-10">Aksi</th>
                 </tr>
               </thead>
-              <tbody className="divide-y-0">
+              <tbody className="divide-y divide-gray-100">
                 {filteredItems.map((item) => {
                   const tglTeks = item.tanggal
                     ? new Date(item.tanggal).toLocaleDateString("id-ID", {
@@ -161,12 +161,12 @@ export default function AdminDokumentasiEventClient() {
                     <tr
                       key={item.id}
                       onClick={() => setSelectedItemForModal(item)}
-                      className="bg-white hover:bg-purple-50/30 transition-colors border border-gray-100 rounded-xl group cursor-pointer"
+                      className="hover:bg-purple-50/20 transition-colors group cursor-pointer"
                     >
                       {/* Kolom 1: Thumbnail & Judul */}
-                      <td className="py-3.5 px-4 rounded-l-xl">
+                      <td className="py-4 px-6">
                         <div className="flex items-center gap-3">
-                          <div className="relative w-16 h-12 rounded-xl overflow-hidden bg-gray-100 shrink-0 border border-gray-200">
+                          <div className="relative h-10 w-14 rounded-lg overflow-hidden bg-gray-100 shrink-0 border border-gray-200">
                             {item.thumbnail ? (
                               <Image
                                 src={item.thumbnail}
@@ -193,7 +193,7 @@ export default function AdminDokumentasiEventClient() {
                       </td>
 
                       {/* Kolom 2: Tanggal Pelaksanaan */}
-                      <td className="py-3.5 px-4 text-xs font-semibold text-gray-700 whitespace-nowrap">
+                      <td className="py-4 px-4 text-xs font-semibold text-gray-700 whitespace-nowrap">
                         <div className="flex items-center gap-1.5">
                           <Calendar className="w-4 h-4 text-amber-500 shrink-0" />
                           <span>{tglTeks}</span>
@@ -202,7 +202,7 @@ export default function AdminDokumentasiEventClient() {
 
                       {/* Kolom 3: Aksi */}
                       <td
-                        className="py-3.5 px-4 rounded-r-xl text-center whitespace-nowrap"
+                        className="py-4 px-6 text-center whitespace-nowrap"
                         onClick={(e) => e.stopPropagation()}
                       >
                         <div className="flex items-center justify-center gap-1">

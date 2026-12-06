@@ -97,7 +97,7 @@ export async function seedPHQ9(prisma: PrismaClient) {
 
   // 2. Produk Paket PHQ-9 (Gratis)
   console.log('\n--- Menyemai Produk Paket PHQ-9 (Gratis) ---')
-  const judulPaketPHQ9 = 'Tes Depresi'
+  const judulPaketPHQ9 = 'Tes Tingkat Keparahan Depresi (PHQ-9)'
   let paketPHQ9 = await prisma.paketPsikotes.findFirst({
     where: {
       OR: [

@@ -146,7 +146,16 @@ export default function PsikotesMulaiClient({ params }: { params: { testId: stri
     setIsLoading(true);
     setErrorMessage(null);
     try {
-      const res = await psikotesService.getById(params.testId);
+      const rawBooking = searchParams.get("bookingId") || searchParams.get("orderId") || "";
+      const savedToken =
+        searchParams.get("token") ||
+        (rawBooking && typeof window !== "undefined"
+          ? localStorage.getItem(`empathika_psikotes_token_${rawBooking}`) || ""
+          : "");
+      const res = await psikotesService.getById(
+        params.testId,
+        rawBooking && savedToken ? { bookingId: rawBooking, token: savedToken } : undefined
+      );
       if (res && res.success && res.data) {
         setDbData(res.data);
       } else {
@@ -317,75 +326,63 @@ export default function PsikotesMulaiClient({ params }: { params: { testId: stri
     )
   );
 
-  // 0. Prefill Data Diri Peserta dari localStorage
+  // 0. Pastikan form identitas kosong saat baru masuk (hanya pulihkan jika refresh di tengah sesi yang sama)
   useEffect(() => {
+    const emptyData: IdentityData = {
+      nama: "",
+      noTelepon: "",
+      tempatLahir: "",
+      tanggalLahir: "",
+      status: "",
+      umur: "",
+      jenisKelamin: "",
+      pekerjaan: "",
+      pendidikan: "",
+      namaOrangTua: "",
+      noTeleponOrangTua: "",
+      persetujuanWali: false,
+    };
+
     try {
-      let savedNama = "";
-      let savedPhone = "";
-      let savedTempatLahir = "";
-      let savedTanggalLahir = "";
-      let savedStatus = "";
-      let savedUmur = "";
-      let savedGender = "";
-      let savedPekerjaan = "";
-      let savedPendidikan = "";
-      let savedNamaOrangTua = "";
-      let savedNoTeleponOrangTua = "";
-      let savedPersetujuanWali = false;
-
-      const raw = localStorage.getItem("empathika_peserta_psikotes");
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        // HANYA ambil nama jika ini data peserta yang sudah mengisi form identitas lengkap sebelumnya
-        // JANGAN gunakan nama pembeli dari transaksi/checkout
-        if (parsed.tempatLahir && parsed.tanggalLahir && parsed.nama) {
-          savedNama = parsed.nama;
-          savedPhone = parsed.noTelepon || parsed.no_telepon || parsed.whatsapp || "";
-          savedTempatLahir = parsed.tempatLahir;
-          savedTanggalLahir = parsed.tanggalLahir;
-          savedStatus = parsed.status || "";
-          savedUmur = parsed.umur ? String(parsed.umur) : "";
-          savedGender = parsed.jenisKelamin || "";
-          savedPekerjaan = parsed.pekerjaan || "";
-          savedPendidikan = parsed.pendidikan || "";
-          savedNamaOrangTua = parsed.namaOrangTua || parsed.nama_orang_tua || "";
-          savedNoTeleponOrangTua = parsed.noTeleponOrangTua || parsed.no_telepon_orang_tua || "";
-          savedPersetujuanWali = parsed.persetujuanWali ?? false;
-        }
-      }
-
-      const mergedData: IdentityData = {
-        nama: savedNama || "",
-        noTelepon: savedPhone || "",
-        tempatLahir: savedTempatLahir || "",
-        tanggalLahir: savedTanggalLahir || "",
-        status: savedStatus || "",
-        umur: savedUmur || "",
-        jenisKelamin: savedGender || "",
-        pekerjaan: savedPekerjaan || "",
-        pendidikan: savedPendidikan || "",
-        namaOrangTua: savedNamaOrangTua || "",
-        noTeleponOrangTua: savedNoTeleponOrangTua || "",
-        persetujuanWali: Boolean(savedPersetujuanWali),
-      };
-
-      setIdentityData(mergedData);
-
-      // Cek apakah data identitas sudah benar-benar lengkap terisi
-      const isComplete = isIdentityFullyCompleted(mergedData);
       const rawSession = sessionStorage.getItem(`empathika_psikotes_progress_${params.testId}`);
-      if (rawSession && isComplete) {
+      const currentOrderId = searchParams.get("orderId");
+      if (rawSession) {
         const parsedSession = JSON.parse(rawSession);
-        if (parsedSession?.identityCompleted) {
-          setIsIdentityCompleted(true);
-        } else {
-          setIsIdentityCompleted(false);
+        const sameOrder =
+          !currentOrderId || !parsedSession?.orderId || parsedSession.orderId === currentOrderId;
+
+        if (sameOrder && parsedSession?.identityCompleted) {
+          const raw = localStorage.getItem("empathika_peserta_psikotes");
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed.tempatLahir && parsed.tanggalLahir && parsed.nama) {
+              const restoredData: IdentityData = {
+                nama: parsed.nama || "",
+                noTelepon: parsed.noTelepon || parsed.no_telepon || parsed.whatsapp || "",
+                tempatLahir: parsed.tempatLahir || "",
+                tanggalLahir: parsed.tanggalLahir || "",
+                status: parsed.status || "",
+                umur: parsed.umur ? String(parsed.umur) : "",
+                jenisKelamin: parsed.jenisKelamin || "",
+                pekerjaan: parsed.pekerjaan || "",
+                pendidikan: parsed.pendidikan || "",
+                namaOrangTua: parsed.namaOrangTua || parsed.nama_orang_tua || "",
+                noTeleponOrangTua: parsed.noTeleponOrangTua || parsed.no_telepon_orang_tua || "",
+                persetujuanWali: Boolean(parsed.persetujuanWali ?? false),
+              };
+              if (isIdentityFullyCompleted(restoredData)) {
+                setIdentityData(restoredData);
+                setIsIdentityCompleted(true);
+                return;
+              }
+            }
+          }
         }
-      } else {
-        // Jika data identitas belum lengkap, WAJIB tampilkan formulir identitas
-        setIsIdentityCompleted(false);
       }
     } catch {}
+
+    setIdentityData(emptyData);
+    setIsIdentityCompleted(false);
   }, [params.testId, searchParams]);
 
   // 1. Session Recovery: Pulihkan progres jika halaman tidak sengaja ter-refresh

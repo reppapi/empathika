@@ -8,6 +8,7 @@ import { adminService } from "@/services/admin.service"
 import { kerjaSamaService } from "@/services/kerja-sama.service"
 import { internshipService } from "@/services/internship.service"
 import { psikotesService } from "@/services/psikotes.service"
+import { isReviewRequiredPaket } from "@/features/psikotes/utils/adminPsikotesHelpers"
 import {
   getUnreadKerjaSamaCount,
   getPengajuanKerjaSama,
@@ -26,7 +27,7 @@ export const navItems: NavItem[] = [
   { name: "Pembagian Komisi", path: "/admin/pembagian" },
   { name: "Jadwal Konsultasi", path: "/admin/jadwal" },
   { name: "Event", path: "/admin/event" },
-  { name: "Psikotes", path: "/admin/psikotes" },
+  { name: "Psikotes & Asesmen", path: "/admin/psikotes" },
   { name: "Data psikolog", path: "/admin/psikolog" },
   { name: "Blog", path: "/admin/blog" },
   { name: "Layanan", path: "/admin/layanan" },
@@ -48,6 +49,7 @@ export function SidebarAdmin({ isOpen, onClose }: SidebarAdminProps) {
   const [unreadKerjaSamaCount, setUnreadKerjaSamaCount] = useState<number>(0)
   const [pendingInternshipCount, setPendingInternshipCount] = useState<number>(0)
   const [pendingPsikotesCount, setPendingPsikotesCount] = useState<number>(0)
+  const [pendingAsesmenCount, setPendingAsesmenCount] = useState<number>(0)
 
   useEffect(() => {
     setIsMounted(true)
@@ -83,32 +85,31 @@ export function SidebarAdmin({ isOpen, onClose }: SidebarAdminProps) {
   useEffect(() => {
     let isMountedFetch = true
     const updatePendingPsikotes = () => {
-      psikotesService
-        .getPeserta({ jenis_akses: "BERBAYAR" })
-        .then((res) => {
-          if (!isMountedFetch || !res?.success || !res?.data) return
-          const items = Array.isArray(res.data.items) ? res.data.items : []
-          const count = items.filter((p: any) => {
-            const lowerPaket = (p.nama_paket || "").toLowerCase()
-            const isDass =
-              lowerPaket.includes("dass") ||
-              lowerPaket.includes("depresi, kecemasan, dan stres")
-            const isNeedReview =
-              !isDass &&
-              Boolean(
-                p.perlu_review_psikolog ||
-                  lowerPaket.includes("mcmi") ||
-                  lowerPaket.includes("pola klinis") ||
-                  lowerPaket.includes("multiaxial") ||
-                  lowerPaket.includes("choci") ||
-                  lowerPaket.includes("ocd")
-              )
+      Promise.all([
+        psikotesService.getPeserta({ jenis_akses: "BERBAYAR", is_asesmen_online: false, limit: 200 }),
+        psikotesService.getPeserta({ jenis_akses: "BERBAYAR", is_asesmen_online: true, limit: 200 }),
+      ])
+        .then(([psikotesRes, asesmenRes]) => {
+          if (!isMountedFetch) return
+          const isPendingOrInReview = (p: any) =>
+            p.status === "Menunggu Review" || p.status_pengerjaan === "MENUNGGU_REVIEW"
+
+          const psikotesItems = Array.isArray(psikotesRes?.data?.items) ? psikotesRes.data.items : []
+          const psikotesCount = psikotesItems.filter((p: any) => {
+            if (p.is_asesmen_online) return false
             return (
-              isNeedReview &&
-              (p.status === "Menunggu Review" || p.status_pengerjaan === "MENUNGGU_REVIEW")
+              isReviewRequiredPaket(p.nama_paket, p.perlu_review_psikolog) &&
+              isPendingOrInReview(p)
             )
           }).length
-          setPendingPsikotesCount(count)
+
+          const asesmenItems = Array.isArray(asesmenRes?.data?.items) ? asesmenRes.data.items : []
+          const asesmenCount = asesmenItems.filter(
+            (p: any) => Boolean(p.is_asesmen_online) && isPendingOrInReview(p)
+          ).length
+
+          setPendingPsikotesCount(psikotesCount)
+          setPendingAsesmenCount(asesmenCount)
         })
         .catch(() => {})
     }
@@ -282,8 +283,8 @@ export function SidebarAdmin({ isOpen, onClose }: SidebarAdminProps) {
                   ? unreadKerjaSamaCount
                   : item.name === "Internship"
                   ? pendingInternshipCount
-                  : item.name === "Psikotes"
-                  ? pendingPsikotesCount
+                  : item.name === "Psikotes & Asesmen"
+                  ? pendingPsikotesCount + pendingAsesmenCount
                   : item.badge
 
               return (

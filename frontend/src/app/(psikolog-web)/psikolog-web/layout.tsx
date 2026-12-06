@@ -197,7 +197,7 @@ export default function PsikologWebLayout({ children }: { children: React.ReactN
   } else if (pathname?.startsWith("/psikolog-web/profile") || pathname?.startsWith("/profile") || pathname?.startsWith("/admin/psikolog-web/profile")) {
     pageTitle = "Profil Saya"
   } else if (pathname?.startsWith("/psikolog-web/review-asesmen")) {
-    pageTitle = "Review Psikotes"
+    pageTitle = "Review Psikotes & Asesmen"
   } else {
     pageTitle = "Beranda"
   }

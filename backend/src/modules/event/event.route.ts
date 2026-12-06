@@ -226,7 +226,11 @@ export default async function eventRoutes(fastify: FastifyInstance) {
       security: [{ bearerAuth: [] }],
       params: eventIdParamSchema,
       body: z.object({
-        alasan: z.string().trim().min(3, 'Alasan pembatalan minimal 3 karakter'),
+        alasan: z
+          .string()
+          .trim()
+          .min(3, 'Alasan pembatalan minimal 3 karakter')
+          .max(200, 'Alasan pembatalan maksimal 200 karakter'),
       }),
     },
     handler: controller.cancelEvent,

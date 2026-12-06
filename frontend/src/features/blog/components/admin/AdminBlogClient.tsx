@@ -28,6 +28,7 @@ export default function AdminBlogClient() {
   const router = useRouter()
   const [blogs, setBlogs] = useState<BackendBlogItem[]>([])
   const [loading, setLoading] = useState(true)
+  const [activeTab, setActiveTab] = useState<"semua" | "published" | "draft">("semua")
   const [searchQuery, setSearchQuery] = useState("")
   const [blogToDelete, setBlogToDelete] = useState<BackendBlogItem | null>(null)
   const [blogDetail, setBlogDetail] = useState<BackendBlogItem | null>(null)
@@ -36,7 +37,7 @@ export default function AdminBlogClient() {
   const fetchBlogs = () => {
     setLoading(true)
     blogService
-      .getList({ page: 1, limit: BLOG_CONSTANTS.MAX_PAGE_SIZE })
+      .getList({ page: 1, limit: BLOG_CONSTANTS.MAX_PAGE_SIZE, status: "ALL" } as any)
       .then((res) => {
         if (res?.success && Array.isArray(res.data)) {
           setBlogs(res.data)
@@ -66,16 +67,19 @@ export default function AdminBlogClient() {
     }
   }
 
-  // Filter Search
+  // Filter Tab & Search
   const filteredBlogs = useMemo(() => {
     const q = searchQuery.toLowerCase().trim()
     return blogs.filter((item) => {
+      const status = (item as any).status || "PUBLISHED"
+      if (activeTab === "published" && status !== "PUBLISHED") return false
+      if (activeTab === "draft" && status !== "DRAFT") return false
       if (!q) return true
       const matchJudul = item.judul?.toLowerCase().includes(q)
       const matchIsi = item.isi?.toLowerCase().includes(q)
       return matchJudul || matchIsi
     })
-  }, [blogs, searchQuery])
+  }, [blogs, activeTab, searchQuery])
 
   const countTotal = blogs.length
 
@@ -200,8 +204,31 @@ export default function AdminBlogClient() {
 
       {/* ── Main Table Container: Cukup Daftar Tabel & Search Saja ── */}
       <AdminTableContainer>
-        {/* Search Bar */}
-        <div className="flex justify-end mb-6">
+        {/* Tab Filter & Search Bar */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+          <div className="flex items-center gap-6 text-sm overflow-x-auto">
+            {(
+              [
+                { key: "semua", label: "Semua Blog" },
+                { key: "published", label: "Published" },
+                { key: "draft", label: "Draft" },
+              ] as const
+            ).map((tab) => (
+              <button
+                key={tab.key}
+                type="button"
+                onClick={() => setActiveTab(tab.key)}
+                className={`relative pb-2 font-bold whitespace-nowrap transition-colors cursor-pointer ${
+                  activeTab === tab.key ? "text-[#561269]" : "text-gray-600 hover:text-gray-900"
+                }`}
+              >
+                {tab.label}
+                {activeTab === tab.key && (
+                  <span className="absolute bottom-0 left-0 right-0 h-[3px] rounded-full bg-[#561269]" />
+                )}
+              </button>
+            ))}
+          </div>
           <AdminSearchInput
             placeholder="Cari judul atau isi blog..."
             value={searchQuery}

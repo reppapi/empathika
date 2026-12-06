@@ -9,6 +9,7 @@ import { CATEGORIES } from "../../data/layananData"
 import { getLayananById, updateLayananById, AdminLayananItem } from "../../data/adminLayananData"
 import { processAndUploadImage } from "@/lib/imageCompressor"
 import { layananService } from "@/services/layanan.service"
+import { psikotesService } from "@/services/psikotes.service"
 
 interface EditLayananViewProps {
   layananId: string
@@ -113,6 +114,30 @@ export default function EditLayananView({ layananId }: EditLayananViewProps) {
 
   // Tarif khusus kategori Asesmen (05): Online (Psikotes)
   const [hargaAsesmenOnline, setHargaAsesmenOnline] = useState("")
+  const [selectedPaketPsikotesId, setSelectedPaketPsikotesId] = useState("")
+  const [paketPsikotesOptions, setPaketPsikotesOptions] = useState<
+    Array<{ id: string; judul: string; status?: string }>
+  >([])
+
+  useEffect(() => {
+    if (selectedCategory !== "05") return
+    psikotesService
+      .getList({ status: "ALL", include_draft: true })
+      .then((res) => {
+        const raw = Array.isArray(res?.data) ? res.data : []
+        const paid = raw.filter(
+          (p: any) => String(p.jenis_akses || "").toUpperCase() === "BERBAYAR"
+        )
+        setPaketPsikotesOptions(
+          paid.map((p: any) => ({
+            id: String(p.id),
+            judul: String(p.judul || "Paket Psikotes"),
+            status: p.status,
+          }))
+        )
+      })
+      .catch(() => {})
+  }, [selectedCategory])
   const [imagePreview, setImagePreview] = useState<string | null>(null)
   const [successMsg, setSuccessMsg] = useState(false)
 
@@ -255,6 +280,8 @@ export default function EditLayananView({ layananId }: EditLayananViewProps) {
       const rawOnline = (t as any)?.asesmen?.online ?? (t as any)?.online
       const rawOfflineWk = (t as any)?.asesmen?.offline?.weekday ?? (t as any)?.offline?.weekday
       const rawOfflineWknd = (t as any)?.asesmen?.offline?.weekend ?? (t as any)?.offline?.weekend
+      const savedPaketId = (t as any)?.id_paket_psikotes || (t as any)?.asesmen?.id_paket_psikotes || ""
+      setSelectedPaketPsikotesId(savedPaketId ? String(savedPaketId) : "")
 
       if (rawOnline) {
         setHargaAsesmenOnline(cleanInputRaw(rawOnline))
@@ -421,7 +448,9 @@ export default function EditLayananView({ layananId }: EditLayananViewProps) {
       const offlineWknd = parseRupiahNumber(hargaWeekend)
 
       tarifTenagaAhli = {
+        id_paket_psikotes: isOnline && selectedPaketPsikotesId ? selectedPaketPsikotesId : null,
         asesmen: {
+          id_paket_psikotes: isOnline && selectedPaketPsikotesId ? selectedPaketPsikotesId : null,
           online: isOnline ? onlineVal : null,
           offline: isOffline ? {
             weekday: offlineWk,
@@ -515,7 +544,7 @@ export default function EditLayananView({ layananId }: EditLayananViewProps) {
           sessionStorage.removeItem("empathika_edit_item")
           window.dispatchEvent(new Event("layanan_updated"))
         }
-        router.push(`/admin/layanan?category=${selectedCategory}`)
+        router.push(selectedCategory === "05" ? "/admin/psikotes?tab=paket" : `/admin/layanan?category=${selectedCategory}`)
       }, 1000)
     } else {
       alert("Gagal memperbarui layanan.")
@@ -536,7 +565,7 @@ export default function EditLayananView({ layananId }: EditLayananViewProps) {
         <p className="text-gray-800 font-bold text-lg mb-2">Layanan tidak ditemukan</p>
         <p className="text-gray-500 text-sm mb-6">ID layanan tidak valid atau data sudah dihapus.</p>
         <Link
-          href={`/admin/layanan?category=${selectedCategory}`}
+          href={selectedCategory === "05" ? "/admin/psikotes?tab=paket" : `/admin/layanan?category=${selectedCategory}`}
           className="inline-flex items-center gap-2 px-6 py-2.5 bg-[#561269] text-white rounded-full text-sm font-bold shadow-sm hover:bg-[#430d52] transition-colors"
         >
           <ArrowLeft className="w-4 h-4" />
@@ -556,7 +585,7 @@ export default function EditLayananView({ layananId }: EditLayananViewProps) {
             if (typeof window !== "undefined") {
               localStorage.setItem("empathika_admin_layanan_category", selectedCategory)
             }
-            router.push(`/admin/layanan?category=${selectedCategory}`)
+            router.push(selectedCategory === "05" ? "/admin/psikotes?tab=paket" : `/admin/layanan?category=${selectedCategory}`)
           }}
           className="p-2 text-gray-600 hover:text-gray-900 hover:bg-gray-100 rounded-full transition cursor-pointer"
           title="Kembali ke Daftar Layanan"
@@ -1024,6 +1053,31 @@ export default function EditLayananView({ layananId }: EditLayananViewProps) {
                         required={false}
                       />
                     </div>
+                    <div>
+                      <label className="block text-[11px] font-semibold text-gray-700 mb-1">
+                        Instrumen / Paket Soal Online
+                      </label>
+                      <select
+                        value={selectedPaketPsikotesId}
+                        onChange={(e) => setSelectedPaketPsikotesId(e.target.value)}
+                        className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 bg-white text-xs sm:text-sm font-medium text-gray-800 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
+                      >
+                        <option value="">
+                          -- Pilih Instrumen Soal (atau Cocokkan Judul) --
+                        </option>
+                        {paketPsikotesOptions.map((paket) => (
+                          <option key={paket.id} value={paket.id}>
+                            {paket.judul}
+                            {paket.status && String(paket.status).toUpperCase() !== "PUBLISHED"
+                              ? ` (${paket.status})`
+                              : ""}
+                          </option>
+                        ))}
+                      </select>
+                      <p className="text-[11px] text-gray-500 mt-1">
+                        Pilih paket soal berbayar yang digunakan saat peserta memilih metode Asesmen Online.
+                      </p>
+                    </div>
                   </div>
                 )}
 
@@ -1238,7 +1292,7 @@ export default function EditLayananView({ layananId }: EditLayananViewProps) {
                   localStorage.setItem("empathika_admin_layanan_category", selectedCategory)
                   sessionStorage.removeItem("empathika_edit_item")
                 }
-                router.push(`/admin/layanan?category=${selectedCategory}`)
+                router.push(selectedCategory === "05" ? "/admin/psikotes?tab=paket" : `/admin/layanan?category=${selectedCategory}`)
               }}
               className="px-6 py-2.5 border border-gray-300 rounded-full text-sm font-medium text-gray-700 hover:bg-gray-50 transition cursor-pointer"
             >

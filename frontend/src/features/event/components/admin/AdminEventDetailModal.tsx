@@ -573,12 +573,16 @@ export default function AdminEventDetailModal({
 
             <div className="p-6 flex flex-col gap-4">
               <div>
-                <label htmlFor="cancel-reason-modal" className="block text-xs font-semibold text-gray-700 mb-1.5">
-                  Alasan Pembatalan <span className="text-red-500">*</span>
-                </label>
+                <div className="flex items-center justify-between mb-1.5">
+                  <label htmlFor="cancel-reason-modal" className="block text-xs font-semibold text-gray-700">
+                    Alasan Pembatalan <span className="text-red-500">*</span>
+                  </label>
+                  <span className="text-[11px] text-gray-400">{cancelReason.length}/200</span>
+                </div>
                 <textarea
                   id="cancel-reason-modal"
                   rows={3}
+                  maxLength={200}
                   value={cancelReason}
                   onChange={(e) => {
                     setCancelReason(e.target.value)

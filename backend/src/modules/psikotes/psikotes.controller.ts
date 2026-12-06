@@ -2,6 +2,10 @@
 import type { FastifyRequest, FastifyReply, FastifyInstance } from 'fastify'
 import { PsikotesService } from './psikotes.service'
 import { hasAllowedDummyToken } from '../../middlewares/dev-bypass'
+import {
+  resolveBiroIdForAccount,
+  isBookingPsikotesOwnedByBiro,
+} from '../../lib/biro-access'
 import type {
   CreatePsikotesInput,
   UpdatePsikotesInput,
@@ -24,11 +28,46 @@ export class PsikotesController {
     this.service = new PsikotesService(fastify)
   }
 
+  private isPrivilegedUser = async (request: FastifyRequest): Promise<boolean> => {
+    if (hasAllowedDummyToken(request)) return true
+    try {
+      await request.jwtVerify()
+      const role = String((request.user as { role?: string } | undefined)?.role || '').toUpperCase()
+      return role === 'ADMIN' || role === 'PSIKOLOG'
+    } catch {
+      return false
+    }
+  }
+
+  private sanitizePaidPaketForPublic = <T extends Record<string, any>>(item: T): T => {
+    const jumlahSoal = Array.isArray(item.soal_psikotes) ? item.soal_psikotes.length : 0
+    if (String(item.jenis_akses || '').toUpperCase() !== 'BERBAYAR') {
+      return { ...item, jumlah_soal: jumlahSoal }
+    }
+    return {
+      ...item,
+      jumlah_soal: jumlahSoal,
+      soal_psikotes: [],
+      interpretasi_psikotes: [],
+    }
+  }
+
   getAll = async (
     request: FastifyRequest<{ Querystring: PsikotesQueryInput }>,
     reply: FastifyReply
   ) => {
-    const data = await this.service.getAll(request.query)
+    const isPrivileged = await this.isPrivilegedUser(request)
+    const query: PsikotesQueryInput = isPrivileged
+      ? request.query
+      : {
+          ...request.query,
+          status: 'PUBLISHED',
+          include_draft: false,
+        }
+    const rawData = await this.service.getAll(query)
+    const data = isPrivileged
+      ? rawData
+      : rawData.map((item: any) => this.sanitizePaidPaketForPublic(item))
     return reply.code(200).send({
       success: true,
       message: 'Berhasil mengambil daftar paket psikotes',
@@ -37,11 +76,30 @@ export class PsikotesController {
   }
 
   getById = async (
-    request: FastifyRequest<{ Params: { id: string }; Querystring: { allowDraft?: string | boolean } }>,
+    request: FastifyRequest<{
+      Params: { id: string }
+      Querystring: { allowDraft?: string | boolean; bookingId?: string; token?: string }
+    }>,
     reply: FastifyReply
   ) => {
-    const allowDraft = request.query?.allowDraft === 'true' || request.query?.allowDraft === true
-    const data = await this.service.getById(request.params.id, allowDraft)
+    const isPrivileged = await this.isPrivilegedUser(request)
+    const allowDraft =
+      isPrivileged && (request.query?.allowDraft === 'true' || request.query?.allowDraft === true)
+    const rawData = await this.service.getById(request.params.id, allowDraft)
+    const jumlahSoal = Array.isArray(rawData.soal_psikotes) ? rawData.soal_psikotes.length : 0
+
+    let data: any = { ...rawData, jumlah_soal: jumlahSoal }
+    if (String(rawData.jenis_akses || '').toUpperCase() === 'BERBAYAR' && !isPrivileged) {
+      const bookingId = String(request.query?.bookingId || '').trim()
+      const token = String(request.query?.token || '').trim()
+      const hasTicketAccess =
+        Boolean(bookingId && token) &&
+        (await this.service.canAccessPaidQuestions(bookingId, token))
+      if (!hasTicketAccess) {
+        data = this.sanitizePaidPaketForPublic(rawData)
+      }
+    }
+
     return reply.code(200).send({
       success: true,
       message: 'Berhasil mengambil detail paket psikotes',
@@ -102,46 +160,7 @@ export class PsikotesController {
   }
 
   private async getBiroIdForUser(userId?: string): Promise<string | undefined> {
-    if (!userId) return undefined
-    try {
-      const account = await (this.fastify as any).prisma.account.findUnique({
-        where: { id: userId },
-        select: {
-          id: true,
-          id_biro: true,
-          biro: { select: { id: true } },
-          owned_biro: { select: { id: true } },
-        },
-      })
-      if (!account) {
-        const directBiro = await (this.fastify as any).prisma.biro.findUnique({
-          where: { id: userId },
-          select: { id: true },
-        })
-        return directBiro?.id
-      }
-      if (account.owned_biro && account.owned_biro.length > 0) {
-        return account.owned_biro[0].id
-      }
-      if (account.id_biro) {
-        return account.id_biro
-      }
-      if (account.biro?.id) {
-        return account.biro.id
-      }
-      const biroFound = await (this.fastify as any).prisma.biro.findFirst({
-        where: {
-          OR: [
-            { id_account: userId },
-            { id: userId },
-          ],
-        },
-        select: { id: true },
-      })
-      return biroFound?.id
-    } catch {
-      return undefined
-    }
+    return resolveBiroIdForAccount((this.fastify as any).prisma, userId)
   }
 
   private async resolveBiroIdFromRequest(request: FastifyRequest): Promise<string | undefined> {
@@ -364,8 +383,25 @@ export class PsikotesController {
       if (!isAdmin && request.headers.authorization) {
         try {
           await (request as any).jwtVerify()
-          const role = ((request as any).user as any)?.role
-          isAdmin = role === 'ADMIN' || role === 'BIRO' || role === 'PSIKOLOG'
+          const jwtUser = (request as any).user as { id?: string; role?: string } | undefined
+          const role = jwtUser?.role
+          if (role === 'ADMIN' || role === 'PSIKOLOG') {
+            isAdmin = true
+          } else if (role === 'BIRO') {
+            const biroId = await this.getBiroIdForUser(jwtUser?.id)
+            const owned = await isBookingPsikotesOwnedByBiro(
+              (this.fastify as any).prisma,
+              request.params.bookingId,
+              biroId
+            )
+            if (!owned) {
+              return reply.code(403).send({
+                success: false,
+                message: 'Akses ditolak - hasil asesmen bukan milik biro Anda',
+              })
+            }
+            isAdmin = true
+          }
         } catch {
           isAdmin = false
         }

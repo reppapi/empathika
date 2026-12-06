@@ -60,43 +60,172 @@ export const DASS42_INTERPRETASI = [
     min_skor: 0,
     max_skor: 30,
     grade: 'Normal',
-    judul: 'Kondisi Emosional Normal',
+    judul: 'Distres Psikologis Umum: Normal',
     deskripsi:
-      'Kondisi kesehatan emosional secara umum berada dalam batas normal. Keseimbangan suasana hati dan daya lenting (resiliensi) terhadap tekanan sehari-hari terjaga dengan baik.',
+      'Hasil skrining menunjukkan bahwa skor distres psikologis yang kamu peroleh berada dalam rentang normal. Berdasarkan jawaban yang kamu berikan, gejala terkait suasana hati, kecemasan, dan ketegangan secara keseluruhan berada pada tingkat yang relatif rendah.\n\nTetap jaga keseimbangan aktivitas, istirahat, dan kesehatan emosionalmu. Jika suatu saat kamu merasa membutuhkan dukungan, tidak ada salahnya untuk berbagi dengan orang yang kamu percaya.',
   },
   {
     min_skor: 31,
     max_skor: 40,
     grade: 'Ringan',
-    judul: 'Kondisi Emosional Ringan',
+    judul: 'Distres Psikologis Umum: Ringan',
     deskripsi:
-      'Terdeteksi adanya ketegangan emosional tingkat ringan. Kamu mungkin sedang mengalami beban pikiran atau kelelahan situasional yang memicu sedikit rasa lelah secara mental.',
+      'Hasil skrining menunjukkan adanya gejala distres psikologis pada kategori ringan. Kamu mungkin sedang mengalami beberapa hal yang membuat suasana hati, kecemasan, atau ketegangan terasa kurang nyaman.\n\nCobalah memberi ruang untuk beristirahat, mengenali hal-hal yang sedang membebani pikiran, dan melakukan aktivitas yang membantu kamu merasa lebih tenang. Jika keluhan terus berlangsung atau mulai mengganggu keseharian, kamu dapat mempertimbangkan untuk berkonsultasi dengan profesional.',
   },
   {
     min_skor: 41,
     max_skor: 60,
     grade: 'Sedang',
-    judul: 'Kondisi Emosional Sedang',
+    judul: 'Distres Psikologis Umum: Sedang',
     deskripsi:
-      'Kondisi emosional berada pada tingkat sedang. Kombinasi perubahan suasana hati, kecemasan, atau ketegangan mulai mempengaruhi kenyamanan aktivitas harian.',
+      'Hasil skrining menunjukkan bahwa distres psikologis yang kamu laporkan berada pada kategori sedang. Kondisi ini dapat menjadi tanda bahwa kamu sedang menghadapi tekanan emosional yang perlu mendapat perhatian.\n\nKamu bisa mulai dengan mengenali hal-hal yang membuatmu merasa terbebani, menjaga rutinitas yang mendukung kesejahteraanmu, dan berbagi cerita dengan orang yang kamu percaya. Jika keluhan terasa menetap atau mengganggu aktivitas sehari-hari, pertimbangkan untuk mencari dukungan dari psikolog.',
   },
   {
     min_skor: 61,
     max_skor: 70,
     grade: 'Berat',
-    judul: 'Kondisi Emosional Berat',
+    judul: 'Distres Psikologis Umum: Berat',
     deskripsi:
-      'Terdeteksi beban emosional yang cukup berat. Tekanan yang dialami cukup intens dan dapat mengganggu konsentrasi, produktivitas, maupun kenyamanan relasi sosial.',
+      'Hasil skrining menunjukkan bahwa distres psikologis yang kamu laporkan berada pada kategori berat. Kondisi ini menunjukkan bahwa pengalaman emosional yang kamu rasakan perlu mendapat perhatian lebih.\n\nJangan ragu untuk mencari dukungan dari orang yang kamu percaya. Kamu juga disarankan untuk berkonsultasi dengan psikolog agar dapat memahami kondisi yang sedang kamu alami dan memperoleh dukungan yang sesuai.',
   },
   {
     min_skor: 71,
     max_skor: 126,
     grade: 'Sangat Berat',
-    judul: 'Kondisi Emosional Sangat Berat',
+    judul: 'Distres Psikologis Umum: Sangat Berat',
     deskripsi:
-      'Kondisi emosional berada pada tingkat sangat intens. Kondisi ini memerlukan perhatian dan pendampingan psikologis profesional demi memulihkan kestabilan mental dan kenyamanan diri.',
+      'Hasil skrining menunjukkan bahwa distres psikologis yang kamu laporkan berada pada kategori sangat berat. Kondisi ini perlu mendapat perhatian dan dukungan yang memadai.\n\nKamu tidak harus menghadapi semuanya sendirian. Cobalah menghubungi orang yang kamu percaya dan pertimbangkan untuk segera berkonsultasi dengan psikolog atau tenaga profesional kesehatan mental agar kamu bisa mendapatkan bantuan yang sesuai.',
   },
 ]
+
+export const DASS42_SUBSCALE_INTERPRETASI = {
+  depresi: [
+    {
+      min_skor: 0,
+      max_skor: 9,
+      grade: 'Normal',
+      judul: 'Depresi: Normal',
+      deskripsi:
+        'Hasil skrining menunjukkan bahwa gejala depresi yang kamu laporkan berada dalam rentang normal. Saat ini, skor yang kamu peroleh belum menunjukkan tingkat gejala depresi yang tinggi berdasarkan kategori yang digunakan. Tetap beri perhatian pada kebutuhan emosionalmu, lakukan aktivitas yang kamu sukai, dan jaga hubungan dengan orang-orang yang membuatmu merasa nyaman.',
+    },
+    {
+      min_skor: 10,
+      max_skor: 13,
+      grade: 'Ringan',
+      judul: 'Depresi Ringan',
+      deskripsi:
+        'Hasil skrining menunjukkan adanya gejala depresi pada kategori ringan. Kamu mungkin sesekali merasa sedih, kurang bersemangat, atau kehilangan minat terhadap beberapa hal yang biasanya kamu nikmati. Cobalah menjaga rutinitas yang positif, memberi waktu untuk diri sendiri, dan berbagi cerita dengan orang yang kamu percaya. Jika perasaan tersebut terus berlangsung atau semakin mengganggu, kamu dapat mencari dukungan profesional.',
+    },
+    {
+      min_skor: 14,
+      max_skor: 20,
+      grade: 'Sedang',
+      judul: 'Depresi Sedang',
+      deskripsi:
+        'Hasil skrining menunjukkan bahwa gejala depresi yang kamu laporkan berada pada kategori sedang. Pengalaman seperti suasana hati yang menurun, berkurangnya minat, atau perasaan putus asa mungkin menjadi hal yang perlu kamu perhatikan. Berikan ruang bagi dirimu untuk memahami apa yang sedang dirasakan. Jika keluhan menetap atau mulai memengaruhi aktivitas sehari-hari, disarankan untuk berkonsultasi dengan psikolog agar memperoleh dukungan yang sesuai.',
+    },
+    {
+      min_skor: 21,
+      max_skor: 27,
+      grade: 'Berat',
+      judul: 'Depresi Berat',
+      deskripsi:
+        'Hasil skrining menunjukkan bahwa gejala depresi yang kamu laporkan berada pada kategori berat. Gejala seperti perasaan sedih yang intens, hilangnya antusiasme, atau rasa putus asa dapat menjadi pengalaman yang perlu mendapat perhatian lebih. Kamu tidak perlu menghadapinya sendirian. Cobalah berbagi dengan orang yang kamu percaya dan pertimbangkan untuk segera berkonsultasi dengan psikolog atau tenaga profesional kesehatan mental.',
+    },
+    {
+      min_skor: 28,
+      max_skor: 42,
+      grade: 'Sangat Berat',
+      judul: 'Depresi Sangat Berat',
+      deskripsi:
+        'Hasil skrining menunjukkan bahwa gejala depresi yang kamu laporkan berada pada kategori sangat berat. Kondisi ini perlu mendapatkan perhatian dan dukungan profesional. Jika memungkinkan, hubungi orang yang kamu percaya agar kamu tidak harus menghadapi situasi ini sendirian. Disarankan untuk segera berkonsultasi dengan psikolog atau tenaga profesional kesehatan mental untuk mendapatkan bantuan yang tepat.',
+    },
+  ],
+  kecemasan: [
+    {
+      min_skor: 0,
+      max_skor: 7,
+      grade: 'Normal',
+      judul: 'Kecemasan: Normal',
+      deskripsi:
+        'Hasil skrining menunjukkan bahwa gejala kecemasan yang kamu laporkan berada dalam rentang normal. Saat ini, skor yang kamu peroleh belum menunjukkan tingkat gejala kecemasan yang tinggi berdasarkan kategori yang digunakan. Tetap jaga keseimbangan aktivitas dan istirahat, serta lakukan hal-hal yang membantumu merasa nyaman dan tenang.',
+    },
+    {
+      min_skor: 8,
+      max_skor: 9,
+      grade: 'Ringan',
+      judul: 'Kecemasan Ringan',
+      deskripsi:
+        'Hasil skrining menunjukkan adanya gejala kecemasan pada kategori ringan. Kamu mungkin sesekali merasa gugup, khawatir, atau mengalami ketegangan dalam situasi tertentu. Cobalah meluangkan waktu untuk beristirahat, melakukan latihan pernapasan, dan mengenali situasi yang membuatmu merasa cemas. Jika keluhan terus berlangsung atau terasa mengganggu, kamu dapat mempertimbangkan untuk mencari dukungan profesional.',
+    },
+    {
+      min_skor: 10,
+      max_skor: 14,
+      grade: 'Sedang',
+      judul: 'Kecemasan Sedang',
+      deskripsi:
+        'Hasil skrining menunjukkan bahwa gejala kecemasan yang kamu laporkan berada pada kategori sedang. Kamu mungkin mengalami kekhawatiran, ketegangan, atau sensasi fisik seperti jantung berdebar dan sulit bernapas dalam situasi tertentu. Cobalah mengenali pemicu kecemasan dan memberi waktu bagi dirimu untuk menenangkan diri. Jika gejala terasa menetap atau mengganggu aktivitas sehari-hari, pertimbangkan untuk berkonsultasi dengan psikolog.',
+    },
+    {
+      min_skor: 15,
+      max_skor: 19,
+      grade: 'Berat',
+      judul: 'Kecemasan Berat',
+      deskripsi:
+        'Hasil skrining menunjukkan bahwa gejala kecemasan yang kamu laporkan berada pada kategori berat. Pengalaman seperti rasa khawatir yang intens, ketegangan, atau sensasi fisik yang tidak nyaman mungkin perlu mendapat perhatian lebih. Kamu dapat mencoba berbagi cerita dengan orang yang kamu percaya dan mencari bantuan profesional untuk memahami serta mengelola kecemasan yang kamu alami.',
+    },
+    {
+      min_skor: 20,
+      max_skor: 42,
+      grade: 'Sangat Berat',
+      judul: 'Kecemasan Sangat Berat',
+      deskripsi:
+        'Hasil skrining menunjukkan bahwa gejala kecemasan yang kamu laporkan berada pada kategori sangat berat. Kondisi ini perlu mendapat perhatian dan dukungan yang memadai. Kamu tidak harus menghadapinya sendirian. Cobalah menghubungi orang yang kamu percaya dan pertimbangkan untuk segera berkonsultasi dengan psikolog atau tenaga profesional kesehatan mental.',
+    },
+  ],
+  stres: [
+    {
+      min_skor: 0,
+      max_skor: 14,
+      grade: 'Normal',
+      judul: 'Stres: Normal',
+      deskripsi:
+        'Hasil skrining menunjukkan bahwa gejala stres yang kamu laporkan berada dalam rentang normal. Saat ini, skor yang kamu peroleh belum menunjukkan tingkat gejala stres yang tinggi berdasarkan kategori yang digunakan. Tetap jaga keseimbangan antara aktivitas dan istirahat, serta luangkan waktu untuk melakukan hal-hal yang membantu kamu merasa lebih rileks.',
+    },
+    {
+      min_skor: 15,
+      max_skor: 18,
+      grade: 'Ringan',
+      judul: 'Stres Ringan',
+      deskripsi:
+        'Hasil skrining menunjukkan adanya gejala stres pada kategori ringan. Kamu mungkin sesekali merasa tegang, mudah kesal, atau kurang sabar ketika menghadapi situasi tertentu. Cobalah memberi waktu untuk beristirahat, mengatur aktivitas, dan melakukan hal-hal yang membantumu merasa lebih tenang. Jika keluhan terus berlangsung, kamu dapat mempertimbangkan untuk mencari dukungan.',
+    },
+    {
+      min_skor: 19,
+      max_skor: 25,
+      grade: 'Sedang',
+      judul: 'Stres Sedang',
+      deskripsi:
+        'Hasil skrining menunjukkan bahwa gejala stres yang kamu laporkan berada pada kategori sedang. Kamu mungkin mengalami ketegangan, mudah merasa kesal, atau kesulitan untuk bersantai ketika menghadapi berbagai tuntutan. Cobalah mengenali hal-hal yang membuatmu tertekan dan memberi ruang untuk pemulihan. Jika stres mulai terasa menetap atau mengganggu keseharian, kamu dapat berkonsultasi dengan psikolog.',
+    },
+    {
+      min_skor: 26,
+      max_skor: 33,
+      grade: 'Berat',
+      judul: 'Stres Berat',
+      deskripsi:
+        'Hasil skrining menunjukkan bahwa gejala stres yang kamu laporkan berada pada kategori berat. Pengalaman seperti ketegangan yang meningkat, mudah tersinggung, atau kesulitan menenangkan diri mungkin perlu mendapat perhatian lebih. Kamu bisa mulai dengan mengurangi beban yang memungkinkan untuk dikelola, menjaga waktu istirahat, dan berbagi cerita dengan orang yang kamu percaya. Jika keluhan terus berlangsung, pertimbangkan untuk mencari dukungan profesional.',
+    },
+    {
+      min_skor: 34,
+      max_skor: 42,
+      grade: 'Sangat Berat',
+      judul: 'Stres Sangat Berat',
+      deskripsi:
+        'Hasil skrining menunjukkan bahwa gejala stres yang kamu laporkan berada pada kategori sangat berat. Kondisi ini perlu mendapat perhatian agar kamu bisa memperoleh dukungan yang sesuai. Cobalah untuk tidak menghadapi semuanya sendirian. Berbagi dengan orang yang kamu percaya dan berkonsultasi dengan psikolog dapat menjadi langkah untuk memahami serta mengelola tekanan yang sedang kamu alami.',
+    },
+  ],
+}
 
 // ============================================================================
 // SEEDER FUNCTION: DASS-42
@@ -120,9 +249,9 @@ export async function seedDASS42(prisma: PrismaClient) {
   })
   console.log(`    ✓ AlatUkur: ${alatUkurDASS42.nama} (${alatUkurDASS42.kode})`)
 
-  // 2. Produk Paket DASS-42 (Berbayar)
-  console.log('\n--- Menyemai Produk Paket DASS-42 (Berbayar) ---')
-  const judulPaketDASS42 = 'Tes Depresi, Kecemasan, dan Stres'
+  // 2. Produk Paket DASS-42 (Gratis)
+  console.log('\n--- Menyemai Produk Paket DASS-42 (Gratis) ---')
+  const judulPaketDASS42 = 'Tes Depresi, Kecemasan & Stres (DASS-42)'
   let paketDASS42 = await prisma.paketPsikotes.findFirst({
     where: {
       OR: [
@@ -136,8 +265,8 @@ export async function seedDASS42(prisma: PrismaClient) {
   const paketDASS42Payload = {
     judul: judulPaketDASS42,
     id_alat_ukur: alatUkurDASS42.id,
-    jenis_akses: JenisAksesPsikotes.BERBAYAR,
-    harga: 49000,
+    jenis_akses: JenisAksesPsikotes.GRATIS,
+    harga: 0,
     banner_url: '/images/psikotes/banner-dass42.jpg',
     tentang_tes:
       'Setiap orang bisa mengalami tekanan emosional dengan cara yang berbeda. Tes ini membantu memberikan gambaran tentang tiga aspek, yaitu depresi, kecemasan, dan stres. Kamu dapat mengenali pengalaman seperti perasaan sedih, ketegangan, kekhawatiran, hingga kesulitan untuk merasa tenang dalam menghadapi berbagai situasi.',
@@ -155,7 +284,7 @@ export async function seedDASS42(prisma: PrismaClient) {
       data: paketDASS42Payload,
     })
   }
-  console.log(`    ✓ Paket: ${paketDASS42.judul} (Berbayar - Rp ${Number(paketDASS42.harga).toLocaleString('id-ID')})`)
+  console.log(`    ✓ Paket: ${paketDASS42.judul} (Gratis)`)
 
   // 3. 42 Butir Soal & 168 Opsi Jawaban DASS-42
   for (const q of DASS42_SOAL) {

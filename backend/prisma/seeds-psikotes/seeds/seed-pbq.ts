@@ -173,8 +173,8 @@ export async function seedPBQ(prisma: PrismaClient) {
   })
   console.log(`    ✓ AlatUkur: ${alatUkur.nama} (${alatUkur.kode})`)
 
-  // 2. Produk Paket PBQ (Gratis — interpretasi belum disemai menunggu acuan resmi klien)
-  const judulPaket = 'Tes Keyakinan dan Pola Kepribadian'
+  // 2. Produk Paket PBQ (Berbayar - Rp 75.000, perlu review psikolog)
+  const judulPaket = 'Tes Pola Kepribadian (PBQ)'
   let paket = await prisma.paketPsikotes.findFirst({
     where: {
       OR: [
@@ -189,12 +189,13 @@ export async function seedPBQ(prisma: PrismaClient) {
   const paketPayload = {
     judul: judulPaket,
     id_alat_ukur: alatUkur.id,
-    jenis_akses: JenisAksesPsikotes.GRATIS,
-    harga: 0,
+    jenis_akses: JenisAksesPsikotes.BERBAYAR,
+    harga: 75000,
     banner_url: '/images/psikotes/banner-default.jpg',
     tentang_tes:
       'Cara kita memandang diri sendiri, orang lain, dan lingkungan dapat memengaruhi bagaimana kita menjalani kehidupan. Tes ini mengeksplorasi berbagai keyakinan yang berkaitan dengan pola kepribadian, termasuk cara seseorang memahami dirinya, menjalin hubungan, dan menyikapi situasi di sekitarnya.',
     status: 'PUBLISHED',
+    perlu_review_psikolog: true,
   }
 
   if (paket) {
@@ -207,7 +208,7 @@ export async function seedPBQ(prisma: PrismaClient) {
       data: paketPayload,
     })
   }
-  console.log(`    ✓ Paket: ${paket.judul} (Gratis)`)
+  console.log(`    ✓ Paket: ${paket.judul} (Berbayar - Rp ${Number(paket.harga).toLocaleString('id-ID')})`)
 
   // 3. 126 Butir Soal & 630 Pilihan Jawaban (0–4) secara efisien dan idempotent
   const existingSoal = await prisma.soalPsikotes.findMany({

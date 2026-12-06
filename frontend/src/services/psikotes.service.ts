@@ -9,6 +9,8 @@ export interface PaketPsikotesApiResponse {
   banner_url?: string | null
   tentang_tes?: string | null
   status: "PUBLISHED" | "DRAFT"
+  perlu_review_psikolog?: boolean
+  jumlah_soal?: number
   createdAt: string
   updatedAt: string
   alat_ukur?: {
@@ -155,6 +157,7 @@ export interface ReviewPsikotesItem {
   is_stale_claim?: boolean
   kode_akses: string | null
   nama_paket: string
+  is_asesmen_online?: boolean
   nama_biro?: string | null
   is_biro?: boolean
   jenis_akses: string
@@ -197,7 +200,10 @@ export const psikotesService = {
   getList: (params?: { search?: string; status?: string; jenis_akses?: string; include_draft?: boolean | string }) =>
     apiClient.get<{ success: boolean; message: string; data: PaketPsikotesApiResponse[] }>("/psikotes", { params }).then((r) => r.data),
 
-  getById: (testId: string, params?: { allowDraft?: boolean | string }) =>
+  getById: (
+    testId: string,
+    params?: { allowDraft?: boolean | string; bookingId?: string; token?: string }
+  ) =>
     apiClient.get<{ success: boolean; message: string; data: PaketPsikotesApiResponse }>(`/psikotes/${testId}`, { params }).then((r) => r.data),
 
   create: (data: any) =>
@@ -212,7 +218,7 @@ export const psikotesService = {
   submitJawaban: (testId: string, payload: SubmitPsikotesPayload) =>
     apiClient.post<{ success: boolean; message: string; data: SubmitPsikotesResult }>(`/psikotes/${testId}/submit`, payload).then((r) => r.data),
 
-  getPeserta: (params?: { search?: string; jenis_akses?: string; id_paket?: string; page?: number; limit?: number }) =>
+  getPeserta: (params?: { search?: string; jenis_akses?: string; id_paket?: string; is_asesmen_online?: boolean; page?: number; limit?: number }) =>
     apiClient
       .get<{
         success: boolean

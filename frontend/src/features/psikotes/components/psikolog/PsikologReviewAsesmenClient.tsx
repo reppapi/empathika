@@ -53,9 +53,11 @@ export default function PsikologReviewAsesmenClient() {
       });
   }, [user]);
 
-  // Filter & Search (2 Tab: Perlu Ditelaah, Selesai)
+  // Filter & Search (2 Tab: Perlu Ditelaah, Selesai + Filter Jenis Layanan)
   type TabReview = "PERLU_DITELAAH" | "SELESAI";
+  type CategoryFilter = "ALL" | "PSIKOTES" | "ASESMEN";
   const [activeTab, setActiveTab] = useState<TabReview>("PERLU_DITELAAH");
+  const [categoryFilter, setCategoryFilter] = useState<CategoryFilter>("ALL");
   const [searchQuery, setSearchQuery] = useState("");
 
   // Toast State
@@ -159,6 +161,12 @@ export default function PsikologReviewAsesmenClient() {
 
     let items = data.items.filter((i) => isMyItem(i));
 
+    if (categoryFilter === "PSIKOTES") {
+      items = items.filter((i) => !i.is_asesmen_online);
+    } else if (categoryFilter === "ASESMEN") {
+      items = items.filter((i) => Boolean(i.is_asesmen_online));
+    }
+
     if (searchQuery.trim()) {
       const q = searchQuery.toLowerCase().trim();
       items = items.filter(
@@ -189,7 +197,7 @@ export default function PsikologReviewAsesmenClient() {
       const timeB = new Date(b.tanggal_review || b.tanggal_pengerjaan).getTime();
       return timeB - timeA;
     });
-  }, [data?.items, activeTab, searchQuery, isMyItem]);
+  }, [data?.items, activeTab, categoryFilter, searchQuery, isMyItem]);
 
   // Statistik masing-masing tab sesuai tugas yang diberikan Admin
   const myCounts = useMemo(() => {
@@ -359,6 +367,30 @@ export default function PsikologReviewAsesmenClient() {
             </button>
           </div>
 
+          {/* Filter Jenis Layanan: Semua | Psikotes | Asesmen */}
+          <div className="flex items-center gap-1 p-1.5 bg-gray-100/90 rounded-2xl w-fit border border-gray-200/80 shadow-inner shrink-0">
+            {(
+              [
+                { id: "ALL", label: "Semua" },
+                { id: "PSIKOTES", label: "Psikotes" },
+                { id: "ASESMEN", label: "Asesmen" },
+              ] as const
+            ).map((opt) => (
+              <button
+                key={opt.id}
+                type="button"
+                onClick={() => setCategoryFilter(opt.id)}
+                className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
+                  categoryFilter === opt.id
+                    ? "bg-white text-gray-900 shadow-xs"
+                    : "text-gray-600 hover:text-gray-900"
+                }`}
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
+
           {/* Search Box & Refresh Icon */}
           <div className="flex items-center gap-2 w-full xl:w-auto">
             <div className="relative flex-1 xl:w-80">
@@ -406,7 +438,7 @@ export default function PsikologReviewAsesmenClient() {
           </div>
         )}
 
-        <div className="overflow-x-auto admin-table-scrollbar max-h-[520px] overflow-y-auto">
+        <div className="overflow-x-auto admin-table-scrollbar max-h-[400px] overflow-y-auto">
           <table className="w-full text-left text-xs">
             <thead className="sticky top-0 z-10 bg-[#FAF8FB] text-gray-600 font-bold uppercase tracking-wider border-b border-gray-200">
               <tr>
@@ -479,7 +511,7 @@ export default function PsikologReviewAsesmenClient() {
                             className="text-[10px] text-gray-500 font-medium truncate max-w-[150px]"
                             title={`Asal: ${item.nama_biro || "Empathika (Pusat)"}`}
                           >
-                            • {item.nama_biro || "Empathika (Pusat)"}
+                            • {item.is_asesmen_online ? "Asesmen Online" : "Psikotes"} • {item.nama_biro || "Empathika (Pusat)"}
                           </span>
                         </div>
                       </td>

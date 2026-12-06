@@ -53,6 +53,10 @@ export class PsikotesRepository {
     return this.paketRepo.findById(id, allowDraft)
   }
 
+  async canAccessPaidQuestions(bookingId: string, token: string): Promise<boolean> {
+    return this.bookingRepo.canAccessPaidQuestions(bookingId, token)
+  }
+
   async create(data: CreatePsikotesInput) {
     return this.paketRepo.create(data)
   }

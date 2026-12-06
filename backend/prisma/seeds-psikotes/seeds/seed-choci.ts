@@ -775,7 +775,7 @@ export async function seedCHOCI(prisma: PrismaClient) {
 
   // 2. Produk Paket CHOCI-R (Berbayar)
   console.log('\n--- Menyemai Produk Paket CHOCI-R (Berbayar) ---')
-  const judulPaket = 'Tes Gejala OCD Anak dan Remaja (CHOCI-R)'
+  const judulPaket = 'Tes Gejala OCD Anak & Remaja (CHOCI-R)'
   let paket = await prisma.paketPsikotes.findFirst({
     where: {
       OR: [

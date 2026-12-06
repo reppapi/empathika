@@ -8,6 +8,7 @@ import { CATEGORIES } from "../../data/layananData"
 import { addLayanan } from "../../data/adminLayananData"
 import { processAndUploadImage } from "@/lib/imageCompressor"
 import { layananService } from "@/services/layanan.service"
+import { psikotesService } from "@/services/psikotes.service"
 function parseRupiahNumber(val: any): number {
   if (typeof val === "number") return isNaN(val) ? 0 : val
   if (!val) return 0
@@ -75,11 +76,12 @@ export default function TambahLayananView() {
   const router = useRouter()
   const searchParams = useSearchParams()
   const initialCategory = (() => {
+    const allowedTambah = ["01", "03", "04"]
     const fromParam = searchParams ? searchParams.get("category") : null
-    if (fromParam) return fromParam
+    if (fromParam && allowedTambah.includes(fromParam)) return fromParam
     if (typeof window !== "undefined") {
       const saved = localStorage.getItem("empathika_admin_layanan_category")
-      if (saved) return saved
+      if (saved && allowedTambah.includes(saved)) return saved
     }
     return "01"
   })()
@@ -96,6 +98,30 @@ export default function TambahLayananView() {
 
   // Tarif khusus kategori Asesmen (05): Online (Psikotes) tanpa weekday/weekend
   const [hargaAsesmenOnline, setHargaAsesmenOnline] = useState("")
+  const [selectedPaketPsikotesId, setSelectedPaketPsikotesId] = useState("")
+  const [paketPsikotesOptions, setPaketPsikotesOptions] = useState<
+    Array<{ id: string; judul: string; status?: string }>
+  >([])
+
+  useEffect(() => {
+    if (selectedCategory !== "05") return
+    psikotesService
+      .getList({ status: "ALL", include_draft: true })
+      .then((res) => {
+        const raw = Array.isArray(res?.data) ? res.data : []
+        const paid = raw.filter(
+          (p: any) => String(p.jenis_akses || "").toUpperCase() === "BERBAYAR"
+        )
+        setPaketPsikotesOptions(
+          paid.map((p: any) => ({
+            id: String(p.id),
+            judul: String(p.judul || "Paket Psikotes"),
+            status: p.status,
+          }))
+        )
+      })
+      .catch(() => {})
+  }, [selectedCategory])
 
   // Tarif spesifik per Tenaga Ahli (khusus kategori Konsultasi: 01)
   const [tarifPsikologWeekday, setTarifPsikologWeekday] = useState("")
@@ -261,7 +287,9 @@ export default function TambahLayananView() {
       const offlineWknd = parseRupiahNumber(hargaWeekend)
 
       tarifTenagaAhli = {
+        id_paket_psikotes: isOnline && selectedPaketPsikotesId ? selectedPaketPsikotesId : null,
         asesmen: {
+          id_paket_psikotes: isOnline && selectedPaketPsikotesId ? selectedPaketPsikotesId : null,
           online: isOnline ? onlineVal : null,
           offline: isOffline ? {
             weekday: offlineWk,
@@ -350,7 +378,7 @@ export default function TambahLayananView() {
         localStorage.setItem("empathika_admin_layanan_category", selectedCategory)
         window.dispatchEvent(new Event("layanan_updated"))
       }
-      router.push(`/admin/layanan?category=${selectedCategory}`)
+      router.push(selectedCategory === "05" ? "/admin/psikotes?tab=paket" : `/admin/layanan?category=${selectedCategory}`)
     }, 1200)
   }
 
@@ -364,7 +392,7 @@ export default function TambahLayananView() {
             if (typeof window !== "undefined") {
               localStorage.setItem("empathika_admin_layanan_category", selectedCategory)
             }
-            router.push(`/admin/layanan?category=${selectedCategory}`)
+            router.push(selectedCategory === "05" ? "/admin/psikotes?tab=paket" : `/admin/layanan?category=${selectedCategory}`)
           }}
           className="flex h-9 w-9 items-center justify-center rounded-full text-gray-500 hover:bg-gray-100 hover:text-[#561269] transition-colors cursor-pointer"
           aria-label="Kembali"
@@ -422,7 +450,7 @@ export default function TambahLayananView() {
                 }}
                 className="w-full px-4 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-1 focus:ring-[#561269] focus:border-[#561269] bg-white cursor-pointer"
               >
-                {CATEGORIES.filter((cat) => ["01", "03", "04", "05"].includes(cat.id)).map((cat) => (
+                {CATEGORIES.filter((cat) => ["01", "03", "04"].includes(cat.id)).map((cat) => (
                   <option key={cat.id} value={cat.id}>
                     {cat.title}
                   </option>
@@ -838,6 +866,31 @@ export default function TambahLayananView() {
                         required={false}
                       />
                     </div>
+                    <div>
+                      <label className="block text-[11px] font-semibold text-gray-700 mb-1">
+                        Instrumen / Paket Soal Online
+                      </label>
+                      <select
+                        value={selectedPaketPsikotesId}
+                        onChange={(e) => setSelectedPaketPsikotesId(e.target.value)}
+                        className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 bg-white text-xs sm:text-sm font-medium text-gray-800 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
+                      >
+                        <option value="">
+                          -- Pilih Instrumen Soal (atau Cocokkan Judul) --
+                        </option>
+                        {paketPsikotesOptions.map((paket) => (
+                          <option key={paket.id} value={paket.id}>
+                            {paket.judul}
+                            {paket.status && String(paket.status).toUpperCase() !== "PUBLISHED"
+                              ? ` (${paket.status})`
+                              : ""}
+                          </option>
+                        ))}
+                      </select>
+                      <p className="text-[11px] text-gray-500 mt-1">
+                        Pilih paket soal berbayar yang digunakan saat peserta memilih metode Asesmen Online.
+                      </p>
+                    </div>
                   </div>
                 )}
 
@@ -1053,7 +1106,7 @@ export default function TambahLayananView() {
                 if (typeof window !== "undefined") {
                   localStorage.setItem("empathika_admin_layanan_category", selectedCategory)
                 }
-                router.push(`/admin/layanan?category=${selectedCategory}`)
+                router.push(selectedCategory === "05" ? "/admin/psikotes?tab=paket" : `/admin/layanan?category=${selectedCategory}`)
               }}
               className="px-6 py-2.5 border border-gray-300 rounded-full text-xs sm:text-sm font-bold text-gray-700 hover:bg-gray-50 transition-all cursor-pointer active:scale-95"
             >
