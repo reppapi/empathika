@@ -48,6 +48,28 @@ export function usePsikologScheduleData({
 }: ScheduleDataProps) {
   const [bookedSessions, setBookedSessions] = useState<BookedSession[]>(INITIAL_BOOKINGS)
   const isFetchingRef = useRef(false)
+  const latestParamsRef = useRef({
+    user,
+    resolveActivePsikolog,
+    setActivePsikolog,
+    resolvedPsikologId,
+    resolvedPsikologName,
+    resolvedAccountId,
+    date,
+    deletedCustomSlots,
+    setTimeSlots,
+  })
+  latestParamsRef.current = {
+    user,
+    resolveActivePsikolog,
+    setActivePsikolog,
+    resolvedPsikologId,
+    resolvedPsikologName,
+    resolvedAccountId,
+    date,
+    deletedCustomSlots,
+    setTimeSlots,
+  }
 
   // Indikator tanggal yang sudah memiliki jadwal aktif
   const datesWithSchedules = useMemo(() => {
@@ -85,10 +107,22 @@ export function usePsikologScheduleData({
     isFetchingRef.current = true
 
     try {
-      const currentPsi = resolveActivePsikolog()
+      const {
+        user: curUser,
+        resolveActivePsikolog: curResolveActivePsikolog,
+        setActivePsikolog: curSetActivePsikolog,
+        resolvedPsikologId: curResolvedPsikologId,
+        resolvedPsikologName: curResolvedPsikologName,
+        resolvedAccountId: curResolvedAccountId,
+        date: curDate,
+        deletedCustomSlots: curDeletedCustomSlots,
+        setTimeSlots: curSetTimeSlots,
+      } = latestParamsRef.current
+
+      const currentPsi = curResolveActivePsikolog()
       const effectivePsikologId = currentPsi?.id || ""
       const effectivePsikologName =
-        currentPsi?.nama_gelar || (currentPsi as any)?.account?.nama || user?.name || "Tenaga Ahli"
+        currentPsi?.nama_gelar || (currentPsi as any)?.account?.nama || curUser?.name || "Tenaga Ahli"
 
       let res: any = null
       try {
@@ -98,7 +132,7 @@ export function usePsikologScheduleData({
       }
 
       if (res && res.psikolog) {
-        setActivePsikolog((prev: any) =>
+        curSetActivePsikolog((prev: any) =>
           prev?.id === res.psikolog.id &&
           prev?.nama_gelar === res.psikolog.nama_gelar &&
           prev?.kategori === res.psikolog.kategori
@@ -113,7 +147,7 @@ export function usePsikologScheduleData({
           }
         }
       } else if (currentPsi) {
-        setActivePsikolog((prev: any) => prev || currentPsi)
+        curSetActivePsikolog((prev: any) => prev || currentPsi)
       }
 
       const sessionMap = new Map<string, BookedSession>()
@@ -161,11 +195,11 @@ export function usePsikologScheduleData({
       }
 
       const hasPsikologSlots = Boolean(res && Array.isArray(res.slots))
-      const isPsikologRole = (user?.role || "").toUpperCase() === "PSIKOLOG"
+      const isPsikologRole = (curUser?.role || "").toUpperCase() === "PSIKOLOG"
 
       if (!hasPsikologSlots && !isPsikologRole) {
         try {
-          const adminRes: any = await adminService.getJadwal({ date: date ? formatDateKey(date) : undefined })
+          const adminRes: any = await adminService.getJadwal({ date: curDate ? formatDateKey(curDate) : undefined })
         if (adminRes) {
           if (Array.isArray(adminRes.todaySessions)) {
             adminRes.todaySessions.forEach((t: any) => {
@@ -177,9 +211,9 @@ export function usePsikologScheduleData({
 
               const isMatch = matchPsikologSession(
                 { idPsikolog: t.idPsikolog || t.id_psikolog, psikolog: t.psikolog },
-                resolvedPsikologId,
-                resolvedPsikologName,
-                resolvedAccountId
+                curResolvedPsikologId,
+                curResolvedPsikologName,
+                curResolvedAccountId
               )
 
               if (isMatch && t.tanggal && t.waktuRange) {
@@ -411,8 +445,8 @@ export function usePsikologScheduleData({
       setBookedSessions(allSessions)
 
       allSessions.forEach((s) => {
-        if (s.waktu && !deletedCustomSlots.includes(s.waktu)) {
-          setTimeSlots((prev) => (prev.includes(s.waktu) ? prev : [...prev, s.waktu].sort()))
+        if (s.waktu && !curDeletedCustomSlots.includes(s.waktu)) {
+          curSetTimeSlots((prev) => (prev.includes(s.waktu) ? prev : [...prev, s.waktu].sort()))
         }
       })
     } catch (err: any) {
@@ -420,21 +454,11 @@ export function usePsikologScheduleData({
     } finally {
       isFetchingRef.current = false
     }
-  }, [
-    date,
-    deletedCustomSlots,
-    user,
-    resolveActivePsikolog,
-    resolvedPsikologId,
-    resolvedPsikologName,
-    resolvedAccountId,
-    setActivePsikolog,
-    setTimeSlots,
-  ])
+  }, [])
 
   useEffect(() => {
     loadScheduleForPsikolog()
-  }, [loadScheduleForPsikolog, currentWeekMonday])
+  }, [loadScheduleForPsikolog, currentWeekMonday, date])
 
   useEffect(() => {
     const handleSyncCancelled = (e?: any) => {
