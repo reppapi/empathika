@@ -22,6 +22,7 @@ export const bookingService = {
     waktu?: string
     tipe_jadwal?: string
     id_psikolog?: string
+    metode?: string
   }) => apiClient.get("/booking/check-slot", { params }).then((r) => r.data),
 }
 

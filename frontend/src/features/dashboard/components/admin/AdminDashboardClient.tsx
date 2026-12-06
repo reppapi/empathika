@@ -1,7 +1,7 @@
 "use client"
 
 import React, { useState, useEffect, useCallback } from "react"
-import { Calendar, Plus, CheckCircle2, Wallet, Users, Sparkles, Clock, FileText } from "lucide-react"
+import { Calendar, Plus, CheckCircle2, Wallet, Users, Sparkles, Clock } from "lucide-react"
 
 import ModalTambahSesi, { NewSessionData } from "./ModalTambahSesi"
 import DashboardStatCards from "./DashboardStatCards"
@@ -14,7 +14,7 @@ import { TodaySessionItem, RecentTransactionItem, MetricItem, AgendaItem } from 
 import { adminService } from "@/services/admin.service"
 
 export default function AdminDashboardClient() {
-  // 1. Ambil 5 kartu metrik ringkasan operasional real-time dari database
+  // 1. Ambil 4 kartu metrik ringkasan operasional real-time dari database
   const [metrics, setMetrics] = useState<MetricItem[]>([])
   const [metricsLoading, setMetricsLoading] = useState(true)
   const [metricsError, setMetricsError] = useState<string | null>(null)
@@ -39,7 +39,7 @@ export default function AdminDashboardClient() {
   const [isModalOpen, setIsModalOpen] = useState(false)
   const [notification, setNotification] = useState<string | null>(null)
 
-  // Muat 5 kartu metrik ringkasan operasional murni dari Database
+  // Muat 4 kartu metrik ringkasan operasional murni dari Database
   const fetchMetrics = useCallback(() => {
     setMetricsLoading(true)
     setMetricsError(null)
@@ -54,13 +54,6 @@ export default function AdminDashboardClient() {
               change: res.pendapatanBulanIni.change,
               icon: Wallet,
               color: res.pendapatanBulanIni.color || "#5D205E",
-            },
-            {
-              title: res.menungguReview?.title || res.totalKlienAktif?.title || "Menunggu Review",
-              value: res.menungguReview?.value || (res.totalKlienAktif?.value ? `${String(res.totalKlienAktif.value).replace(/[^0-9]/g, '') || 0} Tes` : "0 Tes"),
-              change: res.menungguReview?.change || "Perlu ditinjau psikolog",
-              icon: FileText,
-              color: res.menungguReview?.color || res.totalKlienAktif?.color || "#5D205E",
             },
             {
               title: res.sesiKonselingSelesai.title,

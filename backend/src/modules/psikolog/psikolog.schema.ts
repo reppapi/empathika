@@ -4,9 +4,11 @@ export {
   getJadwalTersediaQuerySchema,
   getJadwalPsikologMeQuerySchema,
   createJadwalSlotSchema,
+  createBulkJadwalSlotSchema,
   type GetJadwalTersediaQuery,
   type GetJadwalPsikologMeQuery,
   type CreateJadwalSlotInput,
+  type CreateBulkJadwalSlotInput,
 } from '../booking/booking.schema'
 
 export const getAllPsikologQuerySchema = z.object({

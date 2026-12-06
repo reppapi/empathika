@@ -117,6 +117,7 @@ export class AdminRepository {
           }),
     }
 
+    const retentionCutoffDate = new Date(Date.now() - 90 * 24 * 60 * 60 * 1000)
     const pendingReviewWhere: Prisma.BookingPsikotesWhereInput = {
       status_pengerjaan: 'MENUNGGU_REVIEW',
       paket: { is: { jenis_akses: 'BERBAYAR' } },
@@ -125,6 +126,14 @@ export class AdminRepository {
         { id_transaksi: { not: null } },
         { hasil_tes: { isNot: null } },
         { peserta_psikotes: { isNot: null } },
+      ],
+      AND: [
+        {
+          OR: [
+            { hasil_tes: { is: { tanggal_selesai: { gte: retentionCutoffDate } } } },
+            { hasil_tes: { is: null }, createdAt: { gte: retentionCutoffDate } },
+          ],
+        },
       ],
     }
 
@@ -148,17 +157,7 @@ export class AdminRepository {
           status_pembayaran: 'PAID',
           ...validBookingFilter,
           ...biroFilter,
-          AND: [
-            {
-              OR: [
-                { tanggal_bayar: { gte: monthStart, lte: monthEnd } },
-                {
-                  tanggal_bayar: null,
-                  createdAt: { gte: monthStart, lte: monthEnd },
-                },
-              ],
-            },
-          ],
+          tanggal_bayar: { gte: monthStart, lte: monthEnd },
         },
       }),
       // 1b. Pendapatan bulan lalu
@@ -168,17 +167,7 @@ export class AdminRepository {
           status_pembayaran: 'PAID',
           ...validBookingFilter,
           ...biroFilter,
-          AND: [
-            {
-              OR: [
-                { tanggal_bayar: { gte: lastMonthStart, lte: lastMonthEnd } },
-                {
-                  tanggal_bayar: null,
-                  createdAt: { gte: lastMonthStart, lte: lastMonthEnd },
-                },
-              ],
-            },
-          ],
+          tanggal_bayar: { gte: lastMonthStart, lte: lastMonthEnd },
         },
       }),
       // 2a. Total klien aktif

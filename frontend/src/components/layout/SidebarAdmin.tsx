@@ -25,7 +25,7 @@ export const navItems: NavItem[] = [
   { name: "Ringkasan Operasional", path: "/admin" },
   { name: "Transaksi", path: "/admin/transaksi" },
   { name: "Pembagian Komisi", path: "/admin/pembagian" },
-  { name: "Jadwal & Sesi", path: "/admin/jadwal" },
+  { name: "Jadwal Konsultasi", path: "/admin/jadwal" },
   { name: "Event", path: "/admin/event" },
   { name: "Psikotes & Asesmen", path: "/admin/psikotes" },
   { name: "Data psikolog", path: "/admin/psikolog" },

@@ -112,7 +112,7 @@ export default function AdminBiroLayout({ children }: { children: React.ReactNod
   // Menentukan judul navbar berdasarkan URL
   let pageTitle = "Ringkasan Operasional"
   if (pathname === "/admin-biro") pageTitle = "Ringkasan Operasional"
-  else if (pathname?.startsWith("/admin-biro/jadwal")) pageTitle = "Jadwal dan Sesi"
+  else if (pathname?.startsWith("/admin-biro/jadwal")) pageTitle = "Jadwal Konsultasi"
   else if (pathname?.startsWith("/admin-biro/transaksi")) pageTitle = "Riwayat Transaksi & Pembayaran"
   else if (pathname?.startsWith("/admin-biro/psikotes")) pageTitle = "Data Klien Psikotes"
   else if (pathname?.startsWith("/admin-biro/pengaturan-akun")) pageTitle = "Pengaturan Akun Biro"

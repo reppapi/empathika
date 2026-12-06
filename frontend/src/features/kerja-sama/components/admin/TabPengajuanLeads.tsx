@@ -1,7 +1,7 @@
 "use client"
 
 import React, { useState, useRef, useEffect } from "react"
-import { Filter, ChevronDown, Check, Eye, Trash2 } from "lucide-react"
+import { Filter, ChevronDown, ChevronLeft, ChevronRight, Check, Eye, Trash2 } from "lucide-react"
 import { PengajuanKerjaSama } from "../../types"
 import { isKerjaSamaLeadRead } from "../../data/initialData"
 
@@ -9,6 +9,10 @@ interface TabPengajuanLeadsProps {
   filteredLeads: PengajuanKerjaSama[]
   leadFilter: string
   setLeadFilter: (filter: string) => void
+  page?: number
+  totalPages?: number
+  total?: number
+  onPageChange?: (page: number) => void
   onSelectLead: (lead: PengajuanKerjaSama) => void
   onUpdateLeadStatus: (id: string, newStatus: PengajuanKerjaSama["status"]) => void
   onDeleteLead: (id: string) => void
@@ -18,6 +22,10 @@ export default function TabPengajuanLeads({
   filteredLeads,
   leadFilter,
   setLeadFilter,
+  page = 1,
+  totalPages = 1,
+  total,
+  onPageChange,
   onSelectLead,
   onUpdateLeadStatus,
   onDeleteLead,
@@ -245,6 +253,43 @@ export default function TabPengajuanLeads({
           </tbody>
         </table>
       </div>
+
+      {/* Pagination Footer */}
+      {(totalPages > 1 || (total ?? 0) > 0) && (
+        <div className="px-5 py-3.5 border-t border-gray-100 bg-gray-50/50 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-gray-600">
+          <span>
+            Menampilkan <strong className="text-gray-900">{filteredLeads.length}</strong> dari{" "}
+            <strong className="text-gray-900">{total ?? filteredLeads.length}</strong> pengajuan
+            {totalPages > 1 ? ` (Halaman ${page} dari ${totalPages})` : ""}
+          </span>
+
+          {totalPages > 1 && onPageChange && (
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => onPageChange(Math.max(1, page - 1))}
+                disabled={page <= 1}
+                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-gray-200 bg-white font-semibold text-gray-700 hover:bg-purple-50 hover:border-[#561269] hover:text-[#561269] disabled:opacity-40 disabled:cursor-not-allowed transition cursor-pointer"
+              >
+                <ChevronLeft className="w-3.5 h-3.5" />
+                <span>Sebelumnya</span>
+              </button>
+              <span className="px-2 font-bold text-[#561269]">
+                {page} / {totalPages}
+              </span>
+              <button
+                type="button"
+                onClick={() => onPageChange(Math.min(totalPages, page + 1))}
+                disabled={page >= totalPages}
+                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-gray-200 bg-white font-semibold text-gray-700 hover:bg-purple-50 hover:border-[#561269] hover:text-[#561269] disabled:opacity-40 disabled:cursor-not-allowed transition cursor-pointer"
+              >
+                <span>Berikutnya</span>
+                <ChevronRight className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          )}
+        </div>
+      )}
     </div>
   )
 }

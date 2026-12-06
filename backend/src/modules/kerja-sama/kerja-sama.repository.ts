@@ -1,4 +1,4 @@
-import type { PrismaClient, Prisma, StatusPengajuanKerjaSama } from '@prisma/client'
+import { Prisma, type PrismaClient, type StatusPengajuanKerjaSama } from '@prisma/client'
 import type {
   CreatePengajuanInput,
   GetPengajuanQuery,
@@ -68,22 +68,29 @@ export class KerjaSamaRepository {
       ]
     }
 
+    if (!query.include_deleted) {
+      const deletedRows = await this.prisma.$queryRaw<Array<{ id: string }>>`
+        SELECT "id" FROM "pengajuan_kerja_sama"
+        WHERE ("jawaban_detail"->>'_soft_deleted') = 'true'
+      `
+      if (deletedRows.length > 0) {
+        where.id = { notIn: deletedRows.map((r) => r.id) }
+      }
+    }
+
     const page = query.page || 1
     const limit = query.limit || 50
-
-    const allMatching = await this.prisma.pengajuanKerjaSama.findMany({
-      where,
-      orderBy: { createdAt: 'desc' },
-    })
-
-    // Saring soft-delete secara otomatis kecuali jika include_deleted bernilai true
-    const activeItems = query.include_deleted
-      ? allMatching
-      : allMatching.filter((item: any) => !item.jawaban_detail?._soft_deleted)
-
-    const total = activeItems.length
     const skip = (page - 1) * limit
-    const items = activeItems.slice(skip, skip + limit)
+
+    const [total, items] = await Promise.all([
+      this.prisma.pengajuanKerjaSama.count({ where }),
+      this.prisma.pengajuanKerjaSama.findMany({
+        where,
+        orderBy: { createdAt: 'desc' },
+        skip,
+        take: limit,
+      }),
+    ])
 
     return {
       items,

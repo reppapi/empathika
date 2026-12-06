@@ -50,6 +50,20 @@ export const psikologService = {
     force_release?: boolean
   }) => apiClient.post("/psikolog/me/jadwal-slots", payload).then((r) => r.data),
 
+  createBulkJadwalSlots: (payload: {
+    id_psikolog?: string
+    tanggal: string
+    tipe_jadwal?: string
+    metode?: string
+    layanan?: string
+    force_release?: boolean
+    slots: {
+      jam_mulai: string
+      jam_selesai: string
+      force_release?: boolean
+    }[]
+  }) => apiClient.post("/psikolog/me/jadwal-slots/bulk", payload).then((r) => r.data),
+
   deleteJadwalSlot: (slotId: string) =>
     apiClient.delete(`/psikolog/me/jadwal-slots/${slotId}`).then((r) => r.data),
 

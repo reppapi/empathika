@@ -5,9 +5,11 @@ export const DEFAULT_LAYANAN_KONSULTASI = [
 export const DEFAULT_TIME_SLOTS = [
   "09:00 - 10:00",
   "10:00 - 11:00",
-  "13:30 - 14:30",
-  "14:30 - 15:30",
-  "15:30 - 16:30",
+  "11:00 - 12:00",
+  "13:00 - 14:00",
+  "14:00 - 15:00",
+  "15:00 - 16:00",
+  "16:00 - 17:00",
 ]
 
 export type MetodeKonsultasi = "Online" | "Offline" | "Keduanya"

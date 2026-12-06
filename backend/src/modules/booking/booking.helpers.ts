@@ -1,5 +1,6 @@
 import type { Prisma, PrismaClient } from '@prisma/client'
 import { normalizePhoneNumber } from '../../utils'
+import { formatDateToString, formatTimeToString } from '../../utils/date-time'
 
 export const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
 
@@ -233,4 +234,117 @@ export async function resolvePsikologId(
   }
 
   return rawPsikologId
+}
+
+export const MAX_OFFLINE_ROOMS_PER_SLOT = 2
+
+export interface OfflineBookingSlotRef {
+  id: string
+  metode: string | null
+  jadwal: {
+    tanggal: Date
+    jam_mulai: Date
+    jam_selesai: Date | null
+    metode: string | null
+  } | null
+}
+
+function timeValueToMinutes(time: Date | string | null | undefined, fallbackMinutes?: number): number {
+  if (!time) return fallbackMinutes ?? 0
+  const timeStr = typeof time === 'string' ? time : formatTimeToString(time)
+  const parts = timeStr.trim().split(':')
+  if (parts.length < 2) return fallbackMinutes ?? 0
+  const hours = parseInt(parts[0], 10)
+  const minutes = parseInt(parts[1], 10)
+  if (Number.isNaN(hours) || Number.isNaN(minutes)) return fallbackMinutes ?? 0
+  return hours * 60 + minutes
+}
+
+/**
+ * Menghitung jumlah booking OFFLINE aktif yang tanggal dan rentang jamnya bertabrakan
+ * dengan slot target (lintas semua psikolog).
+ */
+export function countOverlappingOfflineBookings(
+  bookings: OfflineBookingSlotRef[],
+  tanggal: Date,
+  jamMulai: Date,
+  jamSelesai?: Date | null,
+  excludeBookingId?: string
+): number {
+  const targetDateStr = formatDateToString(tanggal)
+  const targetStartMin = timeValueToMinutes(jamMulai)
+  const targetEndMin = timeValueToMinutes(jamSelesai, targetStartMin + 60)
+
+  let count = 0
+  for (const b of bookings) {
+    if (excludeBookingId && b.id === excludeBookingId) continue
+    if (!b.jadwal) continue
+    const effectiveMetode = (b.metode || b.jadwal.metode || '').toUpperCase()
+    if (!effectiveMetode.includes('OFFLINE')) continue
+    if (formatDateToString(b.jadwal.tanggal) !== targetDateStr) continue
+
+    const bStartMin = timeValueToMinutes(b.jadwal.jam_mulai)
+    const bEndMin = timeValueToMinutes(b.jadwal.jam_selesai, bStartMin + 60)
+    if (targetStartMin < bEndMin && bStartMin < targetEndMin) {
+      count += 1
+    }
+  }
+  return count
+}
+
+/**
+ * Mengambil seluruh booking OFFLINE aktif (PENDING / CONFIRMED) lintas semua psikolog.
+ */
+export async function fetchActiveOfflineBookings(
+  tx: PrismaTx,
+  tanggal?: Date
+): Promise<OfflineBookingSlotRef[]> {
+  return tx.bookingKonsultasi.findMany({
+    where: {
+      status: { in: ['PENDING', 'CONFIRMED'] },
+      metode: { contains: 'OFFLINE', mode: 'insensitive' },
+      ...(tanggal ? { jadwal: { tanggal } } : {}),
+    },
+    select: {
+      id: true,
+      metode: true,
+      jadwal: {
+        select: {
+          tanggal: true,
+          jam_mulai: true,
+          jam_selesai: true,
+          metode: true,
+        },
+      },
+    },
+  })
+}
+
+/**
+ * Memastikan kuota ruangan OFFLINE (maksimal 2 ruangan pada tanggal & jam bertabrakan)
+ * masih tersedia sebelum booking dibuat atau dijadwalkan ulang.
+ */
+export async function assertOfflineRoomAvailable(
+  tx: PrismaTx,
+  tanggal: Date,
+  jamMulai: Date,
+  jamSelesai?: Date | null,
+  excludeBookingId?: string
+): Promise<void> {
+  const activeOfflineBookings = await fetchActiveOfflineBookings(tx, tanggal)
+  const usedRooms = countOverlappingOfflineBookings(
+    activeOfflineBookings,
+    tanggal,
+    jamMulai,
+    jamSelesai,
+    excludeBookingId
+  )
+  if (usedRooms >= MAX_OFFLINE_ROOMS_PER_SLOT) {
+    throw Object.assign(
+      new Error(
+        'Mohon maaf, kuota ruangan konseling offline pada tanggal dan jam tersebut sudah penuh (maksimal 2 ruangan). Silakan pilih jam lain atau metode Online.'
+      ),
+      { statusCode: 409 }
+    )
+  }
 }

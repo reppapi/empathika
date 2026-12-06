@@ -208,7 +208,7 @@ export default function BayarClient() {
           biayaNominal={isAsesmen ? qHarga : (hargaNominal || qHarga)}
           totalNominal={isAsesmen ? qHarga : (hargaNominal || qHarga)}
           showKetentuanReservasi={!isAsesmen}
-          isSubmitDisabled={isSlotUnavailable || isLayananNonaktif}
+          isSubmitDisabled={isSlotUnavailable || isLayananNonaktif || !deskripsi.trim()}
           submitButtonText={isLayananNonaktif ? "Layanan Nonaktif" : isSlotUnavailable ? "Jadwal Telah Dibatalkan" : "Bayar Sekarang"}
           submittingButtonText="Memproses Booking..."
         />

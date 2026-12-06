@@ -93,11 +93,22 @@ export class AdminController {
 
     if (user?.role === 'BIRO') {
       const userBiroId = await this.getBiroIdForUser(user.id)
-      if (userBiroId) {
-        biroId = userBiroId
+      if (!userBiroId) {
+        throw Object.assign(new Error('Akses ditolak: akun biro tidak terhubung ke tenant biro'), {
+          statusCode: 403,
+        })
       }
+      return userBiroId
     }
     return biroId
+  }
+
+  private handleDashboardError(reply: FastifyReply, err: any, fallbackMessage: string) {
+    if (err?.statusCode === 403) {
+      return reply.code(403).send({ error: 'Forbidden', message: err.message })
+    }
+    reply.log.error(err)
+    return reply.code(400).send({ error: 'Bad Request', message: fallbackMessage })
   }
 
   getDashboardChart = async (
@@ -109,7 +120,7 @@ export class AdminController {
       const data = await this.service.getDashboardChartData(request.query?.period, biroId)
       reply.send(data)
     } catch (err: any) {
-      reply.code(400).send({ error: 'Bad Request', message: err.message })
+      return this.handleDashboardError(reply, err, 'Gagal memuat data grafik dashboard')
     }
   }
 
@@ -122,7 +133,7 @@ export class AdminController {
       const data = await this.service.getDashboardMetrics(biroId)
       reply.send(data)
     } catch (err: any) {
-      reply.code(400).send({ error: 'Bad Request', message: err.message })
+      return this.handleDashboardError(reply, err, 'Gagal memuat ringkasan metrik dashboard')
     }
   }
 
@@ -136,7 +147,7 @@ export class AdminController {
       const data = await this.service.getDashboardTodaySessions(isNaN(limit) ? 5 : limit, biroId)
       reply.send(data)
     } catch (err: any) {
-      reply.code(400).send({ error: 'Bad Request', message: err.message })
+      return this.handleDashboardError(reply, err, 'Gagal memuat sesi hari ini')
     }
   }
 
@@ -150,7 +161,7 @@ export class AdminController {
       const data = await this.service.getDashboardRecentTransactions(isNaN(limit) ? 5 : limit, biroId)
       reply.send(data)
     } catch (err: any) {
-      reply.code(400).send({ error: 'Bad Request', message: err.message })
+      return this.handleDashboardError(reply, err, 'Gagal memuat transaksi terbaru')
     }
   }
 
@@ -164,7 +175,7 @@ export class AdminController {
       const data = await this.service.getDashboardAgenda(isNaN(limit) ? 6 : limit, biroId)
       reply.send(data)
     } catch (err: any) {
-      reply.code(400).send({ error: 'Bad Request', message: err.message })
+      return this.handleDashboardError(reply, err, 'Gagal memuat agenda operasional')
     }
   }
 
@@ -180,7 +191,7 @@ export class AdminController {
       })
       reply.send(data)
     } catch (err: any) {
-      reply.code(400).send({ error: 'Bad Request', message: err.message })
+      return this.handleDashboardError(reply, err, 'Gagal memuat jadwal dan sesi')
     }
   }
 

@@ -1042,7 +1042,10 @@ export function useJadwalAdmin(options?: { isBiroContext?: boolean }) {
         bs.layanan === "Slot Tersedia" ||
         bs.layanan === "Slot Asesmen" ||
         bs.layanan === "Asesmen Tersedia"
-      if (isUnbooked && !isAsesmen) return
+      // [DINONAKTIFKAN SEMENTARA] Slot asesmen kosong tidak ditampilkan di jadwal mingguan.
+      // Untuk memulihkan tampilan slot asesmen kosong, buka komentar baris di bawah dan hapus "if (isUnbooked) return".
+      // if (isUnbooked && !isAsesmen) return
+      if (isUnbooked) return
 
       const existingIdx = combined.findIndex(
         (c) =>
@@ -1074,7 +1077,10 @@ export function useJadwalAdmin(options?: { isBiroContext?: boolean }) {
         s.layanan === "Slot Tersedia" ||
         s.layanan === "Slot Asesmen" ||
         s.layanan === "Asesmen Tersedia"
-      if (isUnbooked && !isAsesmen) return false
+      // [DINONAKTIFKAN SEMENTARA] Slot asesmen kosong tidak ditampilkan di jadwal mingguan.
+      // Untuk memulihkan tampilan slot asesmen kosong, buka komentar baris di bawah dan hapus "if (isUnbooked) return false".
+      // if (isUnbooked && !isAsesmen) return false
+      if (isUnbooked) return false
       if (s.status === "Dibatalkan" || isSessionCancelled(s, cancelledList)) return false
       return true
     })

@@ -1,6 +1,6 @@
 "use client"
 
-import React, { useState, useEffect } from "react"
+import React, { useState, useEffect, useCallback } from "react"
 import { useSearchParams, useRouter, usePathname } from "next/navigation"
 import {
   KerjaSamaItem,
@@ -117,9 +117,80 @@ export function useAdminKerjaSama() {
   const [newQuestionOptions, setNewQuestionOptions] = useState<string>("Opsi 1, Opsi 2, Opsi 3")
   const [newQuestionRequired, setNewQuestionRequired] = useState<boolean>(true)
 
-  // Filter Leads
-  const [leadFilter, setLeadFilter] = useState<string>("Semua")
+  // Filter & Pagination Leads
+  const [leadFilter, setLeadFilterState] = useState<string>("Semua")
+  const [leadPage, setLeadPage] = useState<number>(1)
+  const [leadTotalPages, setLeadTotalPages] = useState<number>(1)
+  const [leadTotal, setLeadTotal] = useState<number>(0)
   const [selectedLead, setSelectedLead] = useState<PengajuanKerjaSama | null>(null)
+
+  const setLeadFilter = (nextFilter: string) => {
+    setLeadFilterState(nextFilter)
+    setLeadPage(1)
+  }
+
+  const fetchLeads = useCallback(() => {
+    kerjaSamaService
+      .getPengajuanList({
+        page: leadPage,
+        limit: 50,
+        ...(leadFilter !== "Semua" ? { status: leadFilter.toUpperCase() } : {}),
+      })
+      .then((res: any) => {
+        if (res?.data && Array.isArray(res.data)) {
+          const mappedFromBackend: PengajuanKerjaSama[] = res.data.map((item: any) => {
+            const dateObj = item.createdAt ? new Date(item.createdAt) : new Date()
+            const months = [
+              "Jan", "Feb", "Mar", "Apr", "Mei", "Jun",
+              "Jul", "Agu", "Sep", "Okt", "Nov", "Des",
+            ]
+            const tanggalStr = `${dateObj.getDate()} ${months[dateObj.getMonth()]} ${dateObj.getFullYear()}`
+
+            let title = item.jawaban_detail?.["Tipe Formulir"]
+            if (!title) {
+              if (item.tipe_formulir === "asesmen") {
+                title = "Formulir Kerjasama Asesmen dan Tes"
+              } else if (item.tipe_formulir === "in-house-training") {
+                title = "Formulir In House Training"
+              } else if (item.tipe_formulir === "affiliate") {
+                title = "Program Affiliate"
+              } else {
+                title = `Formulir Kerjasama ${item.kategori || "Lainnya"}`
+              }
+            }
+
+            return {
+              id: item.id,
+              tanggal: tanggalStr,
+              namaInstansi: item.nama_instansi || "Instansi Mitra",
+              kategori: item.kategori || "Lainnya",
+              namaPIC: item.nama_pic || "PIC Mitra",
+              email: item.email || "",
+              telepon: item.no_telepon || "",
+              pesan: item.pesan || "",
+              status: mapBackendStatusToFrontend(item.status),
+              tipeFormulir: item.tipe_formulir || "lainnya",
+              formTitle: title,
+              jawabanDetail: item.jawaban_detail || {},
+            }
+          })
+
+          setLeads(mappedFromBackend)
+          setLeadTotal(res?.meta?.total ?? mappedFromBackend.length)
+          setLeadTotalPages(res?.meta?.totalPages ?? 1)
+          if (leadPage === 1 && leadFilter === "Semua") {
+            savePengajuanKerjaSama(mappedFromBackend)
+          }
+        }
+      })
+      .catch((err) => {
+        console.warn("Notice: Fetching backend pengajuan kerja sama:", err?.message || err)
+      })
+  }, [leadPage, leadFilter])
+
+  useEffect(() => {
+    fetchLeads()
+  }, [fetchLeads])
 
   useEffect(() => {
     setIsMounted(true)
@@ -129,62 +200,6 @@ export function useAdminKerjaSama() {
     setConfig(getKerjaSamaConfig())
     setLeads(localLeads)
     setFormConfigs(getFormulirConfigs())
-
-    // Fungsi ambil dan sinkronkan data leads dari backend API & cache lokal
-    const fetchLeads = () => {
-      const localLeads = getPengajuanKerjaSama()
-      kerjaSamaService
-        .getPengajuanList()
-        .then((res: any) => {
-          if (res?.data && Array.isArray(res.data)) {
-            const mappedFromBackend: PengajuanKerjaSama[] = res.data.map((item: any) => {
-              const dateObj = item.createdAt ? new Date(item.createdAt) : new Date()
-              const months = [
-                "Jan", "Feb", "Mar", "Apr", "Mei", "Jun",
-                "Jul", "Agu", "Sep", "Okt", "Nov", "Des",
-              ]
-              const tanggalStr = `${dateObj.getDate()} ${months[dateObj.getMonth()]} ${dateObj.getFullYear()}`
-
-              // Tentukan judul formulir yang rapi
-              let title = item.jawaban_detail?.["Tipe Formulir"]
-              if (!title) {
-                if (item.tipe_formulir === "asesmen") {
-                  title = "Formulir Kerjasama Asesmen dan Tes"
-                } else if (item.tipe_formulir === "in-house-training") {
-                  title = "Formulir In House Training"
-                } else if (item.tipe_formulir === "affiliate") {
-                  title = "Program Affiliate"
-                } else {
-                  title = `Formulir Kerjasama ${item.kategori || "Lainnya"}`
-                }
-              }
-
-              return {
-                id: item.id,
-                tanggal: tanggalStr,
-                namaInstansi: item.nama_instansi || "Instansi Mitra",
-                kategori: item.kategori || "Lainnya",
-                namaPIC: item.nama_pic || "PIC Mitra",
-                email: item.email || "",
-                telepon: item.no_telepon || "",
-                pesan: item.pesan || "",
-                status: mapBackendStatusToFrontend(item.status),
-                tipeFormulir: item.tipe_formulir || "lainnya",
-                formTitle: title,
-                jawabanDetail: item.jawaban_detail || {},
-              }
-            })
-
-            setLeads(mappedFromBackend)
-            savePengajuanKerjaSama(mappedFromBackend)
-          }
-        })
-        .catch((err) => {
-          console.warn("Notice: Fetching backend pengajuan kerja sama:", err?.message || err)
-        })
-    }
-
-    fetchLeads()
 
     // Ambil konfigurasi formulir kerja sama dari Backend API agar sinkron dengan client
     const fetchFormulirs = () => {
@@ -481,6 +496,10 @@ export function useAdminKerjaSama() {
     filteredLeads,
     leadFilter,
     setLeadFilter,
+    leadPage,
+    setLeadPage,
+    leadTotalPages,
+    leadTotal,
     selectedLead,
     setSelectedLead,
     formConfigs,

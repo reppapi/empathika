@@ -1,7 +1,7 @@
 "use client"
 
-import React, { useState, useEffect } from "react"
-import { Calendar, Wallet, Users as UsersIcon, CheckCircle2 as CheckCircle2Icon, Sparkles, Clock } from "lucide-react"
+import React, { useState, useEffect, useRef } from "react"
+import { Calendar, Wallet, Users as UsersIcon, CheckCircle2 as CheckCircle2Icon, Clock } from "lucide-react"
 
 import DashboardStatCards from "../admin/DashboardStatCards"
 import BiroDashboardChart from "./BiroDashboardChart"
@@ -45,13 +45,6 @@ const getCleanInitialTenant = (
       value: "0 Sesi",
       change: "Akumulasi bulan ini",
       icon: CheckCircle2Icon,
-      color: cachedColor,
-    },
-    {
-      title: "Pendaftar Layanan",
-      value: "0 Peserta",
-      change: "Belum ada program aktif",
-      icon: Sparkles,
       color: cachedColor,
     },
     {
@@ -100,6 +93,8 @@ export default function AdminBiroDashboardClient() {
     return getCleanInitialTenant(user?.id, cachedName || user?.name || "Biro Mitra", cachedColor || "#561269")
   })
   const [todaySessionsTotal, setTodaySessionsTotal] = useState<number>(0)
+  const [metricsLoading, setMetricsLoading] = useState<boolean>(true)
+  const biroIdRef = useRef<string | undefined>((user as any)?.id_biro || undefined)
 
   useEffect(() => {
     let isMounted = true
@@ -107,7 +102,7 @@ export default function AdminBiroDashboardClient() {
     const loadBiroOperationalData = (targetBiroId?: string) => {
       const queryParams = targetBiroId ? { biroId: targetBiroId } : undefined
 
-      // 2. Ambil 5 Kartu Ringkasan Operasional Biro real-time dari backend
+      // Ambil Kartu Ringkasan Operasional Biro real-time dari backend
       adminService
         .getDashboardMetrics(queryParams)
         .then((res: any) => {
@@ -137,13 +132,6 @@ export default function AdminBiroDashboardClient() {
                 color: prev.color,
               },
               {
-                title: "Pendaftar Layanan",
-                value: res.pendaftarEvent?.value || res.pendaftarWorkshop?.value || "0 Peserta",
-                change: res.pendaftarEvent?.change || "Program biro aktif",
-                icon: Sparkles,
-                color: prev.color,
-              },
-              {
                 title: "Menunggu Pembayaran",
                 value: res.menungguPembayaran?.value || "0 Transaksi",
                 change: res.menungguPembayaran?.change || "Tagihan tertunda",
@@ -155,6 +143,9 @@ export default function AdminBiroDashboardClient() {
         })
         .catch((err) => {
           console.error("AdminBiroDashboard: Gagal memuat metrik ringkasan operasional:", err)
+        })
+        .finally(() => {
+          if (isMounted) setMetricsLoading(false)
         })
 
       // 3. Ambil Sesi Konseling Hari Ini Biro (top 5 sesi terdekat)
@@ -215,7 +206,10 @@ export default function AdminBiroDashboardClient() {
         })
     }
 
-    // 1. Ambil akun dan profil biro yang sedang login dari backend
+    // 1. Jalankan paralel: ambil profil akun biro & data operasional sekaligus
+    //    (backend resolveBiroId sudah otomatis membaca tenant biro dari token JWT)
+    loadBiroOperationalData(biroIdRef.current)
+
     biroAdminService
       .getMyAccount()
       .then((res) => {
@@ -229,6 +223,9 @@ export default function AdminBiroDashboardClient() {
           "#561269"
 
         const resolvedBiroId = beBiro?.id || (res.data as any)?.id_biro || res.data.id
+        if (resolvedBiroId) {
+          biroIdRef.current = resolvedBiroId
+        }
 
         if (beBiro?.warna_tema && typeof window !== "undefined") {
           localStorage.setItem("biro_theme_color", beBiro.warna_tema)
@@ -249,19 +246,14 @@ export default function AdminBiroDashboardClient() {
               : { ...m, color: finalColor }
           ),
         }))
-
-        // Muat data operasional khusus biro ini
-        loadBiroOperationalData(resolvedBiroId)
       })
       .catch((err) => {
         console.error("AdminBiroDashboard: Gagal memuat data akun biro dari backend:", err)
-        loadBiroOperationalData((user as any)?.id_biro || user?.id)
       })
 
     // Listener reaktif saat ada booking baru atau perubahan data di tab lain
     const handleSync = () => {
-      const activeId = activeTenant.biroId || (user as any)?.id_biro || user?.id
-      loadBiroOperationalData(activeId)
+      loadBiroOperationalData(biroIdRef.current)
     }
 
     if (typeof window !== "undefined") {
@@ -278,7 +270,7 @@ export default function AdminBiroDashboardClient() {
         window.removeEventListener("focus", handleSync)
       }
     }
-  }, [user, activeTenant.biroId])
+  }, [user])
 
   const currentTenant: BiroTenantData = activeTenant
 
@@ -354,8 +346,8 @@ export default function AdminBiroDashboardClient() {
         </div>
       </div>
 
-      {/* ── 2. Grid Kartu Metrik (5 Kolom Seimbang & Rapi Tanpa Teks Terpotong) ── */}
-      <DashboardStatCards metrics={currentTenant.metrics} />
+      {/* ── 2. Grid Kartu Metrik ── */}
+      <DashboardStatCards metrics={currentTenant.metrics} isLoading={metricsLoading} />
 
       {/* ── 3. Baris Grafik Reservasi Klien Biro ── */}
       <BiroDashboardChart

@@ -55,6 +55,7 @@ export default function PsikologJadwalClient() {
     isCurrentPsikolog,
     handleBooking,
     bookingSuccessMsg,
+    isSubmittingSlots,
     weekRangeLabel,
     canGoPrevWeek,
     canGoNextWeek,
@@ -110,6 +111,7 @@ export default function PsikologJadwalClient() {
         isCurrentPsikolog={isCurrentPsikolog}
         handleBooking={handleBooking}
         bookingSuccessMsg={bookingSuccessMsg}
+        isSubmittingSlots={isSubmittingSlots}
       />
 
       {/* Card 2: Jadwal Mingguan Praktik */}

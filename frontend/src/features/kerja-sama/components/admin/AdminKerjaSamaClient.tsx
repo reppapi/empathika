@@ -21,6 +21,10 @@ export default function AdminKerjaSamaClient() {
     filteredLeads,
     leadFilter,
     setLeadFilter,
+    leadPage,
+    setLeadPage,
+    leadTotalPages,
+    leadTotal,
     selectedLead,
     setSelectedLead,
     formConfigs,
@@ -276,6 +280,10 @@ export default function AdminKerjaSamaClient() {
           filteredLeads={filteredLeads}
           leadFilter={leadFilter}
           setLeadFilter={setLeadFilter}
+          page={leadPage}
+          totalPages={leadTotalPages}
+          total={leadTotal}
+          onPageChange={setLeadPage}
           onSelectLead={handleOpenLeadDetail}
           onUpdateLeadStatus={handleUpdateLeadStatus}
           onDeleteLead={(id) => setLeadIdToDelete(id)}

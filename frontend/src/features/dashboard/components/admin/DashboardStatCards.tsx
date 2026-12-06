@@ -22,9 +22,10 @@ export default function DashboardStatCards({
   const isBiro = pathname?.startsWith("/admin-biro")
 
   if (isLoading) {
+    const skeletonItems = [1, 2, 3, 4]
     return (
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-5">
-        {[1, 2, 3, 4, 5].map((i) => (
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+        {skeletonItems.map((i) => (
           <div
             key={i}
             className="bg-white rounded-2xl border border-gray-100 p-5 flex flex-col justify-between min-h-[170px] animate-pulse shadow-sm"
@@ -86,7 +87,11 @@ export default function DashboardStatCards({
     return "/admin"
   }
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-5">
+    <div
+      className={`grid grid-cols-1 sm:grid-cols-2 ${
+        metrics.length === 4 ? "lg:grid-cols-4" : "lg:grid-cols-5"
+      } gap-5`}
+    >
       {metrics.map((item, idx) => {
         const IconComp = item.icon
         const isAmber = item.color === "#D97706" || item.title.includes("Menunggu Pembayaran")

@@ -1,5 +1,6 @@
 import type { FastifyInstance } from 'fastify'
 import { BookingRepository } from './booking.repository'
+import { assertOfflineRoomAvailable } from './booking.helpers'
 import type {
   GetAdminJadwalQuery,
   CreateAdminJadwalSlotInput,
@@ -7,6 +8,7 @@ import type {
   GetJadwalTersediaQuery,
   GetJadwalPsikologMeQuery,
   CreateJadwalSlotInput,
+  CreateBulkJadwalSlotInput,
   CreateClientBookingInput,
   RescheduleBookingInput,
 } from './booking.schema'
@@ -662,12 +664,54 @@ export class BookingService {
     }))
   }
 
+  private async validateSlotAvailabilityResult(slot: any, requestedMetodeRaw?: string) {
+    if (slot.status === 'TIDAK_TERSEDIA' || slot.status === 'CANCELLED') {
+      return {
+        available: false,
+        reason: 'Slot jadwal ini telah dibatalkan oleh pihak klinik atau psikolog.',
+      }
+    }
+    if (
+      slot.status === 'SUDAH_DIBOOKING' ||
+      (slot.booking_konsultasi && slot.booking_konsultasi.status !== 'CANCELLED')
+    ) {
+      return {
+        available: false,
+        reason: 'Slot jadwal ini sudah dibooking oleh klien lain.',
+      }
+    }
+
+    const requestedMetode = (requestedMetodeRaw || '').toUpperCase()
+    const slotMetode = (slot.tipe_jadwal === 'ASESMEN' ? 'OFFLINE' : slot.metode || '').toUpperCase()
+    const shouldCheckOfflineRoom =
+      requestedMetode.includes('OFFLINE') || (!requestedMetode && slotMetode === 'OFFLINE')
+
+    if (shouldCheckOfflineRoom) {
+      try {
+        await assertOfflineRoomAvailable(
+          (this.repo as any).prisma,
+          slot.tanggal,
+          slot.jam_mulai,
+          slot.jam_selesai
+        )
+      } catch (err: any) {
+        return {
+          available: false,
+          reason: err.message,
+        }
+      }
+    }
+
+    return { available: true, slot }
+  }
+
   async checkSlotAvailability(query: {
     id?: string
     tanggal?: string
     waktu?: string
     tipe_jadwal?: string
     id_psikolog?: string
+    metode?: string
   }) {
     if (query.id) {
       const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(query.id)
@@ -677,22 +721,7 @@ export class BookingService {
           include: { booking_konsultasi: true },
         })
         if (slot) {
-          if (slot.status === 'TIDAK_TERSEDIA' || slot.status === 'CANCELLED') {
-            return {
-              available: false,
-              reason: 'Slot jadwal ini telah dibatalkan oleh pihak klinik atau psikolog.',
-            }
-          }
-          if (
-            slot.status === 'SUDAH_DIBOOKING' ||
-            (slot.booking_konsultasi && slot.booking_konsultasi.status !== 'CANCELLED')
-          ) {
-            return {
-              available: false,
-              reason: 'Slot jadwal ini sudah dibooking oleh klien lain.',
-            }
-          }
-          return { available: true, slot }
+          return this.validateSlotAvailabilityResult(slot, query.metode)
         }
       }
     }
@@ -735,22 +764,7 @@ export class BookingService {
           reason: 'Slot jadwal ini belum dibuka atau tidak tersedia pada database psikolog.',
         }
       }
-      if (slot.status === 'TIDAK_TERSEDIA' || slot.status === 'CANCELLED') {
-        return {
-          available: false,
-          reason: 'Slot jadwal ini telah dibatalkan oleh pihak klinik atau psikolog.',
-        }
-      }
-      if (
-        slot.status === 'SUDAH_DIBOOKING' ||
-        (slot.booking_konsultasi && slot.booking_konsultasi.status !== 'CANCELLED')
-      ) {
-        return {
-          available: false,
-          reason: 'Slot jadwal ini sudah dibooking oleh klien lain.',
-        }
-      }
-      return { available: true, slot }
+      return this.validateSlotAvailabilityResult(slot, query.metode)
     }
 
     return { available: true }
@@ -890,8 +904,9 @@ export class BookingService {
     }
   }
 
-  async createPsikologJadwalSlot(input: CreateJadwalSlotInput, accountId?: string) {
-    let psikologId = input.id_psikolog
+  private async resolvePsikologIdForSlot(rawPsikologId?: string, accountId?: string): Promise<string> {
+    const prisma = (this.repo as any).prisma
+    let psikologId = rawPsikologId
     const isInputUuid = Boolean(
       psikologId &&
         /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(psikologId)
@@ -902,13 +917,9 @@ export class BookingService {
       if (!existing) {
         existing = await this.repo.findPsikologByAccountId(psikologId)
       }
-      if (existing) {
-        psikologId = existing.id
-      } else {
-        psikologId = undefined
-      }
+      psikologId = existing ? existing.id : undefined
     } else if (psikologId && psikologId !== '0') {
-      const psi = await (this.repo as any).prisma.psikolog.findFirst({
+      const psi = await prisma.psikolog.findFirst({
         where: {
           OR: [
             { nama_gelar: { contains: psikologId, mode: 'insensitive' } },
@@ -917,11 +928,7 @@ export class BookingService {
           ],
         },
       })
-      if (psi) {
-        psikologId = psi.id
-      } else {
-        psikologId = undefined
-      }
+      psikologId = psi ? psi.id : undefined
     } else {
       psikologId = undefined
     }
@@ -950,59 +957,86 @@ export class BookingService {
       throw new Error('Psikolog tidak ditemukan untuk membuka slot ini')
     }
 
-    const parsedTanggal = parseDateString(input.tanggal)
-    const parsedJamMulai = timeStringToDate(input.jam_mulai)
-    const parsedJamSelesai = timeStringToDate(input.jam_selesai)
+    return psikologId
+  }
+
+  private normalizeSlotMetode(metode?: string): string {
+    if (!metode) return 'ONLINE'
+    const upper = metode.toUpperCase()
+    if (upper.includes('KEDUANYA') || (upper.includes('OFFLINE') && upper.includes('ONLINE'))) {
+      return 'KEDUANYA'
+    }
+    if (upper.includes('OFFLINE')) return 'OFFLINE'
+    return 'ONLINE'
+  }
+
+  private async upsertSinglePsikologSlot(
+    tx: any,
+    params: {
+      psikologId: string
+      parsedTanggal: Date
+      jamMulaiStr: string
+      jamSelesaiStr: string
+      tipeJadwal: string
+      metodeSlot: string
+      forceRelease?: boolean
+    }
+  ) {
+    const parsedJamMulai = timeStringToDate(params.jamMulaiStr)
+    const parsedJamSelesai = timeStringToDate(params.jamSelesaiStr)
 
     if (parsedJamSelesai <= parsedJamMulai) {
-      throw new Error('Jam selesai harus lebih akhir dari jam mulai')
+      throw new Error(`Jam selesai (${params.jamSelesaiStr}) harus lebih akhir dari jam mulai (${params.jamMulaiStr})`)
     }
 
-    const overlap = await this.repo.findOverlappingSlot(
-      psikologId,
-      parsedTanggal,
-      parsedJamMulai,
-      parsedJamSelesai
-    )
-
-    let metodeSlot = 'ONLINE'
-    if (input.metode) {
-      const upper = input.metode.toUpperCase()
-      if (upper.includes('KEDUANYA') || (upper.includes('OFFLINE') && upper.includes('ONLINE'))) {
-        metodeSlot = 'KEDUANYA'
-      } else if (upper.includes('OFFLINE')) {
-        metodeSlot = 'OFFLINE'
-      } else {
-        metodeSlot = 'ONLINE'
-      }
-    }
+    const overlap = await tx.jadwalSlot.findFirst({
+      where: {
+        id_psikolog: params.psikologId,
+        tanggal: params.parsedTanggal,
+        jam_mulai: { lt: parsedJamSelesai },
+        jam_selesai: { gt: parsedJamMulai },
+      },
+      include: {
+        booking_konsultasi: {
+          include: {
+            transaksi: true,
+          },
+        },
+      },
+    })
 
     if (overlap) {
-      const booking = (overlap as any).booking_konsultasi
+      const booking = overlap.booking_konsultasi
       const isRefunded =
         booking?.status === 'CANCELLED' ||
         booking?.transaksi?.status_pembayaran === 'REFUNDED'
       const isPendingUnpaid = booking?.status === 'PENDING'
       const isSlotAvailable = overlap.status === 'TERSEDIA'
 
-      if ((input as any).force_release || isSlotAvailable || isRefunded || isPendingUnpaid) {
+      if (params.forceRelease || isSlotAvailable || isRefunded || isPendingUnpaid) {
         if (booking && booking.status !== 'CANCELLED') {
-          await (this.repo as any).prisma.bookingKonsultasi.update({
-            where: { id: booking.id },
-            data: { status: 'CANCELLED' },
-          }).catch(() => {})
+          await tx.bookingKonsultasi
+            .update({
+              where: { id: booking.id },
+              data: { status: 'CANCELLED' },
+            })
+            .catch(() => {})
 
           if (overlap.id_psikolog) {
-            await (this.repo as any).prisma.psikolog.update({
-              where: { id: overlap.id_psikolog },
-              data: { jumlah_sesi: { decrement: 1 } },
-            }).catch(() => {})
+            await tx.psikolog
+              .update({
+                where: { id: overlap.id_psikolog },
+                data: { jumlah_sesi: { decrement: 1 } },
+              })
+              .catch(() => {})
           }
         }
       } else {
         const hasActiveBooking = booking && booking.status !== 'CANCELLED'
         if (hasActiveBooking) {
-          throw new Error('Slot jam tersebut bentrok dengan jadwal konsultasi klien yang sudah ada')
+          throw new Error(
+            `Slot jam ${params.jamMulaiStr} - ${params.jamSelesaiStr} bentrok dengan jadwal konsultasi klien yang sudah ada`
+          )
         }
       }
 
@@ -1010,21 +1044,18 @@ export class BookingService {
       const overlapEnd = formatTimeToString(overlap.jam_selesai)
       const inputStart = formatTimeToString(parsedJamMulai)
       const inputEnd = formatTimeToString(parsedJamSelesai)
-
       const isExactSameTime = overlapStart === inputStart && overlapEnd === inputEnd
 
       if (!isExactSameTime) {
-        // Jika slot lama memiliki riwayat booking (meski CANCELLED), JANGAN di-delete fisik (karena onDelete: Restrict).
-        // Cukup perbarui jamnya dan aktifkan kembali sebagai TERSEDIA.
-        if ((overlap as any).booking_konsultasi) {
-          const updatedSlot = await (this.repo as any).prisma.jadwalSlot.update({
+        if (overlap.booking_konsultasi) {
+          const updatedSlot = await tx.jadwalSlot.update({
             where: { id: overlap.id },
             data: {
               jam_mulai: parsedJamMulai,
               jam_selesai: parsedJamSelesai,
               status: 'TERSEDIA',
-              metode: metodeSlot,
-              tipe_jadwal: input.tipe_jadwal || 'KONSULTASI',
+              metode: params.metodeSlot,
+              tipe_jadwal: params.tipeJadwal,
             },
           })
 
@@ -1034,26 +1065,24 @@ export class BookingService {
             tanggal: formatDateToString(updatedSlot.tanggal),
             jam_mulai: formatTimeToString(updatedSlot.jam_mulai),
             jam_selesai: formatTimeToString(updatedSlot.jam_selesai),
-            metode: (updatedSlot as any).metode || metodeSlot,
+            metode: updatedSlot.metode || params.metodeSlot,
             status: 'TERSEDIA',
-            tipe_jadwal: (updatedSlot as any).tipe_jadwal || 'KONSULTASI',
+            tipe_jadwal: updatedSlot.tipe_jadwal || params.tipeJadwal,
           }
         }
 
-        // Jika slot benar-benar murni tanpa riwayat booking sama sekali:
-        await (this.repo as any).prisma.jadwalSlot.delete({
-          where: { id: overlap.id },
-        }).catch(() => {})
+        await tx.jadwalSlot
+          .delete({
+            where: { id: overlap.id },
+          })
+          .catch(() => {})
       } else {
-        // Jika slot jamnya SAMA PERSIS dan tidak ada booking aktif (misal slot sebelumnya berstatus TERSEDIA,
-        // TIDAK_TERSEDIA, atau pernah dibooking tapi sesinya sudah DIBATALKAN):
-        // Aktifkan / perbarui slot yang ada agar kembali TERSEDIA untuk klien
-        const updatedSlot = await (this.repo as any).prisma.jadwalSlot.update({
+        const updatedSlot = await tx.jadwalSlot.update({
           where: { id: overlap.id },
           data: {
             status: 'TERSEDIA',
-            metode: metodeSlot,
-            tipe_jadwal: input.tipe_jadwal || 'KONSULTASI',
+            metode: params.metodeSlot,
+            tipe_jadwal: params.tipeJadwal,
           },
         })
 
@@ -1063,20 +1092,23 @@ export class BookingService {
           tanggal: formatDateToString(updatedSlot.tanggal),
           jam_mulai: formatTimeToString(updatedSlot.jam_mulai),
           jam_selesai: formatTimeToString(updatedSlot.jam_selesai),
-          metode: (updatedSlot as any).metode || metodeSlot,
+          metode: updatedSlot.metode || params.metodeSlot,
           status: 'TERSEDIA',
-          tipe_jadwal: (updatedSlot as any).tipe_jadwal || 'KONSULTASI',
+          tipe_jadwal: updatedSlot.tipe_jadwal || params.tipeJadwal,
         }
       }
     }
 
-    const newSlot = await this.repo.createJadwalSlot({
-      id_psikolog: psikologId,
-      tanggal: parsedTanggal,
-      jam_mulai: parsedJamMulai,
-      jam_selesai: parsedJamSelesai,
-      tipe_jadwal: input.tipe_jadwal || 'KONSULTASI',
-      metode: metodeSlot,
+    const newSlot = await tx.jadwalSlot.create({
+      data: {
+        id_psikolog: params.psikologId,
+        tanggal: params.parsedTanggal,
+        jam_mulai: parsedJamMulai,
+        jam_selesai: parsedJamSelesai,
+        tipe_jadwal: params.tipeJadwal,
+        metode: params.metodeSlot,
+        status: 'TERSEDIA',
+      },
     })
 
     return {
@@ -1085,10 +1117,54 @@ export class BookingService {
       tanggal: formatDateToString(newSlot.tanggal),
       jam_mulai: formatTimeToString(newSlot.jam_mulai),
       jam_selesai: formatTimeToString(newSlot.jam_selesai),
-      metode: (newSlot as any).metode || 'ONLINE',
-      status: (newSlot as any).status || 'TERSEDIA',
-      tipe_jadwal: (newSlot as any).tipe_jadwal || 'KONSULTASI',
+      metode: newSlot.metode || 'ONLINE',
+      status: newSlot.status || 'TERSEDIA',
+      tipe_jadwal: newSlot.tipe_jadwal || params.tipeJadwal,
     }
+  }
+
+  async createPsikologJadwalSlot(input: CreateJadwalSlotInput, accountId?: string) {
+    const prisma = (this.repo as any).prisma
+    const psikologId = await this.resolvePsikologIdForSlot(input.id_psikolog, accountId)
+    const parsedTanggal = parseDateString(input.tanggal)
+    const metodeSlot = this.normalizeSlotMetode(input.metode)
+
+    return this.upsertSinglePsikologSlot(prisma, {
+      psikologId,
+      parsedTanggal,
+      jamMulaiStr: input.jam_mulai,
+      jamSelesaiStr: input.jam_selesai,
+      tipeJadwal: input.tipe_jadwal || 'KONSULTASI',
+      metodeSlot,
+      forceRelease: Boolean((input as any).force_release),
+    })
+  }
+
+  async createBulkPsikologJadwalSlots(input: CreateBulkJadwalSlotInput, accountId?: string) {
+    const prisma = (this.repo as any).prisma
+    const psikologId = await this.resolvePsikologIdForSlot(input.id_psikolog, accountId)
+    const parsedTanggal = parseDateString(input.tanggal)
+    const metodeSlot = this.normalizeSlotMetode(input.metode)
+    const tipeJadwal = input.tipe_jadwal || 'KONSULTASI'
+
+    const slots = await prisma.$transaction(async (tx: any) => {
+      const results = []
+      for (const item of input.slots) {
+        const saved = await this.upsertSinglePsikologSlot(tx, {
+          psikologId,
+          parsedTanggal,
+          jamMulaiStr: item.jam_mulai,
+          jamSelesaiStr: item.jam_selesai,
+          tipeJadwal,
+          metodeSlot,
+          forceRelease: Boolean(item.force_release ?? input.force_release),
+        })
+        results.push(saved)
+      }
+      return results
+    })
+
+    return { slots }
   }
 
   async deleteJadwalSlot(id: string, accountId?: string, role?: string) {

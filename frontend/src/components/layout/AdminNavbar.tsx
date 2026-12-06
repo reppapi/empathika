@@ -26,7 +26,7 @@ const PAGE_CONFIG: {
   },
   {
     match: (p) => p.startsWith("/admin/jadwal"),
-    title: "Jadwal & Sesi",
+    title: "Jadwal Konsultasi",
     description: "Kelola sesi konsultasi baru untuk client dan pantau daftar client yang melakukan booking konsultasi.",
   },
   {
