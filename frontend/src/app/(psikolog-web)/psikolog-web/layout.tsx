@@ -150,8 +150,9 @@ export default function PsikologWebLayout({ children }: { children: React.ReactN
     }
   }, [pathname])
 
-  const [reviewBadgeCount, setReviewBadgeCount] = useState<number>(0)
+  const [reviewBadgeCount] = useState<number>(0)
 
+  /* Polling antrean review psikotes dinonaktifkan sementara (dikomentari)
   useEffect(() => {
     if (!currentPsikolog?.isReviewerPsikotes && user?.role !== "ADMIN") {
       setReviewBadgeCount(0)
@@ -186,6 +187,7 @@ export default function PsikologWebLayout({ children }: { children: React.ReactN
       clearInterval(timer)
     }
   }, [currentPsikolog?.isReviewerPsikotes, currentPsikolog?.id, user?.role, pathname])
+  */
 
   const isDedicatedEditor = Boolean(
     pathname?.startsWith("/psikolog-web/review-asesmen/") && pathname !== "/psikolog-web/review-asesmen"

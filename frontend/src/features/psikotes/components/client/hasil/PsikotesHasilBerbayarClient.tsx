@@ -1156,9 +1156,8 @@ export default function PsikotesHasilBerbayarClient({ params }: { params: { test
         {/* ══ KONTEN UTAMA LAPORAN BERBAYAR (TAMPILAN WEB & PDF) ══ */}
         <div id="laporan-berbayar-container" className="space-y-6">
 
-          {/* Percabangan Tampilan: Menunggu Review vs Dokumen Telaah Psikolog A4 vs Fallback Scorecard */}
-          {/* Percabangan Tampilan: Menunggu Review vs Laporan Terbit vs Fallback Scorecard */}
-          {isMenungguReview ? (
+          {/* Percabangan Tampilan: Menunggu Review (dinonaktifkan sementara) vs Laporan Terbit vs Fallback Scorecard */}
+          {/* isMenungguReview ? (
             <HasilMenungguReviewView
               displayTestName={displayTestName}
               peserta={peserta}
@@ -1166,7 +1165,7 @@ export default function PsikotesHasilBerbayarClient({ params }: { params: { test
               getWhatsAppUrl={getWhatsAppUrl}
               testDetailHref={`/psikotes/${params.testId}`}
             />
-          ) : (hasCatatanPsikolog || isKlinisPerluReview) ? (
+          ) : */ (hasCatatanPsikolog || isKlinisPerluReview) ? (
             <HasilLaporanTerbitView
               displayTestName={displayTestName}
               peserta={peserta}
