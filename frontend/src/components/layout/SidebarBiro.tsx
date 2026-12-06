@@ -14,7 +14,7 @@ export interface NavItem {
 export const biroNavItems: NavItem[] = [
   { name: "Ringkasan Operasional", path: "/admin-biro" },
   { name: "Jadwal Konsultasi", path: "/admin-biro/jadwal" },
-  { name: "Psikotes & Asesmen", path: "/admin-biro/psikotes" },
+  { name: "Psikotes", path: "/admin-biro/psikotes" },
   { name: "Transaksi", path: "/admin-biro/transaksi" },
 ]
 
