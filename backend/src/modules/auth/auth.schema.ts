@@ -73,3 +73,20 @@ export const googleLoginSchema = z.object({
 
 export type GoogleLoginInput = z.infer<typeof googleLoginSchema>
 
+export const forgotPasswordSchema = z.object({
+  email: z.string().email({ message: "Format email tidak valid" }),
+})
+
+export type ForgotPasswordInput = z.infer<typeof forgotPasswordSchema>
+
+export const resetPasswordSchema = z.object({
+  token: z.string().min(1, { message: "Token reset wajib disertakan" }),
+  password: z
+    .string()
+    .min(8, { message: "Kata sandi minimal 8 karakter" })
+    .regex(/[a-z]/, { message: "Kata sandi harus mengandung huruf (a-z)" })
+    .regex(/[0-9]/, { message: "Kata sandi harus mengandung angka (0-9)" }),
+})
+
+export type ResetPasswordInput = z.infer<typeof resetPasswordSchema>
+

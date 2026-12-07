@@ -7,15 +7,16 @@ export const metadata = {
 }
 
 interface EditDokumentasiPageProps {
-  params: {
+  params: Promise<{
     id: string
-  }
+  }>
 }
 
-export default function EditDokumentasiPage({ params }: EditDokumentasiPageProps) {
+export default async function EditDokumentasiPage({ params }: EditDokumentasiPageProps) {
+  const { id } = await params
   return (
     <Suspense fallback={<div className="p-6 text-gray-400 font-poppins text-sm">Memuat formulir...</div>}>
-      <AdminDokumentasiFormClient id={params.id} />
+      <AdminDokumentasiFormClient id={id} />
     </Suspense>
   )
 }
