@@ -488,6 +488,12 @@ export function usePsikologScheduleData({
       loadScheduleForPsikolog()
     }
 
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === "visible") {
+        loadScheduleForPsikolog()
+      }
+    }
+
     handleSyncCancelled()
     window.addEventListener("storage", handleSyncCancelled)
     window.addEventListener("storage", loadScheduleForPsikolog)
@@ -495,9 +501,13 @@ export function usePsikologScheduleData({
     window.addEventListener("empathika_session_rescheduled", loadScheduleForPsikolog as EventListener)
     window.addEventListener("empathika_booking_created", handleAutoRefetch as EventListener)
     window.addEventListener("focus", handleAutoRefetch)
-    document.addEventListener("visibilitychange", handleAutoRefetch)
+    document.addEventListener("visibilitychange", handleVisibilityChange)
 
-    const pollInterval = setInterval(handleAutoRefetch, 12000)
+    const pollInterval = setInterval(() => {
+      if (document.visibilityState === "visible") {
+        loadScheduleForPsikolog()
+      }
+    }, 60000)
 
     return () => {
       window.removeEventListener("storage", handleSyncCancelled)
@@ -506,7 +516,7 @@ export function usePsikologScheduleData({
       window.removeEventListener("empathika_session_rescheduled", loadScheduleForPsikolog as EventListener)
       window.removeEventListener("empathika_booking_created", handleAutoRefetch as EventListener)
       window.removeEventListener("focus", handleAutoRefetch)
-      document.removeEventListener("visibilitychange", handleAutoRefetch)
+      document.removeEventListener("visibilitychange", handleVisibilityChange)
       clearInterval(pollInterval)
     }
   }, [loadScheduleForPsikolog])
