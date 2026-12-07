@@ -116,12 +116,7 @@ export class PsikotesPesertaRepository {
           status_pengerjaan: 'SELESAI',
         },
       }),
-      this.prisma.bookingPsikotes.count({
-        where: {
-          ...baseCountWhere,
-          status_pengerjaan: 'MENUNGGU_REVIEW',
-        },
-      }),
+      Promise.resolve(0),
       this.prisma.bookingPsikotes.count({
         where: {
           paket: { is: { jenis_akses: 'GRATIS' } },
