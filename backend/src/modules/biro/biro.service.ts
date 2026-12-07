@@ -350,10 +350,7 @@ export class BiroService {
           ? `Tes ${latestPsikotes.paket.alat_ukur.nama}`
           : "Asesmen Psikotes Online"
         psikologPendamping =
-          latestPsikotes.psikolog?.nama_gelar ||
-          (latestPsikotes.status_pengerjaan === "MENUNGGU_REVIEW"
-            ? "Menunggu Review Psikolog"
-            : "Sistem Otomatis")
+          latestPsikotes.psikolog?.nama_gelar || "Sistem Otomatis"
         metode = "Online"
         sesiTerakhir = formatTanggal(latestPsikotes.createdAt)
         catatanKhusus = `Status Psikotes: ${latestPsikotes.status_pengerjaan.replace(/_/g, " ")}`

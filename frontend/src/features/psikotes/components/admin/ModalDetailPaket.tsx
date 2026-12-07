@@ -99,21 +99,21 @@ export default function ModalDetailPaket({
   onToggleStatus,
   isReadOnly = false,
 }: ModalDetailPaketProps) {
-  if (!judul) return null;
-
-  const meta = getInstrumentMetadata(judul.judul);
-  const paketList = judul.paketList || [];
-  const jumlahSoal = paketList[0]?.jumlahSoal || 0;
+  const paketList = judul?.paketList || [];
   const interpretasiList = paketList[0]?.interpretasiList || [];
   const [isEditingInterpretasi, setIsEditingInterpretasi] = useState(false);
   const [draftInterpretasi, setDraftInterpretasi] = useState(interpretasiList);
 
   useEffect(() => {
-    setDraftInterpretasi(paketList[0]?.interpretasiList || []);
+    setDraftInterpretasi(judul?.paketList?.[0]?.interpretasiList || []);
     setIsEditingInterpretasi(false);
   }, [judul?.id]);
 
-  const activeInterpretasiList = isEditingInterpretasi ? draftInterpretasi : draftInterpretasi;
+  if (!judul) return null;
+
+  const meta = getInstrumentMetadata(judul.judul);
+  const jumlahSoal = paketList[0]?.jumlahSoal || 0;
+  const activeInterpretasiList = draftInterpretasi;
 
   return (
     <div
