@@ -1,6 +1,8 @@
 import type { FastifyInstance } from "fastify"
 import { BiroController } from "./biro.controller"
-import { authGuard } from "../../middlewares/auth-guard"
+import { biroGuard } from "../../middlewares/account-guard"
+import { adminGuard } from "../../middlewares/admin-guard"
+import { createRateLimiter } from "../../middlewares/rate-limit"
 import { getAdminJadwalQuerySchema } from "../booking/booking.schema"
 import {
   biroAccountIdParamsSchema,
@@ -27,18 +29,22 @@ export default async function biroRoutes(fastify: FastifyInstance) {
 
   // GET /biro/accounts - Mengambil semua daftar akun Biro (untuk cek akun & ID aktivasi)
   fastify.get("/accounts", {
+    preHandler: [adminGuard],
     schema: {
       tags: ["Biro - Akun"],
       summary: "Mendapatkan seluruh daftar akun Biro (bisa cek ID & status aktivasi)",
+      security: [{ bearerAuth: [] }],
     },
     handler: controller.getAll,
   })
 
   // POST /biro/admin/create - Admin membuat akun Biro baru + link aktivasi
   fastify.post("/admin/create", {
+    preHandler: [adminGuard],
     schema: {
       tags: ["Biro - Admin"],
       summary: "Admin membuat akun Biro baru dengan link aktivasi",
+      security: [{ bearerAuth: [] }],
       body: createBiroSchema,
     },
     handler: controller.createBiro,
@@ -46,9 +52,11 @@ export default async function biroRoutes(fastify: FastifyInstance) {
 
   // GET /biro/admin/:accountId - Admin mengambil detail akun Biro berdasarkan accountId
   fastify.get("/admin/:accountId", {
+    preHandler: [adminGuard],
     schema: {
       tags: ["Biro - Admin"],
       summary: "Admin mendapatkan detail akun Biro berdasarkan accountId",
+      security: [{ bearerAuth: [] }],
       params: biroAccountIdParamsSchema,
     },
     handler: controller.getBiroById,
@@ -56,9 +64,11 @@ export default async function biroRoutes(fastify: FastifyInstance) {
 
   // PUT /biro/admin/:accountId - Admin memperbarui profil Biro
   fastify.put("/admin/:accountId", {
+    preHandler: [adminGuard],
     schema: {
       tags: ["Biro - Admin"],
       summary: "Admin memperbarui profil Biro (nama, slug, deskripsi, dsb.)",
+      security: [{ bearerAuth: [] }],
       params: biroAccountIdParamsSchema,
       body: updateBiroProfileSchema,
     },
@@ -67,7 +77,7 @@ export default async function biroRoutes(fastify: FastifyInstance) {
 
   // GET /biro/account - Mendapatkan detail akun Biro yang sedang login
   fastify.get("/account", {
-    preHandler: [authGuard],
+    preHandler: [biroGuard],
     schema: {
       tags: ["Biro - Akun"],
       summary: "Mendapatkan profil akun Biro yang sedang login",
@@ -78,7 +88,7 @@ export default async function biroRoutes(fastify: FastifyInstance) {
 
   // PUT /biro/account - Ganti email dan password akun Biro
   fastify.put("/account", {
-    preHandler: [authGuard],
+    preHandler: [biroGuard],
     schema: {
       tags: ["Biro - Akun"],
       summary: "Memperbarui email dan kata sandi akun Biro",
@@ -90,7 +100,7 @@ export default async function biroRoutes(fastify: FastifyInstance) {
 
   // PUT /biro/profile - Biro memperbarui profil lembaga miliknya sendiri
   fastify.put("/profile", {
-    preHandler: [authGuard],
+    preHandler: [biroGuard],
     schema: {
       tags: ["Biro - Akun"],
       summary: "Memperbarui profil lembaga Biro yang sedang login",
@@ -102,7 +112,7 @@ export default async function biroRoutes(fastify: FastifyInstance) {
 
   // GET /biro/gallery - Biro mengambil 6 slot galeri foto kegiatan
   fastify.get("/gallery", {
-    preHandler: [authGuard],
+    preHandler: [biroGuard],
     schema: {
       tags: ["Biro - Akun"],
       summary: "Mendapatkan daftar 6 foto kegiatan Biro untuk halaman Tentang Kami",
@@ -113,7 +123,7 @@ export default async function biroRoutes(fastify: FastifyInstance) {
 
   // PUT /biro/gallery - Biro memperbarui 6 slot galeri foto kegiatan
   fastify.put("/gallery", {
-    preHandler: [authGuard],
+    preHandler: [biroGuard],
     schema: {
       tags: ["Biro - Akun"],
       summary: "Memperbarui daftar 6 foto kegiatan Biro untuk halaman Tentang Kami",
@@ -125,7 +135,7 @@ export default async function biroRoutes(fastify: FastifyInstance) {
 
   // GET /biro/jadwal - Mendapatkan sesi dan slot jadwal khusus biro yang sedang login
   fastify.get("/jadwal", {
-    preHandler: [authGuard],
+    preHandler: [biroGuard],
     schema: {
       tags: ["Biro - Admin"],
       summary: "Mendapatkan sesi hari ini dan slot jadwal khusus untuk biro yang sedang login",
@@ -137,7 +147,7 @@ export default async function biroRoutes(fastify: FastifyInstance) {
 
   // GET /biro/clients - Daftar klien naungan biro yang sedang login (konseling, psikotes, event)
   fastify.get("/clients", {
-    preHandler: [authGuard],
+    preHandler: [biroGuard],
     schema: {
       tags: ["Biro - Admin"],
       summary: "Mendapatkan daftar klien naungan biro yang sedang login (konseling, psikotes, dan event)",
@@ -213,6 +223,13 @@ export default async function biroRoutes(fastify: FastifyInstance) {
 
   // POST /biro/public/:slug/booking - Klien memesan sesi konsultasi di biro
   fastify.post("/public/:slug/booking", {
+    preHandler: [
+      createRateLimiter({
+        windowMs: 60 * 1000,
+        max: 8,
+        message: "Terlalu banyak permintaan pemesanan sesi dari perangkat Anda. Silakan tunggu 1 menit sebelum memesan kembali.",
+      }),
+    ],
     schema: {
       tags: ["Biro - Website Publik (Client)"],
       summary: "Klien melakukan reservasi booking konsultasi mandiri melalui website biro",
@@ -224,6 +241,13 @@ export default async function biroRoutes(fastify: FastifyInstance) {
 
   // GET /biro/public/:slug/booking/:kode_pesanan - Cek status booking pesanan klien
   fastify.get("/public/:slug/booking/:kode_pesanan", {
+    preHandler: [
+      createRateLimiter({
+        windowMs: 60 * 1000,
+        max: 30,
+        message: "Terlalu banyak permintaan pengecekan status pesanan. Silakan tunggu sebentar.",
+      }),
+    ],
     schema: {
       tags: ["Biro - Website Publik (Client)"],
       summary: "Klien mengecek status booking konsultasi berdasarkan nomor atau kode pesanan",
@@ -234,6 +258,13 @@ export default async function biroRoutes(fastify: FastifyInstance) {
 
   // POST /biro/public/:slug/kontak - Form pesan kontak pengunjung untuk biro
   fastify.post("/public/:slug/kontak", {
+    preHandler: [
+      createRateLimiter({
+        windowMs: 60 * 1000,
+        max: 5,
+        message: "Terlalu banyak pesan kontak dikirim. Silakan tunggu 1 menit sebelum mengirim lagi.",
+      }),
+    ],
     schema: {
       tags: ["Biro - Website Publik (Client)"],
       summary: "Pengunjung mengirimkan pesan atau pertanyaan kontak langsung ke pihak biro",

@@ -887,43 +887,43 @@ export default function AdminPembagianClient() {
                     selectedBiro.items.map((it) => (
                       <div
                         key={it.id}
-                        className="py-3 px-1 flex items-center justify-between gap-3 text-xs"
+                        className="py-3 px-1 flex items-center justify-between gap-2.5 text-xs"
                       >
-                        <div className="min-w-0">
-                          <div className="flex items-center gap-2">
-                            <span className="font-bold text-gray-900 truncate">{it.namaKlien}</span>
-                            <span className="text-[10px] text-gray-300">•</span>
-                            <span className="text-[11px] text-gray-500 truncate">{it.layanan}</span>
-                          </div>
-                          <p className="text-[11px] text-gray-400 mt-0.5">
+                        <div className="min-w-0 flex-1">
+                          <p className="font-bold text-gray-900 truncate" title={it.namaKlien}>
+                            {it.namaKlien}
+                          </p>
+                          <p className="text-[11px] text-gray-500 truncate mt-0.5" title={it.layanan}>
                             {new Date(it.tanggal).toLocaleDateString("id-ID", {
                               day: "numeric",
                               month: "short",
                               year: "numeric",
-                            })}
+                            })}{" "}
+                            <span className="text-gray-300 mx-1">•</span>
+                            {it.layanan}
                           </p>
                         </div>
 
-                        <div className="flex items-center justify-end gap-3 shrink-0">
+                        <div className="flex items-center justify-end gap-2 shrink-0">
                           <div className="flex flex-col items-end gap-0.5">
-                            <span className="font-extrabold text-[#561269] text-xs">
+                            <span className="font-extrabold text-[#561269] text-xs whitespace-nowrap">
                               {formatRupiah(it.totalTransaksi)}
                             </span>
-                            <span className="text-[10px] text-gray-400">Harga Layanan</span>
+                            <span className="text-[10px] text-gray-400 whitespace-nowrap">Harga Layanan</span>
                           </div>
 
                           {it.status === "BERHASIL" ? (
-                            <span className="font-bold text-emerald-600 flex items-center gap-1 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-full text-[10px]">
-                              <CheckCircle className="w-3 h-3" /> Selesai Dibayar
+                            <span className="font-bold text-emerald-600 flex items-center gap-1 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full text-[10px] whitespace-nowrap">
+                              <CheckCircle className="w-3 h-3 shrink-0" /> Selesai
                             </span>
                           ) : (
                             <button
                               type="button"
                               onClick={() => handleMarkOneBiroItemDone(it.id)}
-                              className="px-3 py-1 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[10px] transition shadow-xs cursor-pointer flex items-center gap-1 active:scale-95"
+                              className="px-2.5 py-1 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[10px] transition shadow-xs cursor-pointer flex items-center gap-1 active:scale-95 whitespace-nowrap"
                             >
-                              <Check className="w-3 h-3" />
-                              <span>Tandai Selesai</span>
+                              <Check className="w-3 h-3 shrink-0" />
+                              <span>Selesai</span>
                             </button>
                           )}
                         </div>
@@ -1070,41 +1070,41 @@ export default function AdminPembagianClient() {
                   selectedPsikolog.items.map((it) => (
                     <div
                       key={it.id}
-                      className="py-3 px-1 flex items-center justify-between gap-3 text-xs"
+                      className="py-3 px-1 flex items-center justify-between gap-2.5 text-xs"
                     >
-                      <div className="min-w-0">
-                        <div className="flex items-center gap-2">
-                          <span className="font-bold text-gray-900 truncate">{it.namaKlien}</span>
-                          <span className="text-[10px] text-gray-300">•</span>
-                          <span className="text-[11px] text-gray-500 truncate">{it.layanan}</span>
-                        </div>
-                        <p className="text-[11px] text-gray-400 mt-0.5">
+                      <div className="min-w-0 flex-1">
+                        <p className="font-bold text-gray-900 truncate" title={it.namaKlien}>
+                          {it.namaKlien}
+                        </p>
+                        <p className="text-[11px] text-gray-500 truncate mt-0.5" title={it.layanan}>
                           {new Date(it.tanggal).toLocaleDateString("id-ID", {
                             day: "numeric",
                             month: "short",
                             year: "numeric",
-                          })}
+                          })}{" "}
+                          <span className="text-gray-300 mx-1">•</span>
+                          {it.layanan}
                         </p>
                       </div>
 
                       {/* Nominal & Tombol Sudah Dibayar 1-Klik */}
-                      <div className="flex items-center justify-between sm:justify-end gap-3 shrink-0">
-                        <span className="font-extrabold text-[#561269] text-xs">
+                      <div className="flex items-center justify-end gap-2 shrink-0">
+                        <span className="font-extrabold text-[#561269] text-xs whitespace-nowrap">
                           {formatRupiah(it.bagianPsikolog)}
                         </span>
 
                         {it.status === "BERHASIL" ? (
-                          <span className="font-bold text-emerald-600 flex items-center gap-1 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-full text-[10px]">
-                            <CheckCircle className="w-3 h-3" /> Selesai Dibayar
+                          <span className="font-bold text-emerald-600 flex items-center gap-1 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full text-[10px] whitespace-nowrap">
+                            <CheckCircle className="w-3 h-3 shrink-0" /> Selesai
                           </span>
                         ) : (
                           <button
                             type="button"
                             onClick={() => handleMarkOneItemDone(selectedPsikolog.idPsikolog, it.id)}
-                            className="px-3 py-1 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[10px] transition shadow-xs cursor-pointer flex items-center gap-1 active:scale-95"
+                            className="px-2.5 py-1 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[10px] transition shadow-xs cursor-pointer flex items-center gap-1 active:scale-95 whitespace-nowrap"
                           >
-                            <Check className="w-3 h-3" />
-                            <span>Tandai Selesai</span>
+                            <Check className="w-3 h-3 shrink-0" />
+                            <span>Selesai</span>
                           </button>
                         )}
                       </div>

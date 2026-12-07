@@ -1107,11 +1107,17 @@ export class BookingRepository {
             include: { psikolog: true },
           })
         } else {
-          // 2. Update status slot menjadi SUDAH_DIBOOKING
-          await tx.jadwalSlot.update({
-            where: { id: slot.id },
+          // 2. Update status slot secara bersyarat menjadi SUDAH_DIBOOKING (hanya jika masih TERSEDIA)
+          const lockResult = await tx.jadwalSlot.updateMany({
+            where: { id: slot.id, status: 'TERSEDIA' as any },
             data: { status: 'SUDAH_DIBOOKING' } as any,
           })
+          if (lockResult.count === 0) {
+            throw Object.assign(
+              new Error('Mohon maaf, slot sesi ini baru saja dipesan oleh klien lain. Silakan pilih jadwal sesi lainnya.'),
+              { statusCode: 409 }
+            )
+          }
         }
 
       // 3. Buat atau cari Klien berdasarkan kombinasi nomor telepon DAN nama (case-insensitive)

@@ -353,7 +353,7 @@ export default function LayananClient({ initialCategory }: { initialCategory?: s
         {/* Kolom Kanan: Detail Layanan (BISA SCROLL INTERNAL) */}
         <div className="flex w-full flex-col overflow-visible py-3 lg:absolute lg:top-0 lg:right-0 lg:w-[68%] lg:h-full lg:py-0">
           {/* Card Utama */}
-          <div className="flex h-full flex-col rounded-2xl border border-gray-300 bg-white shadow-[0px_4px_16px_rgba(0,0,0,0.1)] p-6 sm:p-8">
+          <div className="flex h-[78vh] min-h-[480px] sm:h-[82vh] lg:h-full lg:min-h-0 flex-col rounded-2xl border border-gray-300 bg-white shadow-[0px_4px_16px_rgba(0,0,0,0.1)] p-4 sm:p-8">
 
             {/* Header Card Utama - Stabil tanpa re-mount jump */}
             <div className="mb-6 shrink-0">
@@ -368,7 +368,7 @@ export default function LayananClient({ initialCategory }: { initialCategory?: s
             {/* Area Konten Scrollable */}
             <div
               ref={scrollRef}
-              className="flex-1 overflow-y-auto overscroll-contain pl-4 -ml-4 pt-4 -mt-4 pr-4 -mr-2 pb-6 custom-scrollbar"
+              className="flex-1 min-h-0 overflow-y-auto overscroll-contain pl-4 -ml-4 pt-4 -mt-4 pr-4 -mr-2 pb-6 custom-scrollbar"
             >
               <div key={`content-${activeCategory}`} className="animate-fade-in">
                 {/* 1. Status Error Jika Koneksi Gagal (Konsultasi, Psikotes, Workshop, Seminar, Asesmen) */}
