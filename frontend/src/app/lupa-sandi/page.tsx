@@ -99,9 +99,8 @@ function LupaSandiContent() {
                   type="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="nama@email.com"
                   required
-                  className="w-full rounded-lg border border-gray-300 bg-white pl-10 pr-4 py-2.5 text-sm text-gray-900 placeholder:text-gray-400 focus:border-[#561269] focus:outline-none focus:ring-1 focus:ring-[#561269]"
+                  className="w-full rounded-lg border border-gray-300 bg-white pl-10 pr-4 py-2.5 text-sm text-gray-900 focus:border-[#561269] focus:outline-none focus:ring-1 focus:ring-[#561269]"
                 />
               </div>
             </div>
