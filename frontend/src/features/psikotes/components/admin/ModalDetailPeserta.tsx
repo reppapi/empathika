@@ -531,25 +531,12 @@ Mohon kesediaannya untuk menuntaskan review dan menerbitkan laporan resminya via
 
           {/* ───────────────────────────────────────────────────────────── */}
           <div className="space-y-4">
-            {!isBiroContext && (
-              <div className="p-4 rounded-xl border border-gray-100 bg-gray-50/40 flex items-center justify-between gap-4">
-                <div>
-                  <p className="text-xs font-bold text-gray-900">Status Pengerjaan Tes</p>
-                  <p className="text-[11px] text-gray-500 mt-0.5">Centang jika peserta telah menyelesaikan tes psikotes.</p>
-                </div>
-                <label className="inline-flex items-center gap-2 cursor-pointer select-none px-3 py-1.5 rounded-lg bg-white border border-gray-200 hover:border-emerald-300 transition">
-                  <input type="checkbox" checked={Boolean(externalIsSelesai !== undefined ? externalIsSelesai : (peserta.status === "Selesai" || peserta.status_pengerjaan === "SELESAI" || Boolean(peserta.hasil)))} onChange={() => onToggleSelesai?.()} className="w-4 h-4 rounded border-gray-300 text-emerald-600 focus:ring-emerald-500 cursor-pointer" />
-                  <span className="text-xs font-bold text-gray-800">Selesai</span>
-                </label>
-              </div>
-            )}
-
             {/* Kolom 2: Detail Transaksi & Pemesan */}
             <div className="p-4 rounded-xl border border-gray-100 bg-gray-50/40 space-y-3">
               <div className="flex items-center gap-1.5 pb-2 border-b border-gray-100">
                 <ShoppingBag className="w-3.5 h-3.5 text-[#561269]" />
                 <span className="font-bold text-[11px] uppercase tracking-wider text-gray-600">
-                  Informasi Pembelian
+                  Informasi Peserta
                 </span>
               </div>
 
@@ -562,37 +549,46 @@ Mohon kesediaannya untuk menuntaskan review dan menerbitkan laporan resminya via
                 </div>
 
                 <div className="flex items-start justify-between gap-2">
-                  <span className="text-gray-400">Nama Pembeli</span>
+                  <span className="text-gray-400">Nama Peserta</span>
                   <span className="font-medium text-gray-900 text-right">
                     {namaPembeli}
                   </span>
                 </div>
 
                 <div className="flex items-start justify-between gap-2">
-                  <span className="text-gray-400">WhatsApp Pembeli</span>
+                  <span className="text-gray-400">No WhatsApp</span>
                   <span className="font-medium text-emerald-700 font-mono text-right">
                     {formatToIndonesianPhone(noHpPembeli)}
                   </span>
                 </div>
 
                 <div className="flex items-start justify-between gap-2">
-                  <span className="text-gray-400">Kode Booking</span>
-                  <span className="font-mono font-semibold text-purple-900 text-right select-all">
-                    {kodeBooking || "—"}
+                  <span className="text-gray-400">Nominal</span>
+                  <span className="font-semibold text-gray-900 text-right">
+                    {(peserta as any).transaksi?.total !== undefined
+                      ? `Rp ${Number((peserta as any).transaksi.total).toLocaleString("id-ID")}`
+                      : "—"}
                   </span>
                 </div>
 
                 <div className="flex items-start justify-between gap-2">
-                  <span className="text-gray-400">Tgl Transaksi</span>
+                  <span className="text-gray-400">Metode Pembayaran</span>
+                  <span className="font-medium text-gray-800 text-right">
+                    {(peserta as any).transaksi?.metode_pembayaran || "—"}
+                  </span>
+                </div>
+
+                <div className="flex items-start justify-between gap-2">
+                  <span className="text-gray-400">Jadwal Tes</span>
                   <span className="font-medium text-gray-800 text-right">
                     {peserta.tanggal}
                   </span>
                 </div>
 
-                <div className="flex items-start justify-between gap-2 pt-1 border-t border-gray-100">
-                  <span className="text-gray-400">Masa Berlaku Tes</span>
-                  <span className="text-gray-600 text-right">
-                    s/d {batasAkhirFormatted}
+                <div className="flex items-start justify-between gap-2">
+                  <span className="text-gray-400">Psikolog yang Mereview</span>
+                  <span className="font-medium text-gray-800 text-right">
+                    {peserta.psikolog?.nama_gelar || peserta.psikolog?.nama || "—"}
                   </span>
                 </div>
 
@@ -600,6 +596,13 @@ Mohon kesediaannya untuk menuntaskan review dan menerbitkan laporan resminya via
                   <span className="text-gray-400">Asal Biro</span>
                   <span className="font-semibold text-gray-800 text-right break-words max-w-[200px]">
                     {peserta.namaBiro || (peserta as any).nama_biro || "Empathika (Pusat)"}
+                  </span>
+                </div>
+
+                <div className="flex items-start justify-between gap-2 pt-1 border-t border-gray-100">
+                  <span className="text-gray-400">Catatan</span>
+                  <span className="italic text-gray-700 text-right max-w-[220px] break-words">
+                    {(peserta as any).catatan || "—"}
                   </span>
                 </div>
               </div>
@@ -676,7 +679,7 @@ Mohon kesediaannya untuk menuntaskan review dan menerbitkan laporan resminya via
                         className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-2xs hover:shadow-xs transition active:scale-95"
                       >
                         <Send className="w-3.5 h-3.5" />
-                        Kirim ke Peserta
+                        Kirim Laporan Hasil PDF (WA)
                       </a>
                     )
                   )}
@@ -704,7 +707,7 @@ Mohon kesediaannya untuk menuntaskan review dan menerbitkan laporan resminya via
                     className="inline-flex items-center gap-1.5 px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-semibold shadow-2xs hover:shadow-xs transition active:scale-95 cursor-pointer"
                   >
                     <Phone className="w-3.5 h-3.5" />
-                    Ingatkan Peserta (WA)
+                    Kirim Laporan Hasil PDF (WA)
                   </a>
                 )
               )}
@@ -767,6 +770,30 @@ Mohon kesediaannya untuk menuntaskan review dan menerbitkan laporan resminya via
               >
                 ×
               </button>
+            </div>
+          )}
+
+          {!isBiroContext && (
+            <div className="p-4 rounded-xl border border-gray-100 bg-gray-50/40 flex items-center justify-between gap-4">
+              <div>
+                <p className="text-xs font-bold text-gray-900">Status Pengerjaan Tes</p>
+                <p className="text-[11px] text-gray-500 mt-0.5">Centang jika peserta telah menyelesaikan tes psikotes.</p>
+              </div>
+              <label className="inline-flex items-center gap-2 cursor-pointer select-none px-3 py-1.5 rounded-lg bg-white border border-gray-200 hover:border-emerald-300 transition">
+                <input
+                  type="checkbox"
+                  checked={Boolean(
+                    externalIsSelesai !== undefined
+                      ? externalIsSelesai
+                      : peserta.status === "Selesai" ||
+                        peserta.status_pengerjaan === "SELESAI" ||
+                        Boolean(peserta.hasil)
+                  )}
+                  onChange={() => onToggleSelesai?.()}
+                  className="w-4 h-4 rounded border-gray-300 text-emerald-600 focus:ring-emerald-500 cursor-pointer"
+                />
+                <span className="text-xs font-bold text-gray-800">Selesai</span>
+              </label>
             </div>
           )}
         </div>

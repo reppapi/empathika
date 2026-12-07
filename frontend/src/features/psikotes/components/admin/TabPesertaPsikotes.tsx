@@ -7,7 +7,8 @@ import {
   AdminStatusBadge,
   ColumnDef,
 } from "@/components/shared/AdminDataTable";
-import { ActionButtonDetail } from "@/components/shared/TableActionButtons";
+import { ActionButtonDetail, ActionButtonEdit, ActionButtonDelete } from "@/components/shared/TableActionButtons";
+import { AdminDeleteModal } from "@/components/shared/AdminDeleteModal";
 import {
   Filter,
   MessageCircle,
@@ -25,6 +26,7 @@ import {
   CreditCard,
 } from "lucide-react";
 import { psikotesService } from "@/services/psikotes.service";
+import { biroAdminService } from "@/services/biro.service";
 import DatePickerMiniCalendar from "@/components/shared/DatePickerMiniCalendar";
 import { formatToIndonesianPhone } from "@/components/shared/checkout/FormDataPeserta";
 import { isReviewRequiredPaket } from "../../utils/adminPsikotesHelpers";
@@ -64,6 +66,7 @@ export default function TabPesertaPsikotes({
   selesaiOverrides: externalSelesaiOverrides,
 }: TabPesertaPsikotesProps) {
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
+  const [editingPeserta, setEditingPeserta] = useState<AdminPsikotesPeserta | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [formPaketId, setFormPaketId] = useState("");
@@ -80,48 +83,131 @@ export default function TabPesertaPsikotes({
   const [formAsalBiro, setFormAsalBiro] = useState("");
   const [formCatatan, setFormCatatan] = useState("");
   const [selesaiOverrides, setSelesaiOverrides] = useState<Record<string, boolean>>({});
+  const [biroOptions, setBiroOptions] = useState<Array<{ id: string; nama: string }>>([]);
+
+  React.useEffect(() => {
+    if (isBiroContext) return;
+    biroAdminService
+      .getList()
+      .then((res: any) => {
+        const raw = Array.isArray(res) ? res : Array.isArray(res?.data) ? res.data : [];
+        setBiroOptions(
+          raw.map((b: any) => ({
+            id: String(b.biro?.id || b.id_biro || b.id),
+            nama: b.biro?.nama_biro || b.nama_biro || b.nama || "Biro",
+          }))
+        );
+      })
+      .catch(() => {});
+  }, [isBiroContext]);
+
+  const [deletingPeserta, setDeletingPeserta] = useState<AdminPsikotesPeserta | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
+
+  const handleConfirmDelete = async () => {
+    if (!deletingPeserta) return;
+    setIsDeleting(true);
+    try {
+      await psikotesService.deleteBooking(String(deletingPeserta.id));
+      setDeletingPeserta(null);
+      onRefresh?.();
+    } catch (err) {
+      console.error("Gagal menghapus peserta:", err);
+    } finally {
+      setIsDeleting(false);
+    }
+  };
 
   const handleOpenAddModal = () => {
-    const firstPaket = paidPaketList[0];
-    setFormPaketId(firstPaket?.id || "");
-    setFormHarga(firstPaket ? String(firstPaket.harga) : "");
+    setEditingPeserta(null);
+    setFormPaketId("");
+    setFormHarga("");
     setFormNama("");
     setFormNoHp("");
     setFormEmail("");
     setFormUsia("");
     setFormGender("Laki-laki");
-    setFormMetode("Transfer Bank");
+    setFormMetode("");
     setFormJadwal(new Date().toISOString().slice(0, 10));
     setFormJam("09:00");
-    setFormPsikologId(psikologOptions[0]?.id || "");
+    setFormPsikologId("");
     setFormAsalBiro("");
     setFormCatatan("");
     setFormError(null);
     setIsAddModalOpen(true);
   };
 
+  const handleOpenEditModal = (peserta: AdminPsikotesPeserta) => {
+    setEditingPeserta(peserta);
+    const matchedPaket = paidPaketList.find((p) => p.judul === peserta.paket) || paidPaketList[0];
+    setFormPaketId(matchedPaket?.id || "");
+    const existingTotal = (peserta as any).transaksi?.total;
+    setFormHarga(existingTotal !== undefined ? String(existingTotal) : matchedPaket ? String(matchedPaket.harga) : "");
+    setFormNama(peserta.nama || "");
+    setFormNoHp(peserta.noHp ? formatToIndonesianPhone(peserta.noHp) : "");
+    setFormMetode((peserta as any).transaksi?.metode_pembayaran || "Transfer Bank");
+    setFormJadwal(
+      peserta.rawTanggal
+        ? new Date(peserta.rawTanggal).toISOString().slice(0, 10)
+        : new Date().toISOString().slice(0, 10)
+    );
+    setFormJam("09:00");
+    setFormPsikologId(peserta.id_psikolog || peserta.psikolog?.id || "");
+    const matchedBiro = biroOptions.find((b) => b.nama === (peserta.namaBiro || (peserta as any).nama_biro));
+    setFormAsalBiro(matchedBiro?.id || "");
+    setFormCatatan((peserta as any).catatan || "");
+    setFormError(null);
+    setIsAddModalOpen(true);
+  };
+
   const handleSubmitManual = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!formPaketId || !formNama.trim() || !formNoHp.trim()) {
-      setFormError("Paket, Nama Lengkap, dan Nomor WhatsApp wajib diisi.");
+    if (
+      !formPaketId ||
+      !formNama.trim() ||
+      !formNoHp.trim() ||
+      formHarga === "" ||
+      !formMetode ||
+      !formJadwal ||
+      !formJam
+    ) {
+      setFormError("Semua field wajib (*) harus diisi.");
       return;
     }
     setIsSubmitting(true);
     setFormError(null);
     try {
       const formattedPhone = formatToIndonesianPhone(formNoHp.trim());
-      await psikotesService.createBooking({
-        id_paket: formPaketId,
-        metode_pembayaran: formMetode,
-        status_pembayaran: "PAID",
-        harga: Number(formHarga) || 0,
-        nama: formNama.trim(),
-        no_telepon: formattedPhone,
-        klien: {
+      if (editingPeserta) {
+        await psikotesService.updateBooking(String(editingPeserta.id), {
+          id_paket: formPaketId,
+          metode_pembayaran: formMetode,
+          harga: Number(formHarga) || 0,
           nama: formNama.trim(),
           no_telepon: formattedPhone,
-        },
-      });
+          id_biro: formAsalBiro || null,
+          id_psikolog: formPsikologId || null,
+          catatan: formCatatan.trim() || null,
+          tanggal_tes: `${formJadwal}T${formJam}:00`,
+        });
+      } else {
+        await psikotesService.createBooking({
+          id_paket: formPaketId,
+          metode_pembayaran: formMetode,
+          status_pembayaran: "PAID",
+          harga: Number(formHarga) || 0,
+          nama: formNama.trim(),
+          no_telepon: formattedPhone,
+          id_biro: formAsalBiro || undefined,
+          ...(formPsikologId ? { id_psikolog: formPsikologId } : {}),
+          ...(formCatatan.trim() ? { catatan: formCatatan.trim() } : {}),
+          tanggal_tes: `${formJadwal}T${formJam}:00`,
+          klien: {
+            nama: formNama.trim(),
+            no_telepon: formattedPhone,
+          },
+        });
+      }
       setIsAddModalOpen(false);
       onRefresh?.();
     } catch (err: any) {
@@ -386,11 +472,23 @@ export default function TabPesertaPsikotes({
       align: "center",
       render: (peserta: AdminPsikotesPeserta) => {
         return (
-          <div className="flex items-center justify-center">
+          <div className="flex items-center justify-center gap-1.5">
             <ActionButtonDetail
               onClick={() => onSelectPeserta(peserta)}
               title="Lihat Detail Peserta"
             />
+            {!isBiroContext && paidPaketList.length > 0 && (
+              <ActionButtonEdit
+                onClick={() => handleOpenEditModal(peserta)}
+                title="Edit Peserta"
+              />
+            )}
+            {!isBiroContext && (
+              <ActionButtonDelete
+                onClick={() => setDeletingPeserta(peserta)}
+                title="Hapus Peserta"
+              />
+            )}
           </div>
         );
       },
@@ -506,7 +604,7 @@ export default function TabPesertaPsikotes({
                 </div>
                 <div>
                   <h3 className="text-lg font-extrabold text-gray-900 tracking-tight">
-                    Tambah Peserta Psikotes Baru
+                    {editingPeserta ? "Edit Data Peserta Psikotes" : "Tambah Peserta Psikotes Baru"}
                   </h3>
                   <p className="text-xs text-gray-500 mt-0.5">
                     Catat peserta psikotes berbayar &amp; transaksi manual ke sistem.
@@ -576,6 +674,7 @@ export default function TabPesertaPsikotes({
                   className="w-full px-3.5 py-2.5 rounded-2xl border border-gray-200 text-xs sm:text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#561269]/20"
                   required
                 >
+                  <option value="">-- Pilih Paket --</option>
                   {paidPaketList.map((p) => (
                     <option key={p.id} value={p.id}>
                       {p.judul} (Rp {p.harga.toLocaleString("id-ID")})
@@ -595,20 +694,22 @@ export default function TabPesertaPsikotes({
                     min={0}
                     value={formHarga}
                     onChange={(e) => setFormHarga(e.target.value)}
-                    className="w-full px-3.5 py-2.5 rounded-2xl border border-gray-200 text-xs sm:text-sm font-mono focus:outline-none focus:ring-2 focus:ring-[#561269]/20"
+                    className="w-full px-3.5 py-2.5 rounded-2xl border border-gray-200 text-sm text-gray-800 focus:outline-none focus:ring-2 focus:ring-[#561269]/20"
                     required
                   />
                 </div>
                 <div>
                   <label className="flex items-center gap-1.5 text-xs font-bold text-gray-800 mb-1.5">
                     <CreditCard className="w-3.5 h-3.5 text-[#561269]" />
-                    <span>Metode Pembayaran</span>
+                    <span>Metode Pembayaran <span className="text-rose-500">*</span></span>
                   </label>
                   <select
                     value={formMetode}
                     onChange={(e) => setFormMetode(e.target.value)}
                     className="w-full px-3.5 py-2.5 rounded-2xl border border-gray-200 text-xs sm:text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#561269]/20"
+                    required
                   >
+                    <option value="">-- Pilih Metode --</option>
                     <option value="Transfer Bank">Transfer Bank</option>
                     <option value="Tunai / Cash">Tunai / Cash</option>
                     <option value="QRIS">QRIS</option>
@@ -618,8 +719,11 @@ export default function TabPesertaPsikotes({
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
+                  <label className="flex items-center gap-1.5 text-xs font-bold text-gray-800 mb-1.5">
+                    <Calendar className="w-3.5 h-3.5 text-[#561269]" />
+                    <span>Tanggal Tes <span className="text-rose-500">*</span></span>
+                  </label>
                   <DatePickerMiniCalendar
-                    label="Tanggal Tes"
                     value={formJadwal}
                     onChange={setFormJadwal}
                     colorTheme="purple"
@@ -628,13 +732,14 @@ export default function TabPesertaPsikotes({
                 <div>
                   <label className="flex items-center gap-1.5 text-xs font-bold text-gray-800 mb-1.5">
                     <Clock className="w-3.5 h-3.5 text-[#561269]" />
-                    <span>Jam Tes</span>
+                    <span>Jam Tes <span className="text-rose-500">*</span></span>
                   </label>
                   <input
                     type="time"
                     value={formJam}
                     onChange={(e) => setFormJam(e.target.value)}
                     className="w-full px-3.5 py-2.5 rounded-2xl border border-gray-200 text-xs sm:text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#561269]/20"
+                    required
                   />
                 </div>
               </div>
@@ -650,7 +755,7 @@ export default function TabPesertaPsikotes({
                     onChange={(e) => setFormPsikologId(e.target.value)}
                     className="w-full px-3.5 py-2.5 rounded-2xl border border-gray-200 text-xs sm:text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#561269]/20"
                   >
-                    <option value="">-- Pilih Psikolog --</option>
+                    <option value="">-- Belum Ditentukan --</option>
                     {psikologOptions.map((psi) => (
                       <option key={psi.id} value={psi.id}>
                         {psi.nama_gelar}
@@ -663,13 +768,18 @@ export default function TabPesertaPsikotes({
                     <User className="w-3.5 h-3.5 text-[#561269]" />
                     <span>Asal Biro (Opsional)</span>
                   </label>
-                  <input
-                    type="text"
+                  <select
                     value={formAsalBiro}
                     onChange={(e) => setFormAsalBiro(e.target.value)}
-                    placeholder="cth: Empathika Pusat"
-                    className="w-full px-3.5 py-2.5 rounded-2xl border border-gray-200 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-[#561269]/20"
-                  />
+                    className="w-full px-3.5 py-2.5 rounded-2xl border border-gray-200 text-xs sm:text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#561269]/20"
+                  >
+                    <option value="">-- Pilih Biro --</option>
+                    {biroOptions.map((b) => (
+                      <option key={b.id} value={b.id}>
+                        {b.nama}
+                      </option>
+                    ))}
+                  </select>
                 </div>
               </div>
 
@@ -707,6 +817,14 @@ export default function TabPesertaPsikotes({
           </div>
         </div>
       )}
+      <AdminDeleteModal
+        isOpen={Boolean(deletingPeserta)}
+        onClose={() => setDeletingPeserta(null)}
+        onConfirm={handleConfirmDelete}
+        title="Hapus Data Peserta"
+        description={`Apakah Anda yakin ingin menghapus data peserta "${deletingPeserta?.nama || ""}"? Data transaksi terkait juga akan dihapus dari total pendapatan.`}
+        isLoading={isDeleting}
+      />
     </AdminTableContainer>
   );
 }

@@ -174,6 +174,12 @@ export class PsikotesBookingRepository {
         })
       }
 
+      let validIdBiro = idBiro
+      if (validIdBiro) {
+        const biroExists = await tx.biro.findUnique({ where: { id: validIdBiro }, select: { id: true } })
+        if (!biroExists) validIdBiro = null
+      }
+
       if (!client) {
         client = await tx.client.create({
           data: {
@@ -181,7 +187,7 @@ export class PsikotesBookingRepository {
             no_telepon: normInputPhone || null,
             usia: inputUsia,
             jenis_kelamin: inputGender,
-            id_biro: idBiro,
+            id_biro: validIdBiro,
           },
         })
       } else {
@@ -230,7 +236,7 @@ export class PsikotesBookingRepository {
       const kodeTransaksi = input.kode_transaksi || `${kodePrefix}-${generateOrderId()}`
 
       // 7. Simpan Transaksi ke tabel transaksis
-      const effectiveBiroId = idBiro || client.id_biro || null
+      const effectiveBiroId = validIdBiro || client.id_biro || null
       const transaksi = await tx.transaksi.create({
         data: {
           id_client: client.id,
@@ -269,6 +275,16 @@ export class PsikotesBookingRepository {
             id_transaksi: transaksi.id,
             kode_akses: asesmenOnlineMeta ? kodeTransaksi : (booking.kode_akses || kodeTransaksi),
             status_pengerjaan: 'BELUM_MULAI',
+            ...(Boolean((input as any).id_psikolog) ? { id_psikolog: (input as any).id_psikolog } : {}),
+            ...(Boolean((input as any).catatan)
+              ? {
+                  riwayat_kesehatan: {
+                    ...((booking.riwayat_kesehatan as Record<string, any>) || {}),
+                    is_asesmen_online: Boolean(asesmenOnlineMeta),
+                    catatan: (input as any).catatan,
+                  },
+                }
+              : {}),
             ...(asesmenOnlineMeta
               ? {
                   id_layanan: asesmenOnlineMeta.id_layanan_asesmen,
@@ -305,6 +321,15 @@ export class PsikotesBookingRepository {
             id_transaksi: transaksi.id,
             kode_akses: kodeTransaksi,
             status_pengerjaan: 'BELUM_MULAI',
+            ...(Boolean((input as any).id_psikolog) ? { id_psikolog: (input as any).id_psikolog } : {}),
+            ...(Boolean((input as any).catatan)
+              ? {
+                  riwayat_kesehatan: {
+                    is_asesmen_online: Boolean(asesmenOnlineMeta),
+                    catatan: (input as any).catatan,
+                  },
+                }
+              : {}),
             ...(asesmenOnlineMeta
               ? {
                   id_layanan: asesmenOnlineMeta.id_layanan_asesmen,
