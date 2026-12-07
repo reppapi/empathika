@@ -2,6 +2,7 @@
 "use client"
 
 import React, { useState } from "react"
+import Link from "next/link"
 import { Eye, EyeOff, Lock, AlertCircle, CheckCircle2, Loader2 } from "lucide-react"
 import { PasswordStrengthMeter } from "./PasswordStrengthMeter"
 import { passwordChangeFormSchema } from "@/schemas/account-settings.schema"
@@ -104,9 +105,17 @@ export function FormGantiPassword({ hideHeader = false }: FormGantiPasswordProps
         <div className="space-y-4">
           {/* Password Lama */}
           <div>
-            <label htmlFor="old-account-password" className="block text-xs font-semibold text-gray-700 mb-1.5">
-              Kata Sandi Lama <span className="text-red-500">*</span>
-            </label>
+            <div className="flex items-center justify-between mb-1.5">
+              <label htmlFor="old-account-password" className="block text-xs font-semibold text-gray-700">
+                Kata Sandi Lama <span className="text-red-500">*</span>
+              </label>
+              <Link
+                href="/lupa-sandi"
+                className="text-xs font-semibold text-[#561269] hover:underline transition-colors"
+              >
+                Lupa Sandi?
+              </Link>
+            </div>
             <div className="relative">
               <input
                 id="old-account-password"
