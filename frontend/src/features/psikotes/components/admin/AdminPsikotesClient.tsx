@@ -493,11 +493,21 @@ export default function AdminPsikotesClient({ isBiroContext = false }: AdminPsik
           return null;
         }
 
-        /* Tab Switcher Katalog Paket disembunyikan sementara (dikomentari)
         return (
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
             <div className="flex flex-wrap items-center gap-1.5 p-1.5 bg-gray-100/90 rounded-2xl w-fit border border-gray-200/80 shadow-inner">
-              ...
+              <button
+                type="button"
+                onClick={() => setActiveTab("peserta")}
+                className={`flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer ${
+                  activeTab === "peserta"
+                    ? "bg-[#EAB308] text-gray-950 shadow-sm"
+                    : "text-gray-600 hover:text-gray-900 hover:bg-white/60"
+                }`}
+              >
+                <span>Peserta Psikotes</span>
+              </button>
+
               <button
                 type="button"
                 onClick={() => setActiveTab("paket")}
@@ -512,8 +522,6 @@ export default function AdminPsikotesClient({ isBiroContext = false }: AdminPsik
             </div>
           </div>
         );
-        */
-        return null;
       })()}
 
       {/* ── 2. Content Tabs ── */}
@@ -545,6 +553,16 @@ export default function AdminPsikotesClient({ isBiroContext = false }: AdminPsik
             onToggleWaStatus={isBiroContext ? undefined : handleToggleWaStatus}
             onRefresh={loadPesertaFromBackend}
             isBiroContext={isBiroContext}
+            paidPaketList={judulList
+              .flatMap((j) =>
+                (j.paketList || [])
+                  .filter((p) => p.jenisAkses === "Berbayar" || p.numericHarga > 0)
+                  .map((p) => ({
+                    id: String(p.id),
+                    judul: j.judul,
+                    harga: p.numericHarga || 0,
+                  }))
+              )}
           />
         </div>
       ) : (

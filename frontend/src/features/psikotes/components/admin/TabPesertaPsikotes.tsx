@@ -15,7 +15,11 @@ import {
   Clock,
   CheckCircle2,
   RefreshCw,
+  Plus,
+  X,
+  Loader2,
 } from "lucide-react";
+import { psikotesService } from "@/services/psikotes.service";
 import { formatToIndonesianPhone } from "@/components/shared/checkout/FormDataPeserta";
 import { isReviewRequiredPaket } from "../../utils/adminPsikotesHelpers";
 import type { AdminPsikotesPeserta } from "../../types/adminPsikotes";
@@ -32,6 +36,7 @@ export interface TabPesertaPsikotesProps {
   onToggleWaStatus?: (bookingId: string, currentSent?: boolean) => void;
   onRefresh?: () => void;
   isBiroContext?: boolean;
+  paidPaketList?: Array<{ id: string; judul: string; harga: number }>;
 }
 
 export default function TabPesertaPsikotes({
@@ -46,7 +51,67 @@ export default function TabPesertaPsikotes({
   onToggleWaStatus,
   onRefresh,
   isBiroContext = false,
+  paidPaketList = [],
 }: TabPesertaPsikotesProps) {
+  const [isAddModalOpen, setIsAddModalOpen] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
+  const [formPaketId, setFormPaketId] = useState("");
+  const [formNama, setFormNama] = useState("");
+  const [formNoHp, setFormNoHp] = useState("");
+  const [formEmail, setFormEmail] = useState("");
+  const [formUsia, setFormUsia] = useState("");
+  const [formGender, setFormGender] = useState("Laki-laki");
+  const [formHarga, setFormHarga] = useState("");
+  const [formMetode, setFormMetode] = useState("Transfer Bank");
+
+  const handleOpenAddModal = () => {
+    const firstPaket = paidPaketList[0];
+    setFormPaketId(firstPaket?.id || "");
+    setFormHarga(firstPaket ? String(firstPaket.harga) : "");
+    setFormNama("");
+    setFormNoHp("");
+    setFormEmail("");
+    setFormUsia("");
+    setFormGender("Laki-laki");
+    setFormMetode("Transfer Bank");
+    setFormError(null);
+    setIsAddModalOpen(true);
+  };
+
+  const handleSubmitManual = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!formPaketId || !formNama.trim() || !formNoHp.trim()) {
+      setFormError("Paket, Nama Lengkap, dan Nomor WhatsApp wajib diisi.");
+      return;
+    }
+    setIsSubmitting(true);
+    setFormError(null);
+    try {
+      await psikotesService.createBooking({
+        id_paket: formPaketId,
+        metode_pembayaran: formMetode,
+        status_pembayaran: "PAID",
+        harga: Number(formHarga) || 0,
+        nama: formNama.trim(),
+        no_telepon: formNoHp.trim(),
+        email: formEmail.trim() || undefined,
+        klien: {
+          nama: formNama.trim(),
+          no_telepon: formNoHp.trim(),
+          email: formEmail.trim() || undefined,
+          usia: formUsia ? Number(formUsia) : undefined,
+          jenis_kelamin: formGender,
+        },
+      });
+      setIsAddModalOpen(false);
+      onRefresh?.();
+    } catch (err: any) {
+      setFormError(err?.response?.data?.message || "Gagal menyimpan data peserta.");
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
   // Local state jika prop eksternal tidak dipass
   const [localSelectedPaket, setLocalSelectedPaket] = useState<string>("ALL");
   const selectedPaket = externalSelectedPaket !== undefined ? externalSelectedPaket : localSelectedPaket;
@@ -370,6 +435,16 @@ export default function TabPesertaPsikotes({
               <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? "animate-spin text-[#561269]" : ""}`} />
             </button>
           )}
+          {!isBiroContext && paidPaketList.length > 0 && (
+            <button
+              type="button"
+              onClick={handleOpenAddModal}
+              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#EAB308] hover:bg-[#CA8A04] text-gray-950 text-xs font-bold transition shadow-xs cursor-pointer shrink-0"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              <span>Tambah Peserta</span>
+            </button>
+          )}
         </div>
       </div>
 
@@ -416,6 +491,176 @@ export default function TabPesertaPsikotes({
             : "Belum ada peserta psikotes berbayar yang terdaftar."
         }
       />
+
+      {isAddModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs">
+          <div className="bg-white rounded-2xl max-w-lg w-full p-6 shadow-xl border border-gray-100 relative max-h-[90vh] overflow-y-auto">
+            <button
+              type="button"
+              onClick={() => setIsAddModalOpen(false)}
+              className="absolute top-4 right-4 p-1.5 rounded-lg text-gray-400 hover:text-gray-700 hover:bg-gray-100 cursor-pointer"
+            >
+              <X className="w-4 h-4" />
+            </button>
+            <h3 className="text-base font-bold text-gray-900 mb-1">
+              Tambah Peserta &amp; Transaksi Manual
+            </h3>
+            <p className="text-xs text-gray-500 mb-4">
+              Catat peserta psikotes berbayar yang melakukan pembayaran manual agar tercatat di daftar peserta &amp; total pendapatan.
+            </p>
+
+            {formError && (
+              <div className="mb-3 p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-700 font-medium">
+                {formError}
+              </div>
+            )}
+
+            <form onSubmit={handleSubmitManual} className="space-y-3.5">
+              <div>
+                <label className="block text-xs font-semibold text-gray-700 mb-1">
+                  Paket Psikotes Berbayar *
+                </label>
+                <select
+                  value={formPaketId}
+                  onChange={(e) => {
+                    const id = e.target.value;
+                    setFormPaketId(id);
+                    const found = paidPaketList.find((p) => p.id === id);
+                    if (found) setFormHarga(String(found.harga));
+                  }}
+                  className="w-full px-3 py-2 rounded-xl border border-gray-200 text-xs sm:text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#561269]/20"
+                  required
+                >
+                  {paidPaketList.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.judul} (Rp {p.harga.toLocaleString("id-ID")})
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-gray-700 mb-1">
+                    Nama Lengkap *
+                  </label>
+                  <input
+                    type="text"
+                    value={formNama}
+                    onChange={(e) => setFormNama(e.target.value)}
+                    placeholder="Nama peserta"
+                    className="w-full px-3 py-2 rounded-xl border border-gray-200 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-[#561269]/20"
+                    required
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-gray-700 mb-1">
+                    Nomor WhatsApp / HP *
+                  </label>
+                  <input
+                    type="text"
+                    value={formNoHp}
+                    onChange={(e) => setFormNoHp(e.target.value)}
+                    placeholder="08xxxxxxxxxx"
+                    className="w-full px-3 py-2 rounded-xl border border-gray-200 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-[#561269]/20"
+                    required
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-gray-700 mb-1">
+                    Email
+                  </label>
+                  <input
+                    type="email"
+                    value={formEmail}
+                    onChange={(e) => setFormEmail(e.target.value)}
+                    placeholder="Opsional"
+                    className="w-full px-3 py-2 rounded-xl border border-gray-200 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-[#561269]/20"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-gray-700 mb-1">
+                    Usia
+                  </label>
+                  <input
+                    type="number"
+                    min={1}
+                    max={120}
+                    value={formUsia}
+                    onChange={(e) => setFormUsia(e.target.value)}
+                    placeholder="Opsional"
+                    className="w-full px-3 py-2 rounded-xl border border-gray-200 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-[#561269]/20"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-gray-700 mb-1">
+                    Jenis Kelamin
+                  </label>
+                  <select
+                    value={formGender}
+                    onChange={(e) => setFormGender(e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl border border-gray-200 text-xs sm:text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#561269]/20"
+                  >
+                    <option value="Laki-laki">Laki-laki</option>
+                    <option value="Perempuan">Perempuan</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-gray-700 mb-1">
+                    Nominal Pembayaran (Rp) *
+                  </label>
+                  <input
+                    type="number"
+                    min={0}
+                    value={formHarga}
+                    onChange={(e) => setFormHarga(e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl border border-gray-200 text-xs sm:text-sm font-mono focus:outline-none focus:ring-2 focus:ring-[#561269]/20"
+                    required
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-gray-700 mb-1">
+                    Metode Pembayaran
+                  </label>
+                  <select
+                    value={formMetode}
+                    onChange={(e) => setFormMetode(e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl border border-gray-200 text-xs sm:text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#561269]/20"
+                  >
+                    <option value="Transfer Bank">Transfer Bank</option>
+                    <option value="Tunai / Cash">Tunai / Cash</option>
+                    <option value="QRIS">QRIS</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="flex items-center justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setIsAddModalOpen(false)}
+                  className="px-4 py-2 rounded-xl text-xs font-semibold text-gray-600 hover:bg-gray-100 transition cursor-pointer"
+                >
+                  Batal
+                </button>
+                <button
+                  type="submit"
+                  disabled={isSubmitting}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#EAB308] hover:bg-[#CA8A04] text-gray-950 text-xs font-bold transition shadow-xs cursor-pointer disabled:opacity-60"
+                >
+                  {isSubmitting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                  <span>Simpan Peserta</span>
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </AdminTableContainer>
   );
 }
