@@ -304,6 +304,7 @@ export class PsikotesPesertaRepository {
         is_biro: Boolean((b.client as any)?.biro?.nama_biro || (b.transaksi as any)?.biro_tenant?.nama_biro),
         nama_pemesan: b.client?.nama || null,
         catatan: (b.riwayat_kesehatan as any)?.catatan || null,
+        tanggal_tes: (b.riwayat_kesehatan as any)?.tanggal_tes || null,
         transaksi: (b as any).transaksi
           ? {
               total: Number((b as any).transaksi.total || 0),

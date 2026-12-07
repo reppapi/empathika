@@ -279,12 +279,13 @@ export class PsikotesBookingRepository {
             kode_akses: asesmenOnlineMeta ? kodeTransaksi : (booking.kode_akses || kodeTransaksi),
             status_pengerjaan: 'BELUM_MULAI',
             ...((input as any).id_psikolog ? { id_psikolog: (input as any).id_psikolog } : {}),
-            ...((input as any).catatan
+            ...((input as any).catatan || (input as any).tanggal_tes
               ? {
                   riwayat_kesehatan: {
                     ...((booking.riwayat_kesehatan as Record<string, any>) || {}),
                     is_asesmen_online: Boolean(asesmenOnlineMeta),
-                    catatan: (input as any).catatan,
+                    ...((input as any).catatan ? { catatan: (input as any).catatan } : {}),
+                    ...((input as any).tanggal_tes ? { tanggal_tes: (input as any).tanggal_tes } : {}),
                   },
                 }
               : {}),
@@ -325,11 +326,12 @@ export class PsikotesBookingRepository {
             kode_akses: kodeTransaksi,
             status_pengerjaan: 'BELUM_MULAI',
             ...((input as any).id_psikolog ? { id_psikolog: (input as any).id_psikolog } : {}),
-            ...((input as any).catatan
+            ...((input as any).catatan || (input as any).tanggal_tes
               ? {
                   riwayat_kesehatan: {
                     is_asesmen_online: Boolean(asesmenOnlineMeta),
-                    catatan: (input as any).catatan,
+                    ...((input as any).catatan ? { catatan: (input as any).catatan } : {}),
+                    ...((input as any).tanggal_tes ? { tanggal_tes: (input as any).tanggal_tes } : {}),
                   },
                 }
               : {}),

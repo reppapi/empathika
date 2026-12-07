@@ -362,6 +362,7 @@ export default async function psikotesRoutes(fastify: FastifyInstance) {
               ...prevRiwayat,
               is_asesmen_online: false,
               catatan: body.catatan ?? prevRiwayat.catatan ?? null,
+              tanggal_tes: body.tanggal_tes ?? prevRiwayat.tanggal_tes ?? null,
             },
           },
         })
