@@ -203,36 +203,96 @@ export default function FormulirIdentitySection({
         </div>
 
         {/* Tipe Institusi Selector */}
-        <div className="sm:col-span-2">
+        <div id="field-tipeInstitusi" className="sm:col-span-2">
           <label className="block text-xs font-bold text-gray-700 mb-2">
             TIPE INSTITUSI / ORGANISASI <span className="text-rose-500">*</span>
           </label>
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
-            {TIPE_INSTITUSI_OPTIONS.map((opt) => {
-              const isSelected = tipeInstitusi === opt
-              return (
-                <button
-                  key={opt}
-                  type="button"
-                  onClick={() => setTipeInstitusi(opt)}
-                  className={`flex items-center gap-2.5 p-3 rounded-xl border text-xs sm:text-sm font-semibold transition-all text-left ${
-                    isSelected
-                      ? "border-[#561269] bg-purple-50 text-[#561269] shadow-xs ring-1 ring-[#561269]"
-                      : "border-gray-200 bg-white text-gray-700 hover:border-gray-300"
-                  }`}
-                >
-                  <div
-                    className={`w-4 h-4 rounded-full border flex items-center justify-center shrink-0 ${
-                      isSelected ? "border-[#561269] bg-[#561269]" : "border-gray-300"
+          {(() => {
+            const isOtherTipe =
+              tipeInstitusi === "Lainnya" ||
+              tipeInstitusi.startsWith("Lainnya:") ||
+              !TIPE_INSTITUSI_OPTIONS.includes(tipeInstitusi)
+            const otherTipeText = tipeInstitusi.startsWith("Lainnya:")
+              ? tipeInstitusi.slice("Lainnya:".length).trimStart()
+              : tipeInstitusi === "Lainnya"
+              ? ""
+              : tipeInstitusi
+
+            return (
+              <div className="space-y-2.5">
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+                  {TIPE_INSTITUSI_OPTIONS.map((opt) => {
+                    const isSelected = opt === "Lainnya" ? isOtherTipe : tipeInstitusi === opt
+                    return (
+                      <button
+                        key={opt}
+                        type="button"
+                        onClick={() => {
+                          if (opt === "Lainnya") {
+                            if (!isOtherTipe) setTipeInstitusi("Lainnya")
+                          } else {
+                            setTipeInstitusi(opt)
+                            if (formErrors.tipeInstitusi) {
+                              setFormErrors((prev) => {
+                                const next = { ...prev }
+                                delete next.tipeInstitusi
+                                return next
+                              })
+                            }
+                          }
+                        }}
+                        className={`flex items-center gap-2.5 p-3 rounded-xl border text-xs sm:text-sm font-semibold transition-all text-left ${
+                          isSelected
+                            ? "border-[#561269] bg-purple-50 text-[#561269] shadow-xs ring-1 ring-[#561269]"
+                            : "border-gray-200 bg-white text-gray-700 hover:border-gray-300"
+                        }`}
+                      >
+                        <div
+                          className={`w-4 h-4 rounded-full border flex items-center justify-center shrink-0 ${
+                            isSelected ? "border-[#561269] bg-[#561269]" : "border-gray-300"
+                          }`}
+                        >
+                          {isSelected && <div className="w-1.5 h-1.5 rounded-full bg-white" />}
+                        </div>
+                        <span className="truncate">{opt}</span>
+                      </button>
+                    )
+                  })}
+                </div>
+
+                {isOtherTipe && (
+                  <input
+                    type="text"
+                    value={otherTipeText}
+                    onChange={(e) => {
+                      const typed = e.target.value
+                      setTipeInstitusi(typed ? `Lainnya: ${typed}` : "Lainnya")
+                      if (formErrors.tipeInstitusi && typed.trim()) {
+                        setFormErrors((prev) => {
+                          const next = { ...prev }
+                          delete next.tipeInstitusi
+                          return next
+                        })
+                      }
+                    }}
+                    placeholder="Tuliskan tipe institusi / organisasi lainnya..."
+                    className={`w-full px-4 py-3 rounded-xl border text-sm text-gray-900 bg-white transition-all focus:outline-none focus:ring-2 focus:ring-[#561269]/20 focus:border-[#561269] ${
+                      hasAttemptedSubmit && formErrors.tipeInstitusi
+                        ? "border-rose-400 bg-rose-50/20 ring-1 ring-rose-200"
+                        : "border-purple-300"
                     }`}
-                  >
-                    {isSelected && <div className="w-1.5 h-1.5 rounded-full bg-white" />}
-                  </div>
-                  <span className="truncate">{opt}</span>
-                </button>
-              )
-            })}
-          </div>
+                  />
+                )}
+
+                {hasAttemptedSubmit && formErrors.tipeInstitusi && (
+                  <p className="text-xs text-rose-600 font-medium mt-1 flex items-center gap-1">
+                    <AlertCircle className="w-3.5 h-3.5 shrink-0 text-rose-500" />
+                    <span>{formErrors.tipeInstitusi}</span>
+                  </p>
+                )}
+              </div>
+            )
+          })()}
         </div>
       </div>
     </div>

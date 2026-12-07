@@ -13,6 +13,7 @@ import {
   countOverlappingOfflineBookings,
   fetchActiveOfflineBookings,
   assertOfflineRoomAvailable,
+  recordPembagianTransaksiIfEmpty,
 } from './booking.helpers'
 
 function calculateLayananNominal(layanan: any, psikologKategori: string, tanggal?: Date | string | null): number {
@@ -849,9 +850,19 @@ export class BookingRepository {
         },
       })
 
-      // 4. Update jumlah_sesi psikolog
+      // 4b. Catat pembagian komisi (porsi psikolog, Empathika, dan biro bila ada)
+      await recordPembagianTransaksiIfEmpty(tx, {
+        transaksiId: transaksi.id,
+        idPsikolog: targetPsiId,
+        idBiroTenant: effectiveBiroId,
+        porsiPsikolog: rincian.porsiPsikolog,
+        porsiEmpathika: rincian.porsiEmpathika,
+        komisiBiro: rincian.komisiBiro,
+      })
+
+      // 5. Update jumlah_sesi psikolog
       await tx.psikolog.update({
-        where: { id: data.id_psikolog },
+        where: { id: targetPsiId },
         data: { jumlah_sesi: { increment: 1 } },
       }).catch(() => { })
 
@@ -1281,54 +1292,21 @@ export class BookingRepository {
       // 5. Catat pembagian transaksi jika belum tercatat
       if (updatedTransaksi && booking.id_transaksi) {
         try {
-          const existingPembagian = await tx.pembagianTransaksi.count({
-            where: { id_transaksi: updatedTransaksi.id },
+          const hargaDasar = updatedTransaksi.harga_dasar
+            ? Number(updatedTransaksi.harga_dasar)
+            : Number(updatedTransaksi.subtotal)
+          const metode = (updatedTransaksi.metode_pembayaran as string) || 'QRIS'
+          const tipeSesi = (booking.metode || 'ONLINE').toUpperCase() as 'OFFLINE' | 'ONLINE'
+          const dariBiro = Boolean(updatedTransaksi.id_biro_tenant)
+          const hasil = hitungTransaksi(hargaDasar, tipeSesi, metode, dariBiro)
+          await recordPembagianTransaksiIfEmpty(tx, {
+            transaksiId: updatedTransaksi.id,
+            idPsikolog: booking.jadwal?.id_psikolog ?? null,
+            idBiroTenant: updatedTransaksi.id_biro_tenant,
+            porsiPsikolog: hasil.porsiPsikolog,
+            porsiEmpathika: hasil.porsiEmpathika,
+            komisiBiro: hasil.komisiBiro,
           })
-          if (existingPembagian === 0) {
-            const hargaDasar = updatedTransaksi.harga_dasar
-              ? Number(updatedTransaksi.harga_dasar)
-              : Number(updatedTransaksi.subtotal)
-            const metode = (updatedTransaksi.metode_pembayaran as string) || 'QRIS'
-            const tipeSesi = (booking.metode || 'ONLINE').toUpperCase() as 'OFFLINE' | 'ONLINE'
-            const dariBiro = Boolean(updatedTransaksi.id_biro_tenant)
-            const hasil = hitungTransaksi(hargaDasar, tipeSesi, metode, dariBiro)
-            const idPsikolog = booking.jadwal?.id_psikolog ?? null
-
-            await tx.pembagianTransaksi.create({
-              data: {
-                id_transaksi: updatedTransaksi.id,
-                penerima_tipe: 'PSIKOLOG',
-                penerima_id: idPsikolog,
-                jumlah: hasil.porsiPsikolog,
-                alasan: 'SESI_NORMAL',
-                status: 'BELUM_DICAIRKAN',
-              },
-            })
-
-            await tx.pembagianTransaksi.create({
-              data: {
-                id_transaksi: updatedTransaksi.id,
-                penerima_tipe: 'EMPATHIKA',
-                penerima_id: null,
-                jumlah: hasil.porsiEmpathika,
-                alasan: 'SESI_NORMAL',
-                status: 'BERHASIL',
-              },
-            })
-
-            if (dariBiro && hasil.komisiBiro > 0) {
-              await tx.pembagianTransaksi.create({
-                data: {
-                  id_transaksi: updatedTransaksi.id,
-                  penerima_tipe: 'BIRO',
-                  penerima_id: updatedTransaksi.id_biro_tenant,
-                  jumlah: hasil.komisiBiro,
-                  alasan: 'SESI_NORMAL',
-                  status: 'BELUM_DICAIRKAN',
-                },
-              })
-            }
-          }
         } catch (err: any) {
           console.error('[Booking] Gagal mencatat ledger pembagian:', err?.message)
         }

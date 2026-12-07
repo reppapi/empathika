@@ -122,11 +122,11 @@ export default function AdminBiroClient() {
 
   // Handlers CRUD
   const handleOpenAdd = () => {
-    router.push("/admin/biro/tambah")
+    router.push("/admin/tenant/tambah")
   }
 
   const handleOpenEdit = (biro: BiroKomunitas) => {
-    router.push(`/admin/biro/edit/${biro.accountId || biro.id}`)
+    router.push(`/admin/tenant/edit/${biro.accountId || biro.id}`)
   }
 
   const handleOpenDetail = (biro: BiroKomunitas) => {

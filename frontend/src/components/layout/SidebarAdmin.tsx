@@ -31,7 +31,7 @@ export const navItems: NavItem[] = [
   { name: "Data psikolog", path: "/admin/psikolog" },
   { name: "Blog", path: "/admin/blog" },
   { name: "Layanan", path: "/admin/layanan" },
-  { name: "Pengaturan Biro", path: "/admin/biro" },
+  { name: "Pengaturan Tenant", path: "/admin/tenant" },
   { name: "Kerja Sama", path: "/admin/kerja-sama" },
   { name: "Tentang Kami", path: "/admin/tentang-kami" },
   { name: "Internship", path: "/admin/internship" },

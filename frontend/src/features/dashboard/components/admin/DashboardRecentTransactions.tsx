@@ -40,9 +40,9 @@ export default function DashboardRecentTransactions({
         </div>
         <Link
           href={"/admin/transaksi" as any}
-          className="text-xs font-bold text-[#5D205E] hover:underline flex items-center gap-1"
+          className="text-xs font-bold text-[#5D205E] hover:underline flex items-center gap-1 whitespace-nowrap shrink-0"
         >
-          {totalCount > 0 ? `Lihat Semua (${totalCount})` : "Lihat Semua"}
+          Lihat Semua
           <ArrowRight className="w-3 h-3" />
         </Link>
       </div>

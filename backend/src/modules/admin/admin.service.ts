@@ -569,20 +569,12 @@ export class AdminService {
       incomeChange = '+100% dari bulan lalu'
     }
 
-    // Hitung perubahan klien aktif vs kemarin (untuk Biro) dan antrean review psikotes (untuk Super Admin)
+    // Hitung perubahan klien aktif vs kemarin (untuk Biro)
     const isBiro = Boolean(biroId)
     const clientDiff = rawMetrics.newClientsSinceYesterday
     const clientChange = isBiro
       ? (rawMetrics.totalClients > 0 ? `${rawMetrics.totalClients} klien aktif` : 'Belum ada klien terdaftar')
       : (clientDiff > 0 ? `+${clientDiff} dari kemarin` : 'Klien beraktivitas aktif')
-
-    const reviewDiff = rawMetrics.newPendingReviewSinceYesterday
-    const reviewChange =
-      reviewDiff > 0
-        ? `+${reviewDiff} dari kemarin`
-        : rawMetrics.pendingReviewCount > 0
-          ? 'Perlu direview psikolog'
-          : 'Semua tes sudah direview'
 
     return {
       pendapatanBulanIni: {
@@ -592,20 +584,17 @@ export class AdminService {
         change: incomeChange,
         color: '#5D205E',
       },
-      menungguReview: {
-        title: isBiro ? 'Klien Aktif Biro' : 'Menunggu Review',
-        value: isBiro ? `${rawMetrics.totalClients} Klien` : `${rawMetrics.pendingReviewCount} Tes`,
-        rawValue: isBiro ? rawMetrics.totalClients : rawMetrics.pendingReviewCount,
-        change: isBiro ? clientChange : reviewChange,
-        color: '#5D205E',
-      },
-      totalKlienAktif: {
-        title: isBiro ? 'Klien Aktif Biro' : 'Menunggu Review',
-        value: isBiro ? `${rawMetrics.totalClients} Klien` : `${rawMetrics.pendingReviewCount} Tes`,
-        rawValue: isBiro ? rawMetrics.totalClients : rawMetrics.pendingReviewCount,
-        change: isBiro ? clientChange : reviewChange,
-        color: '#5D205E',
-      },
+      ...(isBiro
+        ? {
+            totalKlienAktif: {
+              title: 'Klien Aktif Biro',
+              value: `${rawMetrics.totalClients} Klien`,
+              rawValue: rawMetrics.totalClients,
+              change: clientChange,
+              color: '#5D205E',
+            },
+          }
+        : {}),
       sesiKonselingSelesai: {
         title: 'Sesi Konseling Selesai',
         value: `${rawMetrics.completedSessionsThisMonth} Sesi`,

@@ -405,7 +405,10 @@ export function getFormulirConfigs(): FormulirConfigItem[] {
 export function saveFormulirConfigs(configs: FormulirConfigItem[]): void {
   if (typeof window === "undefined") return
   try {
-    localStorage.setItem(LOCAL_STORAGE_KEY_KERJASAMA_FORMS, JSON.stringify(configs))
+    const nextJson = JSON.stringify(configs)
+    const prevJson = localStorage.getItem(LOCAL_STORAGE_KEY_KERJASAMA_FORMS)
+    if (prevJson === nextJson) return
+    localStorage.setItem(LOCAL_STORAGE_KEY_KERJASAMA_FORMS, nextJson)
     window.dispatchEvent(new Event("empathika_formulir_updated"))
   } catch (err) {
     console.error("Gagal menyimpan form configs:", err)

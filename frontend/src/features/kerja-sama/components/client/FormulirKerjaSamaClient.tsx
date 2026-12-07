@@ -71,6 +71,10 @@ export default function FormulirKerjaSamaClient({
 
     const handleFormSync = () => {
       setAllFormConfigs(getFormulirConfigs())
+    }
+
+    const handleFocusSync = () => {
+      setAllFormConfigs(getFormulirConfigs())
       fetchLatestForms()
     }
 
@@ -106,7 +110,7 @@ export default function FormulirKerjaSamaClient({
     window.addEventListener("storage", refreshWaNumber)
     window.addEventListener("storage", handleFormSync)
     window.addEventListener("focus", refreshWaNumber)
-    window.addEventListener("focus", handleFormSync)
+    window.addEventListener("focus", handleFocusSync)
 
     return () => {
       window.removeEventListener("empathika_admin_profile_updated", refreshWaNumber)
@@ -114,7 +118,7 @@ export default function FormulirKerjaSamaClient({
       window.removeEventListener("storage", refreshWaNumber)
       window.removeEventListener("storage", handleFormSync)
       window.removeEventListener("focus", refreshWaNumber)
-      window.removeEventListener("focus", handleFormSync)
+      window.removeEventListener("focus", handleFocusSync)
     }
   }, [])
 
@@ -192,11 +196,29 @@ export default function FormulirKerjaSamaClient({
       errors.emailPIC = "Format alamat email tidak valid (contoh: nama@instansi.com)."
     }
 
+    if (tipeInstitusi.trim().toLowerCase() === "lainnya") {
+      errors.tipeInstitusi = "Silakan tuliskan tipe institusi / organisasi lainnya."
+    }
+
     formConfig.pertanyaanKhusus.forEach((q) => {
       if (isQuestionOptional(q)) return
       const val = jawabanKhusus[q.key]
       if (!val || !val.trim()) {
         errors[q.key] = `${q.label} wajib diisi.`
+      } else {
+        const trimmedVal = val.trim().toLowerCase()
+        const isUnfilledOther =
+          trimmedVal === "lainnya" ||
+          Boolean(
+            q.options?.some(
+              (opt) =>
+                opt.toLowerCase().includes("lainnya") &&
+                opt.trim().toLowerCase() === trimmedVal
+            )
+          )
+        if (isUnfilledOther) {
+          errors[q.key] = `Silakan tuliskan keterangan untuk pilihan "${val.trim()}" pada ${q.label}.`
+        }
       }
     })
 

@@ -87,19 +87,20 @@ export function EventListClient() {
             .map((w) => w.nama?.trim())
             .filter((name): name is string => Boolean(name && name.length > 0))
 
-          const list: string[] = ["Semua"]
+          const uniqueTopics: string[] = []
           const seen = new Set<string>(["semua"])
 
-          // Murni hanya mengambil nama layanan workshop dari database admin
+          // Murni hanya mengambil nama layanan workshop dari database admin, lalu urutkan A-Z
           for (const name of dbWorkshopNames) {
             const key = name.toLowerCase()
             if (!seen.has(key)) {
               seen.add(key)
-              list.push(name)
+              uniqueTopics.push(name)
             }
           }
 
-          setWorkshopPills(list)
+          uniqueTopics.sort((a, b) => a.localeCompare(b, "id", { sensitivity: "base" }))
+          setWorkshopPills(["Semua", ...uniqueTopics])
         }
       } catch (err) {
         console.error("Gagal memuat data event/dokumentasi:", err)
@@ -602,7 +603,7 @@ export function EventListClient() {
                           onClick={() => setShowAllArsip(true)}
                           className="inline-flex items-center gap-2 bg-[#EAB308] hover:bg-yellow-500 text-black font-extrabold text-xs sm:text-base py-3 sm:py-3.5 px-6 sm:px-8 rounded-full shadow-md hover:shadow-lg transition-all duration-200 cursor-pointer hover:scale-105 active:scale-95"
                         >
-                          <span>Lihat Selengkapnya ({filteredDokumentasi.length - maxInitialCards} foto lainnya)</span>
+                          <span>Lihat Selengkapnya</span>
                           <ArrowRight className="w-4 h-4 stroke-[3]" />
                         </button>
                       </div>
