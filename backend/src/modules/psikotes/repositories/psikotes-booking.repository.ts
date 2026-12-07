@@ -174,6 +174,12 @@ export class PsikotesBookingRepository {
         })
       }
 
+      let validIdBiro = idBiro
+      if (validIdBiro) {
+        const biroExists = await tx.biro.findUnique({ where: { id: validIdBiro }, select: { id: true } })
+        if (!biroExists) validIdBiro = null
+      }
+
       if (!client) {
         client = await tx.client.create({
           data: {
@@ -181,7 +187,7 @@ export class PsikotesBookingRepository {
             no_telepon: normInputPhone || null,
             usia: inputUsia,
             jenis_kelamin: inputGender,
-            id_biro: idBiro,
+            id_biro: validIdBiro,
           },
         })
       } else {
@@ -213,9 +219,9 @@ export class PsikotesBookingRepository {
       // 4. Normalisasi metode pembayaran ke enum Prisma
       let metodePembayaranEnum: MetodePembayaran = 'QRIS'
       const rawMetode = (input.metode_pembayaran || 'QRIS').toUpperCase()
-      if (rawMetode === 'TRANSFER_BANK' || rawMetode === 'BANK') {
+      if (rawMetode.includes('TRANSFER') || rawMetode === 'BANK') {
         metodePembayaranEnum = 'TRANSFER_BANK'
-      } else if (rawMetode === 'E_WALLET' || rawMetode === 'EWALLET') {
+      } else if (rawMetode.includes('WALLET')) {
         metodePembayaranEnum = 'E_WALLET'
       } else {
         metodePembayaranEnum = 'QRIS'
@@ -230,7 +236,7 @@ export class PsikotesBookingRepository {
       const kodeTransaksi = input.kode_transaksi || `${kodePrefix}-${generateOrderId()}`
 
       // 7. Simpan Transaksi ke tabel transaksis
-      const effectiveBiroId = idBiro || client.id_biro || null
+      const effectiveBiroId = validIdBiro || client.id_biro || null
       const transaksi = await tx.transaksi.create({
         data: {
           id_client: client.id,
@@ -243,7 +249,10 @@ export class PsikotesBookingRepository {
           metode_pembayaran: metodePembayaranEnum,
           channel_pembayaran: input.channel_pembayaran || null,
           status_pembayaran: statusPembayaranEnum,
-          tanggal_bayar: statusPembayaranEnum === 'PAID' ? new Date() : null,
+          tanggal_bayar:
+            statusPembayaranEnum === 'PAID'
+              ? ((input as any).tanggal_bayar ? new Date((input as any).tanggal_bayar) : new Date())
+              : null,
           data_pembayaran: inputEmail ? JSON.stringify({ email: inputEmail }) : null,
         },
       })
@@ -269,6 +278,17 @@ export class PsikotesBookingRepository {
             id_transaksi: transaksi.id,
             kode_akses: asesmenOnlineMeta ? kodeTransaksi : (booking.kode_akses || kodeTransaksi),
             status_pengerjaan: 'BELUM_MULAI',
+            ...((input as any).id_psikolog ? { id_psikolog: (input as any).id_psikolog } : {}),
+            ...((input as any).catatan || (input as any).tanggal_tes
+              ? {
+                  riwayat_kesehatan: {
+                    ...((booking.riwayat_kesehatan as Record<string, any>) || {}),
+                    is_asesmen_online: Boolean(asesmenOnlineMeta),
+                    ...((input as any).catatan ? { catatan: (input as any).catatan } : {}),
+                    ...((input as any).tanggal_tes ? { tanggal_tes: (input as any).tanggal_tes } : {}),
+                  },
+                }
+              : {}),
             ...(asesmenOnlineMeta
               ? {
                   id_layanan: asesmenOnlineMeta.id_layanan_asesmen,
@@ -305,6 +325,16 @@ export class PsikotesBookingRepository {
             id_transaksi: transaksi.id,
             kode_akses: kodeTransaksi,
             status_pengerjaan: 'BELUM_MULAI',
+            ...((input as any).id_psikolog ? { id_psikolog: (input as any).id_psikolog } : {}),
+            ...((input as any).catatan || (input as any).tanggal_tes
+              ? {
+                  riwayat_kesehatan: {
+                    is_asesmen_online: Boolean(asesmenOnlineMeta),
+                    ...((input as any).catatan ? { catatan: (input as any).catatan } : {}),
+                    ...((input as any).tanggal_tes ? { tanggal_tes: (input as any).tanggal_tes } : {}),
+                  },
+                }
+              : {}),
             ...(asesmenOnlineMeta
               ? {
                   id_layanan: asesmenOnlineMeta.id_layanan_asesmen,

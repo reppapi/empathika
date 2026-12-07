@@ -92,58 +92,38 @@ export function buildInvoiceWhatsAppText(data: InvoiceData): string {
 
   // ── 1. KHUSUS TRANSAKSI PSIKOTES ─────────────────────────────────────
   if (data.tipe_transaksi === 'PSIKOTES') {
-    const kodeTiket = data.kode_akses || data.nomor
-    const linkTes = data.id_paket
-      ? `https://empathika.id/psikotes/${data.id_paket}`
-      : `https://empathika.id/psikotes`
+    const jadwalTes = formatTanggalJamWIB(data.tanggal_sesi || data.tanggal_bayar)
 
     const lines = [
       `*BUKTI PEMBAYARAN & INVOICE PSIKOTES EMPATHIKA*`,
+      `No. Invoice    : ${data.nomor}`,
+      `Tanggal Terbit : ${tanggalTerbit}`,
+      `Tanggal Bayar  : ${tanggalBayar}`,
       ``,
-      `No. Invoice   : ${data.nomor}`,
-      `Tanggal Terbit: ${tanggalTerbit}`,
-      `Tanggal Bayar : ${tanggalBayar}`,
       `---`,
-      ``,
-      `*Data Pembeli*`,
-      `Nama : ${data.nama_client}`,
+      `*Data Peserta*`,
+      `Nama     : ${data.nama_peserta || data.nama_client}`,
       ...(data.no_wa_client ? [`WhatsApp : ${data.no_wa_client}`] : []),
-      ...(data.nama_peserta && data.nama_peserta !== data.nama_client ? [`Nama Peserta Tes : ${data.nama_peserta}`] : []),
       ``,
-      `*Rincian Paket Asesmen*`,
+      `*Rincian Layanan*`,
       `Paket Psikotes : ${data.judul_layanan}`,
-      `Akses Pengerjaan: 1x Asesmen Mandiri (Online)`,
-      `Kode Tiket Akses: *${kodeTiket}*`,
-      `Masa Berlaku   : 3 Bulan (Dapat dikerjakan kapan saja dalam 3 bulan)`,
+      `Pelaksanaan    : Offline (Tatap Muka)`,
+      `Jadwal Tes     : ${jadwalTes}`,
       ``,
       `---`,
-      ``,
       `*Total Bayar : ${totalBayar}*`,
       `Metode Bayar : ${metodeBayar}`,
       `Status       : Lunas`,
       ``,
       `---`,
-      ``,
-      `*Petunjuk Memulai Tes:*`,
-      `1. Buka tautan paket: ${linkTes}`,
-      `2. Klik *"Sudah bayar? Masukkan kode akses di sini"*`,
-      `3. Masukkan Kode Tiket: *${kodeTiket}* dan nomor WhatsApp yang terdaftar`,
-      `4. Selesaikan pengerjaan tes, laporan hasil & dokumen PDF resmi langsung dapat diunduh`,
+      `*Informasi Pelaksanaan:*`,
+      `• Mohon hadir 10–15 menit sebelum jadwal tes dimulai.`,
+      `• Lokasi: Jl. Cikutra No.312, Neglasari, Kec. Cibeunying Kaler, Kota Bandung, Jawa Barat 41024.`,
+      `• Laporan hasil psikotes akan dikirimkan setelah sesi selesai dan ditinjau.`,
       ``,
       `---`,
-      ``,
-      `*Ketentuan Layanan:*`,
-      `• Tiket pengerjaan & akses hasil tes aktif selama 3 bulan.`,
-      `• Pembelian paket digital psikotes online bersifat final dan tidak dapat dibatalkan atau di-refund.`,
-      ``,
-      `---`,
-      ``,
       `Empathika Layanan Psikologi`,
-      `Jl. Cikutra No.312, Neglasari, Kec. Cibeunying Kaler`,
-      `Kota Bandung, Jawa Barat 41024`,
       `Kontak: 0878-7878-5498`,
-      ``,
-      `_Dokumen ini diterbitkan otomatis oleh sistem Empathika._`,
     ]
 
     return lines.join('\n')

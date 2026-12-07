@@ -274,6 +274,10 @@ export const psikotesService = {
       jenis_kelamin?: string
     }
     id_biro?: string | null
+    id_psikolog?: string | null
+    catatan?: string | null
+    tanggal_tes?: string | null
+    tanggal_bayar?: string | null
   }) =>
     apiClient
       .post<{
@@ -303,6 +307,30 @@ export const psikotesService = {
       .patch<{ success: boolean; message: string }>(`/psikotes/${paketId}/interpretasi`, {
         items,
       })
+      .then((r) => r.data),
+
+  deleteBooking: (bookingId: string) =>
+    apiClient
+      .delete<{ success: boolean; message: string }>(`/psikotes/booking/${bookingId}`)
+      .then((r) => r.data),
+
+  updateBooking: (
+    bookingId: string,
+    payload: {
+      id_paket?: string
+      nama?: string
+      no_telepon?: string
+      harga?: number
+      metode_pembayaran?: string
+      id_biro?: string | null
+      id_psikolog?: string | null
+      catatan?: string | null
+      tanggal_tes?: string | null
+      tanggal_bayar?: string | null
+    }
+  ) =>
+    apiClient
+      .patch<{ success: boolean; message: string }>(`/psikotes/booking/${bookingId}`, payload)
       .then((r) => r.data),
 
   verifyTicket: (payload: {

@@ -1,5 +1,5 @@
 /** Sub-repository pencarian peserta dan manajemen retensi berkala data psikotes */
-import { Prisma, type PrismaClient } from '@prisma/client'
+import { type PrismaClient } from '@prisma/client'
 import type { PesertaQueryInput } from '../psikotes.schema'
 import { formatIndonesianPhone } from '../../../utils'
 import { determineKategoriPeserta } from './peserta-kategori.helper'
@@ -49,11 +49,6 @@ export class PsikotesPesertaRepository {
           ? [
               {
                 is_asesmen_online: false,
-                OR: [
-                  { riwayat_kesehatan: { equals: Prisma.DbNull } },
-                  { riwayat_kesehatan: { equals: Prisma.JsonNull } },
-                  { NOT: { riwayat_kesehatan: { path: ['is_asesmen_online'], equals: true } } },
-                ],
               },
             ]
           : []
@@ -308,6 +303,14 @@ export class PsikotesPesertaRepository {
         nama_biro: (b.client as any)?.biro?.nama_biro || (b.transaksi as any)?.biro_tenant?.nama_biro || 'Empathika (Pusat)',
         is_biro: Boolean((b.client as any)?.biro?.nama_biro || (b.transaksi as any)?.biro_tenant?.nama_biro),
         nama_pemesan: b.client?.nama || null,
+        catatan: (b.riwayat_kesehatan as any)?.catatan || null,
+        tanggal_tes: (b.riwayat_kesehatan as any)?.tanggal_tes || null,
+        transaksi: (b as any).transaksi
+          ? {
+              total: Number((b as any).transaksi.total || 0),
+              metode_pembayaran: (b as any).transaksi.metode_pembayaran || null,
+            }
+          : null,
         no_hp_pemesan: b.client?.no_telepon ? formatIndonesianPhone(b.client.no_telepon) : null,
         is_pembeli_berbeda: Boolean(
           (b as any).peserta_psikotes?.nama_lengkap &&

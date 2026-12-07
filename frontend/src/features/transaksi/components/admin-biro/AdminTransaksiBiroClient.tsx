@@ -57,8 +57,22 @@ function normalizeTransaksi(raw: any) {
     }
   } else if (jenisLayanan === "psikotes") {
     namaLayanan = bookingPsikotes.paket?.judul || "Tes Psikotes Berbayar"
-    psikologName = bookingPsikotes.paket?.kategori || "Psikotes Mandiri"
-    jadwalDisplay = "Akses Mandiri • Berlaku 3 Bulan"
+    psikologName = "Offline"
+    if (bookingPsikotes.createdAt) {
+      const d = new Date(bookingPsikotes.createdAt)
+      const tgl = d.toLocaleDateString("id-ID", {
+        day: "numeric",
+        month: "short",
+        year: "numeric",
+      })
+      const jam = d.toLocaleTimeString("id-ID", {
+        hour: "2-digit",
+        minute: "2-digit",
+      })
+      jadwalDisplay = `${tgl} • ${jam} WIB`
+    } else {
+      jadwalDisplay = "-"
+    }
   } else if (jenisLayanan === "event") {
     namaLayanan = bookingEvent.event?.judul || "Event / Webinar"
     psikologName = bookingEvent.event?.nama_pembicara || "Pemateri Empathika"
@@ -901,14 +915,9 @@ export default function AdminTransaksiBiroClient() {
                         </p>
                       )}
                       <p className="text-gray-500 mt-0.5">
-                        {activeDetailItem.jenisLayanan === "psikotes" ? "Akses/Status: " : "Jadwal: "}
+                        {activeDetailItem.jenisLayanan === "psikotes" ? "Jadwal Tes: " : "Jadwal: "}
                         {activeDetailItem.jadwal}
                       </p>
-                      {activeDetailItem.jenisLayanan === "psikotes" && (
-                        <p className="text-gray-500">
-                          Masa Berlaku: <span className="font-semibold text-gray-800">3 Bulan</span>
-                        </p>
-                      )}
                     </div>
                   </div>
 
@@ -968,7 +977,9 @@ export default function AdminTransaksiBiroClient() {
                       <span className="text-xs sm:text-sm font-bold text-gray-900">{activeDetailItem.metodePembayaran}</span>
                     </div>
                     <p className="text-[11px] text-gray-400 mt-1">
-                      Dibayar pada: {activeDetailItem.waktuPembayaran || activeDetailItem.orderDate}
+                      Dibayar pada: {activeDetailItem.jenisLayanan === "psikotes"
+                        ? (activeDetailItem.waktuPembayaran || activeDetailItem.orderDate || "").split(",")[0]
+                        : (activeDetailItem.waktuPembayaran || activeDetailItem.orderDate)}
                     </p>
                   </div>
 

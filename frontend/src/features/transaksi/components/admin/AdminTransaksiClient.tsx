@@ -469,8 +469,20 @@ function normalizeTransaksi(raw: any) {
         })
         : ""
       jadwalDisplay = tglSelesai ? `Tes Selesai (${tglSelesai})` : "Tes Selesai"
+    } else if (bookingPsikotes.createdAt) {
+      const d = new Date(bookingPsikotes.createdAt)
+      const tgl = d.toLocaleDateString("id-ID", {
+        day: "numeric",
+        month: "short",
+        year: "numeric",
+      })
+      const jam = d.toLocaleTimeString("id-ID", {
+        hour: "2-digit",
+        minute: "2-digit",
+      })
+      jadwalDisplay = `${tgl} • ${jam} WIB`
     } else {
-      jadwalDisplay = "Akses Mandiri • Berlaku 3 Bulan"
+      jadwalDisplay = "-"
     }
   } else if (jenisLayanan === "event" && bookingEvent.event) {
     const ev = bookingEvent.event
@@ -502,7 +514,7 @@ function normalizeTransaksi(raw: any) {
     if (bookingPsikotes.hasil_tes?.interpretasi?.grade) {
       psikologName = `Interpretasi: ${bookingPsikotes.hasil_tes.interpretasi.grade}`
     } else {
-      psikologName = "Asesmen Mandiri Online"
+      psikologName = "Offline"
     }
   } else if (jenisLayanan === "event") {
     psikologName = bookingEvent.event?.nama_pembicara || "Pemateri Empathika"
@@ -1368,14 +1380,9 @@ export default function AdminTransaksiClient() {
                         </p>
                       )}
                       <p className="text-gray-500 mt-0.5">
-                        {activeDetailItem.jenisLayanan === "psikotes" ? "Akses/Status: " : "Jadwal: "}
+                        {activeDetailItem.jenisLayanan === "psikotes" ? "Jadwal Tes: " : "Jadwal: "}
                         {activeDetailItem.jadwal}
                       </p>
-                      {activeDetailItem.jenisLayanan === "psikotes" && (
-                        <p className="text-gray-500">
-                          Masa Berlaku: <span className="font-semibold text-gray-800">3 Bulan</span>
-                        </p>
-                      )}
                     </div>
                   </div>
 
@@ -1429,7 +1436,9 @@ export default function AdminTransaksiClient() {
                       <span className="text-xs sm:text-sm font-bold text-gray-900">{activeDetailItem.metodePembayaran}</span>
                     </div>
                     <p className="text-[11px] text-gray-400 mt-1">
-                      Dibayar pada: {activeDetailItem.waktuPembayaran || activeDetailItem.orderDate}
+                      Dibayar pada: {activeDetailItem.jenisLayanan === "psikotes"
+                        ? (activeDetailItem.waktuPembayaran || activeDetailItem.orderDate || "").split(",")[0]
+                        : (activeDetailItem.waktuPembayaran || activeDetailItem.orderDate)}
                     </p>
                   </div>
 

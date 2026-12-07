@@ -18,8 +18,8 @@ import {
   isReviewRequiredPaket,
 } from "../../utils/adminPsikotesHelpers";
 import { printLaporanPsikotes } from "../../utils/printLaporanPsikotes";
-import PsikotesSummaryCards from "./PsikotesSummaryCards";
 import TabPesertaPsikotes from "./TabPesertaPsikotes";
+import JadwalMingguanPsikotes from "./JadwalMingguanPsikotes";
 import TabPaketPsikotes from "./TabPaketPsikotes";
 import TabPaketAsesmen from "./TabPaketAsesmen";
 import ModalDetailPeserta from "./ModalDetailPeserta";
@@ -85,10 +85,12 @@ export default function AdminPsikotesClient({ isBiroContext = false }: AdminPsik
         month: "short",
         year: "numeric",
       }),
-      rawTanggal: it.tanggal_pengerjaan || it.tanggal,
+      rawTanggal: it.tanggal_tes || it.tanggal_pengerjaan || it.tanggal,
       status: it.status as "Selesai" | "Menunggu Pengerjaan",
       status_pengerjaan: it.status_pengerjaan || null,
       perlu_review_psikolog: Boolean(it.perlu_review_psikolog),
+      transaksi: it.transaksi || null,
+      catatan: it.catatan || null,
       namaBiro: it.nama_biro || "Empathika (Pusat)",
       nama_biro: it.nama_biro || "Empathika (Pusat)",
       is_biro: Boolean(it.is_biro),
@@ -480,16 +482,6 @@ export default function AdminPsikotesClient({ isBiroContext = false }: AdminPsik
 
       {/* ── 1. Top Bar: Tab Switcher ── */}
       {(() => {
-        const countReviewPsikotes = pesertaList.filter(
-          (p) =>
-            isReviewRequiredPaket(p.paket, p.perlu_review_psikolog) &&
-            (p.status === "Menunggu Review" || p.status_pengerjaan === "MENUNGGU_REVIEW")
-        ).length;
-
-        const countReviewAsesmen = asesmenPesertaList.filter(
-          (p) => p.status === "Menunggu Review" || p.status_pengerjaan === "MENUNGGU_REVIEW"
-        ).length;
-
         if (isBiroContext) {
           return null;
         }
@@ -566,6 +558,13 @@ export default function AdminPsikotesClient({ isBiroContext = false }: AdminPsik
                     harga: p.numericHarga || 0,
                   }))
               )}
+          />
+
+          <JadwalMingguanPsikotes
+            pesertaList={pesertaList}
+            selesaiOverrides={selesaiOverrides}
+            onSelectPeserta={setSelectedPeserta}
+            isLoading={isLoadingPeserta}
           />
         </div>
       ) : (
