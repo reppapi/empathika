@@ -125,9 +125,8 @@ function ResetPasswordContent() {
                   type={showPassword ? "text" : "password"}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  placeholder="Minimal 8 karakter"
                   required
-                  className="w-full rounded-lg border border-gray-300 bg-white pl-10 pr-10 py-2.5 text-sm text-gray-900 placeholder:text-gray-400 focus:border-[#561269] focus:outline-none focus:ring-1 focus:ring-[#561269]"
+                  className="w-full rounded-lg border border-gray-300 bg-white pl-10 pr-10 py-2.5 text-sm text-gray-900 focus:border-[#561269] focus:outline-none focus:ring-1 focus:ring-[#561269]"
                 />
                 <button
                   type="button"
@@ -167,9 +166,8 @@ function ResetPasswordContent() {
                   type={showConfirm ? "text" : "password"}
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
-                  placeholder="Ulangi kata sandi baru"
                   required
-                  className="w-full rounded-lg border border-gray-300 bg-white pl-10 pr-10 py-2.5 text-sm text-gray-900 placeholder:text-gray-400 focus:border-[#561269] focus:outline-none focus:ring-1 focus:ring-[#561269]"
+                  className="w-full rounded-lg border border-gray-300 bg-white pl-10 pr-10 py-2.5 text-sm text-gray-900 focus:border-[#561269] focus:outline-none focus:ring-1 focus:ring-[#561269]"
                 />
                 <button
                   type="button"
