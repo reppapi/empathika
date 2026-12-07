@@ -229,8 +229,6 @@ export default function AdminTambahPsikologClient() {
       noTelepon: noTelepon.trim(),
       kategori,
       statusAkses,
-      isReviewerPsikotes,
-      is_reviewer_psikotes: isReviewerPsikotes,
       spesialisasi:
         spesialisasi.trim() ||
         (isPsikolog

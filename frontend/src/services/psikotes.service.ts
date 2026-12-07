@@ -288,6 +288,23 @@ export const psikotesService = {
       }>("/psikotes/booking", payload)
       .then((r) => r.data),
 
+  updateInterpretasi: (
+    paketId: string,
+    items: Array<{
+      id?: string
+      min_skor: number
+      max_skor: number
+      judul?: string | null
+      grade?: string
+      deskripsi: string
+    }>
+  ) =>
+    apiClient
+      .patch<{ success: boolean; message: string }>(`/psikotes/${paketId}/interpretasi`, {
+        items,
+      })
+      .then((r) => r.data),
+
   verifyTicket: (payload: {
     kode_akses: string
     no_telepon: string

@@ -189,11 +189,6 @@ export default function PsikologDetailModal({
                   <span className="rounded-full bg-purple-100 px-3 py-0.5 text-xs font-semibold text-[#561269] capitalize">
                     {psikolog.kategori.replace("-", " ")}
                   </span>
-                  {Boolean(psikolog.isReviewerPsikotes) && (
-                    <span className="rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200 px-3 py-0.5 text-xs font-semibold">
-                      Reviewer Psikotes
-                    </span>
-                  )}
                 </div>
                 <p className="text-xs sm:text-sm text-gray-500 font-medium mt-0.5">
                   {psikolog.spesialisasi}

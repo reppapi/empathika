@@ -472,8 +472,8 @@ Mohon kesediaannya untuk menuntaskan review dan menerbitkan laporan resminya via
                     >
                       <option value="">
                         {psikologList.length === 0
-                          ? "-- Belum ada psikolog dengan hak Reviewer Psikotes aktif --"
-                          : "-- Pilih Psikolog Reviewer --"}
+                          ? "-- Belum ada psikolog aktif --"
+                          : "-- Pilih Psikolog --"}
                       </option>
                       {psikologList.map((psi) => {
                         const spec = [psi.spesialisasi, psi.kategori].filter(Boolean).join(" · ");

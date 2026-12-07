@@ -103,9 +103,6 @@ export default function PsikologWebLayout({ children }: { children: React.ReactN
           const resolvedName = matched.nama_gelar || matched.account?.nama || user?.name || "Tenaga Ahli"
           localStorage.setItem("active_psikolog_id", matched.id)
           localStorage.setItem("active_psikolog_name", resolvedName)
-
-          const isReviewerVal = Boolean(matched.is_reviewer_psikotes ?? matched.isReviewerPsikotes ?? false)
-          localStorage.setItem("active_psikolog_is_reviewer", String(isReviewerVal))
           const isStatusAktif = matched.status !== "INACTIVE" && matched.account?.aktif !== false
 
           setCurrentPsikolog((prev) => ({
@@ -120,7 +117,6 @@ export default function PsikologWebLayout({ children }: { children: React.ReactN
             spesialisasi: matched.spesialisasi?.nama || matched.spesialisasi || "",
             foto: matched.foto || matched.account?.foto || null,
             statusAkses: isStatusAktif ? "AKTIF" : "NONAKTIF",
-            isReviewerPsikotes: isReviewerVal,
             noTelepon: matched.account?.no_telepon || prev?.noTelepon || "",
             jumlahSesi: typeof matched.jumlah_sesi === "number" ? matched.jumlah_sesi : (prev?.jumlahSesi ?? 0),
             bio: matched.bio || matched.account?.bio || prev?.bio || "",

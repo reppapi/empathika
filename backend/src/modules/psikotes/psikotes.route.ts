@@ -115,6 +115,39 @@ export default async function psikotesRoutes(fastify: FastifyInstance) {
     handler: controller.update,
   })
 
+  // 4b. Admin: Perbarui daftar interpretasi paket psikotes
+  fastify.patch('/:id/interpretasi', {
+    preHandler: [adminGuard],
+    schema: {
+      tags: ['Psikotes'],
+      summary: 'Memperbarui daftar interpretasi paket psikotes (Admin)',
+      security: [{ bearerAuth: [] }],
+    },
+    handler: async (request: any, reply: any) => {
+      const items = Array.isArray(request.body?.items) ? request.body.items : []
+      await fastify.prisma.$transaction(
+        items
+          .filter((item: any) => item?.id)
+          .map((item: any) =>
+            fastify.prisma.interpretasiPsikotes.update({
+              where: { id: String(item.id) },
+              data: {
+                min_skor: Number(item.min_skor),
+                max_skor: Number(item.max_skor),
+                judul: item.judul ?? null,
+                grade: item.grade ?? '',
+                deskripsi: item.deskripsi ?? '',
+              },
+            })
+          )
+      )
+      return reply.code(200).send({
+        success: true,
+        message: 'Interpretasi paket psikotes berhasil diperbarui.',
+      })
+    },
+  })
+
   // 5. Admin: Hapus paket psikotes
   fastify.delete('/:id', {
     preHandler: [adminGuard],

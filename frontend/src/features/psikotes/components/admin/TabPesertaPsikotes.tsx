@@ -15,9 +15,12 @@ import {
   Clock,
   CheckCircle2,
   RefreshCw,
+  Plus,
+  X,
+  Loader2,
 } from "lucide-react";
+import { psikotesService } from "@/services/psikotes.service";
 import { formatToIndonesianPhone } from "@/components/shared/checkout/FormDataPeserta";
-import { calculateReviewSla } from "../../utils/reviewSla";
 import { isReviewRequiredPaket } from "../../utils/adminPsikotesHelpers";
 import type { AdminPsikotesPeserta } from "../../types/adminPsikotes";
 
@@ -33,6 +36,7 @@ export interface TabPesertaPsikotesProps {
   onToggleWaStatus?: (bookingId: string, currentSent?: boolean) => void;
   onRefresh?: () => void;
   isBiroContext?: boolean;
+  paidPaketList?: Array<{ id: string; judul: string; harga: number }>;
 }
 
 export default function TabPesertaPsikotes({
@@ -47,7 +51,67 @@ export default function TabPesertaPsikotes({
   onToggleWaStatus,
   onRefresh,
   isBiroContext = false,
+  paidPaketList = [],
 }: TabPesertaPsikotesProps) {
+  const [isAddModalOpen, setIsAddModalOpen] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
+  const [formPaketId, setFormPaketId] = useState("");
+  const [formNama, setFormNama] = useState("");
+  const [formNoHp, setFormNoHp] = useState("");
+  const [formEmail, setFormEmail] = useState("");
+  const [formUsia, setFormUsia] = useState("");
+  const [formGender, setFormGender] = useState("Laki-laki");
+  const [formHarga, setFormHarga] = useState("");
+  const [formMetode, setFormMetode] = useState("Transfer Bank");
+
+  const handleOpenAddModal = () => {
+    const firstPaket = paidPaketList[0];
+    setFormPaketId(firstPaket?.id || "");
+    setFormHarga(firstPaket ? String(firstPaket.harga) : "");
+    setFormNama("");
+    setFormNoHp("");
+    setFormEmail("");
+    setFormUsia("");
+    setFormGender("Laki-laki");
+    setFormMetode("Transfer Bank");
+    setFormError(null);
+    setIsAddModalOpen(true);
+  };
+
+  const handleSubmitManual = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!formPaketId || !formNama.trim() || !formNoHp.trim()) {
+      setFormError("Paket, Nama Lengkap, dan Nomor WhatsApp wajib diisi.");
+      return;
+    }
+    setIsSubmitting(true);
+    setFormError(null);
+    try {
+      await psikotesService.createBooking({
+        id_paket: formPaketId,
+        metode_pembayaran: formMetode,
+        status_pembayaran: "PAID",
+        harga: Number(formHarga) || 0,
+        nama: formNama.trim(),
+        no_telepon: formNoHp.trim(),
+        email: formEmail.trim() || undefined,
+        klien: {
+          nama: formNama.trim(),
+          no_telepon: formNoHp.trim(),
+          email: formEmail.trim() || undefined,
+          usia: formUsia ? Number(formUsia) : undefined,
+          jenis_kelamin: formGender,
+        },
+      });
+      setIsAddModalOpen(false);
+      onRefresh?.();
+    } catch (err: any) {
+      setFormError(err?.response?.data?.message || "Gagal menyimpan data peserta.");
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
   // Local state jika prop eksternal tidak dipass
   const [localSelectedPaket, setLocalSelectedPaket] = useState<string>("ALL");
   const selectedPaket = externalSelectedPaket !== undefined ? externalSelectedPaket : localSelectedPaket;
@@ -133,96 +197,6 @@ export default function TabPesertaPsikotes({
     }
   }, [isSelectedPaketNeedReview, statusFilter]);
 
-  // Statistik untuk Quick Pills (mengikuti filter paket dan rentang tanggal yang aktif)
-  const statusStats = useMemo(() => {
-    let menungguTinjauCount = 0;
-    let sedangDitinjauCount = 0;
-    let mendekatiSlaCount = 0;
-    let selesaiCount = 0;
-    const nowMs = Date.now();
-
-    for (const p of scopedPesertaList) {
-      const isNeedReview = isReviewRequiredPaket(p.paket, p.perlu_review_psikolog);
-
-      const isMenunggu = isNeedReview && (p.status === "Menunggu Review" || p.status_pengerjaan === "MENUNGGU_REVIEW");
-      const isSelesai = !isMenunggu && (p.status === "Selesai" || p.status_pengerjaan === "SELESAI" || Boolean(p.hasil));
-
-      if (isMenunggu) {
-        if (p.id_psikolog || p.psikolog) {
-          sedangDitinjauCount++;
-        } else {
-          menungguTinjauCount++;
-        }
-        const sla = calculateReviewSla(p.rawTanggal || p.tanggal);
-        const diffMs = sla.deadlineDate.getTime() - nowMs;
-        const diffHours = diffMs / (1000 * 60 * 60);
-        if (sla.isOverdue || diffHours <= 24) {
-          mendekatiSlaCount++;
-        }
-      } else if (isSelesai) {
-        selesaiCount++;
-      }
-    }
-
-    return {
-      total: scopedPesertaList.length,
-      menungguTinjau: menungguTinjauCount,
-      sedangDitinjau: sedangDitinjauCount,
-      mendekatiSla: mendekatiSlaCount,
-      selesai: selesaiCount,
-    };
-  }, [scopedPesertaList]);
-
-  // List tiket kritis untuk Admin Deadline Reminder Cards (H-1 / <= 24 jam)
-  const urgentTickets = useMemo(() => {
-    const nowMs = Date.now();
-    return scopedPesertaList.filter((p) => {
-      const isNeedReview = isReviewRequiredPaket(p.paket, p.perlu_review_psikolog);
-      const isMenunggu = isNeedReview && (p.status === "Menunggu Review" || p.status_pengerjaan === "MENUNGGU_REVIEW");
-      if (!isMenunggu || !p.psikolog) return false;
-      const sla = calculateReviewSla(p.rawTanggal || p.tanggal);
-      const diffHours = (sla.deadlineDate.getTime() - nowMs) / (1000 * 60 * 60);
-      return sla.isOverdue || diffHours <= 24;
-    });
-  }, [scopedPesertaList]);
-
-  // List tiket kolam terbuka (belum ada psikolog yang ambil) yang sudah H-1 mendekati deadline SLA (<= 24 jam / overdue)
-  const unclaimedUrgentTickets = useMemo(() => {
-    const nowMs = Date.now();
-    return scopedPesertaList.filter((p) => {
-      const isNeedReview = isReviewRequiredPaket(p.paket, p.perlu_review_psikolog);
-      const isMenunggu = isNeedReview && (p.status === "Menunggu Review" || p.status_pengerjaan === "MENUNGGU_REVIEW");
-      if (!isMenunggu || p.psikolog || p.id_psikolog) return false;
-      const sla = calculateReviewSla(p.rawTanggal || p.tanggal);
-      const diffHours = (sla.deadlineDate.getTime() - nowMs) / (1000 * 60 * 60);
-      return sla.isOverdue || diffHours <= 24;
-    });
-  }, [scopedPesertaList]);
-
-  // Template Pesan Pengingat WhatsApp ke Psikolog Pemeriksa
-  const generateWhatsAppReminderPsikolog = (p: AdminPsikotesPeserta) => {
-    const sla = calculateReviewSla(p.rawTanggal || p.tanggal);
-    const nowMs = Date.now();
-    const diffHours = Math.round((sla.deadlineDate.getTime() - nowMs) / (1000 * 60 * 60));
-    const sisaWaktuStr = sla.isOverdue ? "Telah melewati batas waktu SLA" : `Tersisa ~${diffHours} jam lagi`;
-    const namaPsi = p.psikolog?.nama_gelar || p.psikolog?.nama || "Dokter/Kakak Psikolog";
-    const rawHpPsi = p.psikolog?.no_telepon || "";
-    const cleanHpPsi = rawHpPsi ? formatToIndonesianPhone(rawHpPsi).replace(/\D/g, "") : "";
-
-    const msg = `Halo ${namaPsi},
-
-Izin mengingatkan dari Admin Empathika terkait telaah asesmen psikotes untuk paket *${p.paket}* (Peserta: ${p.peserta?.nama_lengkap || p.nama}) yang saat ini sedang aktif dalam telaah Anda.
-
-Batas waktu pengerjaan: *${sisaWaktuStr}* (Deadline: ${sla.deadlineFormatted}).
-Mohon kesediaannya untuk menyelesaikan dan menerbitkan laporan resminya ya, Dok/Kak.
-
-Terima kasih banyak atas bantuan dan dedikasinya! 🙏`;
-
-    return cleanHpPsi
-      ? `https://wa.me/${cleanHpPsi}?text=${encodeURIComponent(msg)}`
-      : `https://wa.me/?text=${encodeURIComponent(msg)}`;
-  };
-
   // Derivasi paketOptions jika tidak dipass dari parent (khusus paket berbayar)
   const derivedPaketOptions =
     paketOptions.length > 0
@@ -239,17 +213,13 @@ Terima kasih banyak atas bantuan dan dedikasinya! 🙏`;
   // Filter akhir: Menerapkan Filter Tab Status & Pencarian Nama/Paket/NoHp
   const filteredPeserta = useMemo(() => {
     return scopedPesertaList.filter((peserta) => {
-      // Filter cepat Status / Urgensi SLA
-      const isNeedReview = isReviewRequiredPaket(peserta.paket, peserta.perlu_review_psikolog);
-      const isMenungguReview = isNeedReview && (peserta.status === "Menunggu Review" || peserta.status_pengerjaan === "MENUNGGU_REVIEW");
-      const isSelesaiStatus = !isMenungguReview && (peserta.status === "Selesai" || peserta.status_pengerjaan === "SELESAI" || Boolean(peserta.hasil));
+      const isSelesaiStatus =
+        peserta.status === "Selesai" ||
+        peserta.status_pengerjaan === "SELESAI" ||
+        Boolean(peserta.hasil);
 
-      if (statusFilter === "MENUNGGU_TINJAU") {
-        if (!isMenungguReview || Boolean(peserta.id_psikolog || peserta.psikolog)) return false;
-      } else if (statusFilter === "SEDANG_DITINJAU") {
-        if (!isMenungguReview || !Boolean(peserta.id_psikolog || peserta.psikolog)) return false;
-      } else if (statusFilter === "SELESAI") {
-        if (!isSelesaiStatus) return false;
+      if (statusFilter === "SELESAI" && !isSelesaiStatus) {
+        return false;
       }
 
       if (!searchQuery) return true;
@@ -326,180 +296,6 @@ Terima kasih banyak atas bantuan dan dedikasinya! 🙏`;
         <span className="font-semibold text-gray-800">{peserta.paket}</span>
       ),
     },
-    /* Kolom Status & Pengiriman WA dinonaktifkan sementara (dikomentari)
-    {
-      key: "status",
-      header: "Status",
-      render: (peserta: AdminPsikotesPeserta) => {
-        const isNeedReview = isReviewRequiredPaket(peserta.paket, peserta.perlu_review_psikolog);
-        const isMenungguReview =
-          isNeedReview && (
-            peserta.status === "Menunggu Review" ||
-            peserta.status_pengerjaan === "MENUNGGU_REVIEW"
-          );
-        const isSelesai =
-          !isMenungguReview &&
-          (peserta.status === "Selesai" || peserta.status_pengerjaan === "SELESAI" || Boolean(peserta.hasil));
-
-        if (isMenungguReview) {
-          const isSedangDitinjau = Boolean(peserta.id_psikolog || peserta.psikolog);
-          const badgeVariant = isSedangDitinjau ? "info" : "warning";
-          const badgeText = isSedangDitinjau
-            ? "Sedang Direview"
-            : isBiroContext
-              ? "Menunggu Review"
-              : "Belum Ditugaskan";
-
-          if (isBiroContext) {
-            return (
-              <div className="flex flex-col gap-1 items-start">
-                <AdminStatusBadge variant={badgeVariant} className="w-36">
-                  {badgeText}
-                </AdminStatusBadge>
-              </div>
-            );
-          }
-
-          const sla = calculateReviewSla(peserta.rawTanggal || peserta.tanggal);
-          const nowMs = Date.now();
-          const diffHours = (sla.deadlineDate.getTime() - nowMs) / (1000 * 60 * 60);
-          const pengerjaanTime = new Date(peserta.rawTanggal || peserta.tanggal).getTime();
-          const hoursSincePengerjaan = !isNaN(pengerjaanTime) ? (nowMs - pengerjaanTime) / (1000 * 60 * 60) : 0;
-
-          const isBelumAdaYangAmbil = !isSedangDitinjau && hoursSincePengerjaan >= 24;
-          const isUnclaimedUrgent = !isSedangDitinjau && (sla.isOverdue || diffHours <= 24);
-          const isHampirHabisBatas = isSedangDitinjau && (sla.isOverdue || diffHours <= 24);
-
-          return (
-            <div className="flex flex-col gap-1 items-start">
-              <AdminStatusBadge variant={badgeVariant} className="w-36">
-                {badgeText}
-              </AdminStatusBadge>
-
-              {isUnclaimedUrgent ? (
-                <span
-                  className={`text-[11px] font-bold mt-0.5 flex items-center gap-1.5 animate-pulse ${
-                    sla.isOverdue ? "text-rose-600" : "text-amber-700"
-                  }`}
-                >
-                  <span className="relative flex h-2 w-2 shrink-0">
-                    <span
-                      className={`animate-ping absolute inline-flex h-full w-full rounded-full opacity-75 ${
-                        sla.isOverdue ? "bg-rose-400" : "bg-amber-400"
-                      }`}
-                    />
-                    <span
-                      className={`relative inline-flex rounded-full h-2 w-2 ${
-                        sla.isOverdue ? "bg-rose-500" : "bg-amber-500"
-                      }`}
-                    />
-                  </span>
-                  <span>{sla.isOverdue ? "Lewat Batas SLA (Belum Ditugaskan)" : "Belum Ditugaskan (Sisa ≤ 24 Jam)"}</span>
-                </span>
-              ) : null}
-
-              {isHampirHabisBatas && (
-                <span
-                  className={`text-[11px] font-bold mt-0.5 flex items-center gap-1.5 animate-pulse ${
-                    sla.isOverdue ? "text-rose-600" : "text-amber-700"
-                  }`}
-                >
-                  <span className="relative flex h-2 w-2 shrink-0">
-                    <span
-                      className={`animate-ping absolute inline-flex h-full w-full rounded-full opacity-75 ${
-                        sla.isOverdue ? "bg-rose-400" : "bg-amber-400"
-                      }`}
-                    />
-                    <span
-                      className={`relative inline-flex rounded-full h-2 w-2 ${
-                        sla.isOverdue ? "bg-rose-500" : "bg-amber-500"
-                      }`}
-                    />
-                  </span>
-                  <span>{sla.isOverdue ? "Lewat Batas SLA" : "Hampir Habis Batas"}</span>
-                </span>
-              )}
-            </div>
-          );
-        }
-
-        return (
-          <div className="flex flex-col gap-1 items-start">
-            <AdminStatusBadge
-              variant={isSelesai ? "success" : "warning"}
-              className="w-36"
-            >
-              {isSelesai ? "Selesai" : "Menunggu Pengerjaan"}
-            </AdminStatusBadge>
-          </div>
-        );
-      },
-    },
-    ...(!isBiroContext && statusFilter !== "SEDANG_DITINJAU" && statusFilter !== "MENUNGGU_TINJAU" && isSelectedPaketNeedReview
-      ? [
-          {
-            key: "status_wa",
-            header: "Pengiriman WA",
-            align: "center" as const,
-            render: (peserta: AdminPsikotesPeserta) => {
-              const isMenungguReview =
-                peserta.status === "Menunggu Review" ||
-                peserta.status === "MENUNGGU_REVIEW";
-              const isSelesai =
-                !isMenungguReview &&
-                (peserta.status === "Selesai" ||
-                  peserta.status === "SELESAI" ||
-                  Boolean(peserta.hasil));
-
-              if (!isSelesai) {
-                return (
-                  <span
-                    className="text-gray-300 text-xs font-mono select-none"
-                    title="Pengiriman WA aktif setelah tes/laporan selesai"
-                  >
-                    —
-                  </span>
-                );
-              }
-
-              const isSent = Boolean(peserta.is_wa_sent || peserta.wa_sent_at);
-
-              return (
-                <div className="flex items-center justify-center">
-                  <label
-                    className="inline-flex items-center justify-center cursor-pointer select-none p-1 rounded-lg hover:bg-gray-100 transition"
-                    title={
-                      isSent
-                        ? `Laporan telah dikirim via WA (${
-                            peserta.wa_sent_at
-                              ? new Date(peserta.wa_sent_at).toLocaleDateString("id-ID", {
-                                  day: "numeric",
-                                  month: "short",
-                                  hour: "2-digit",
-                                  minute: "2-digit",
-                                }) + " WIB"
-                              : "Terkirim"
-                          }). Klik untuk batalkan tanda.`
-                        : "Klik kotak ini jika Anda sudah mengirimkan chat hasil asesmen via WhatsApp."
-                    }
-                  >
-                    <input
-                      type="checkbox"
-                      checked={isSent}
-                      onChange={(e) => {
-                        e.stopPropagation();
-                        onToggleWaStatus && onToggleWaStatus(String(peserta.id), isSent);
-                      }}
-                      className="w-4 h-4 rounded text-emerald-600 focus:ring-emerald-500 border-gray-300 cursor-pointer transition shrink-0"
-                    />
-                  </label>
-                </div>
-              );
-            },
-          },
-        ]
-      : []),
-    */
     {
       key: "tanggal",
       header: "Waktu Pengerjaan",
@@ -521,14 +317,9 @@ Terima kasih banyak atas bantuan dan dedikasinya! 🙏`;
             })} WIB`
           : "";
 
-        const isMenungguReview =
-          peserta.status === "Menunggu Review" ||
-          peserta.status === "MENUNGGU_REVIEW";
         const isSelesai =
           peserta.status === "Selesai" ||
           peserta.status === "SELESAI";
-
-        const sla = calculateReviewSla(rawDate);
 
         return (
           <div className="space-y-1">
@@ -542,17 +333,10 @@ Terima kasih banyak atas bantuan dan dedikasinya! 🙏`;
               )}
             </div>
 
-            {isMenungguReview ? (
-              <span
-                className="text-[10px] text-rose-600 font-semibold"
-                title={`Deadline: ${sla.deadlineFormatted}`}
-              >
-                Batas: {sla.deadlineFormatted}
-              </span>
-            ) : isSelesai ? (
+            {isSelesai ? (
               <span className="text-[10px] text-emerald-600 font-medium flex items-center gap-1">
                 <CheckCircle2 className="w-3 h-3 shrink-0" />
-                <span>Selesai • Batas: {sla.deadlineFormatted}</span>
+                <span>Selesai</span>
               </span>
             ) : null}
           </div>
@@ -578,137 +362,6 @@ Terima kasih banyak atas bantuan dan dedikasinya! 🙏`;
 
   return (
     <AdminTableContainer>
-      {/* 1. Reminder Otomatis Admin: Peringatan SLA Kritis (dinonaktifkan sementara)
-      {!isBiroContext && urgentTickets.length > 0 && (
-        <div className="mb-5 p-3.5 sm:p-4 rounded-xl bg-rose-50/40 border border-rose-200/70 shadow-2xs space-y-3 animate-in fade-in duration-300">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 pb-2.5 border-b border-rose-100">
-            <div className="flex items-center gap-2">
-              <span className="relative flex h-2 w-2 shrink-0">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-400 opacity-75" />
-                <span className="relative inline-flex rounded-full h-2 w-2 bg-rose-500" />
-              </span>
-              <h4 className="text-xs font-bold text-rose-900 tracking-tight">
-                Peringatan SLA ({urgentTickets.length} Asesmen Kritis)
-              </h4>
-            </div>
-            <p className="text-[11px] text-gray-500">
-              Asesmen sudah ditugaskan ke psikolog, namun review belum selesai mendekati batas waktu (H-1)
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 gap-2.5">
-            {urgentTickets.slice(0, 4).map((ticket) => {
-              const sla = calculateReviewSla(ticket.rawTanggal || ticket.tanggal);
-              const nowMs = Date.now();
-              const diffHours = Math.round((sla.deadlineDate.getTime() - nowMs) / (1000 * 60 * 60));
-              const namaPsi = ticket.psikolog?.nama_gelar || ticket.psikolog?.nama || "Psikolog Pemeriksa";
-              const waUrl = generateWhatsAppReminderPsikolog(ticket);
-
-              return (
-                <div
-                  key={ticket.id}
-                  className="p-3 bg-white rounded-xl border border-gray-200/80 hover:border-rose-200 shadow-2xs flex items-center justify-between gap-3 transition-colors"
-                >
-                  <div className="min-w-0 space-y-0.5">
-                    <p className="text-xs font-bold text-gray-900 truncate">
-                      {namaPsi}
-                    </p>
-                    <p className="text-[11px] text-gray-500 truncate">
-                      {ticket.paket} • <span className="text-gray-700 font-medium">{ticket.peserta?.nama_lengkap || ticket.nama}</span>
-                    </p>
-                    <div className="flex items-center gap-1.5 text-[11px] font-medium">
-                      <span className="text-rose-600">
-                        {sla.isOverdue ? "Lewat batas SLA" : `Sisa ~${diffHours} Jam`}
-                      </span>
-                      <span className="text-gray-300">•</span>
-                      <span className="text-gray-500 text-[10px]">
-                        Deadline: {sla.deadlineFormatted.split(",")[0]}
-                      </span>
-                    </div>
-                  </div>
-                  <a
-                    href={waUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-50 text-emerald-700 hover:bg-emerald-600 hover:text-white border border-emerald-200/80 hover:border-emerald-600 text-xs font-semibold transition-all shadow-2xs shrink-0 cursor-pointer"
-                    title="Kirim pesan pengingat WhatsApp ke psikolog pemeriksa"
-                  >
-                    <MessageCircle className="w-3.5 h-3.5 shrink-0" />
-                    <span>Ingatkan via WA</span>
-                  </a>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      )}
-
-      {!isBiroContext && unclaimedUrgentTickets.length > 0 && (
-        <div className="mb-5 p-3.5 sm:p-4 rounded-xl bg-amber-50/40 border border-amber-200/70 shadow-2xs space-y-3 animate-in fade-in duration-300">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 pb-2.5 border-b border-amber-100">
-            <div className="flex items-center gap-2">
-              <span className="relative flex h-2 w-2 shrink-0">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75" />
-                <span className="relative inline-flex rounded-full h-2 w-2 bg-amber-500" />
-              </span>
-              <h4 className="text-xs font-bold text-amber-900 tracking-tight">
-                Perlu Penugasan: {unclaimedUrgentTickets.length} Asesmen Belum Ditugaskan &amp; Mendekati Batas SLA
-              </h4>
-            </div>
-            <p className="text-[11px] text-gray-500">
-              Asesmen ini belum ditugaskan Admin ke psikolog mana pun dalam H-1 deadline
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 gap-2.5">
-            {unclaimedUrgentTickets.slice(0, 4).map((ticket) => {
-              const sla = calculateReviewSla(ticket.rawTanggal || ticket.tanggal);
-              const nowMs = Date.now();
-              const diffHours = Math.round((sla.deadlineDate.getTime() - nowMs) / (1000 * 60 * 60));
-
-              return (
-                <div
-                  key={ticket.id}
-                  className="p-3 bg-white rounded-xl border border-gray-200/80 hover:border-amber-200 shadow-2xs flex items-center justify-between gap-3 transition-colors"
-                >
-                  <div className="min-w-0 space-y-0.5">
-                    <div className="flex items-center gap-1.5">
-                      <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 shrink-0">
-                        Belum Ditugaskan
-                      </span>
-                      <p className="text-xs font-bold text-gray-900 truncate">
-                        {ticket.peserta?.nama_lengkap || ticket.nama}
-                      </p>
-                    </div>
-                    <p className="text-[11px] text-gray-500 truncate">
-                      {ticket.paket} • <span className="font-mono text-gray-500 text-[10px]">{ticket.kodeAkses || "Tiket Empathika"}</span>
-                    </p>
-                    <div className="flex items-center gap-1.5 text-[11px] font-medium">
-                      <span className="text-amber-700">
-                        {sla.isOverdue ? "Lewat batas SLA" : `Sisa ~${diffHours} Jam`}
-                      </span>
-                      <span className="text-gray-300">•</span>
-                      <span className="text-gray-500 text-[10px]">
-                        Deadline: {sla.deadlineFormatted.split(",")[0]}
-                      </span>
-                    </div>
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={() => onSelectPeserta(ticket)}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-50 text-amber-800 hover:bg-amber-600 hover:text-white border border-amber-200/80 hover:border-amber-600 text-xs font-semibold transition-all shadow-2xs shrink-0 cursor-pointer"
-                    title="Buka detail peserta untuk memeriksa tiket"
-                  >
-                    <span>Lihat Detail</span>
-                  </button>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      )}
-      */}
 
       {/* 3. Kontrol Filter Dropdown & Pencarian */}
       <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 mb-4">
@@ -782,6 +435,16 @@ Terima kasih banyak atas bantuan dan dedikasinya! 🙏`;
               <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? "animate-spin text-[#561269]" : ""}`} />
             </button>
           )}
+          {!isBiroContext && paidPaketList.length > 0 && (
+            <button
+              type="button"
+              onClick={handleOpenAddModal}
+              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#EAB308] hover:bg-[#CA8A04] text-gray-950 text-xs font-bold transition shadow-xs cursor-pointer shrink-0"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              <span>Tambah Peserta</span>
+            </button>
+          )}
         </div>
       </div>
 
@@ -801,50 +464,6 @@ Terima kasih banyak atas bantuan dan dedikasinya! 🙏`;
             >
               Semua
             </button>
-
-            {/* 2. Menunggu Review & 3. Sedang Direview dinonaktifkan sementara
-            <button
-              type="button"
-              onClick={() => setStatusFilter("MENUNGGU_TINJAU")}
-              className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer ${
-                statusFilter === "MENUNGGU_TINJAU"
-                  ? "bg-[#EAB308] text-gray-950 shadow-sm"
-                  : "text-gray-700 hover:bg-gray-200/70"
-              }`}
-            >
-              <span>{isBiroContext ? "Menunggu Review" : "Belum Ditugaskan"}</span>
-              {isBiroContext ? (
-                statusStats.menungguTinjau > 0 ? (
-                  <span>({statusStats.menungguTinjau})</span>
-                ) : null
-              ) : statusStats.menungguTinjau > 0 ? (
-                <span className="inline-flex items-center justify-center px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-rose-500 text-white shadow-xs animate-pulse shrink-0">
-                  {statusStats.menungguTinjau > 99 ? "99+" : statusStats.menungguTinjau}
-                </span>
-              ) : null}
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setStatusFilter("SEDANG_DITINJAU")}
-              className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer ${
-                statusFilter === "SEDANG_DITINJAU"
-                  ? "bg-[#EAB308] text-gray-950 shadow-sm"
-                  : "text-gray-700 hover:bg-gray-200/70"
-              }`}
-            >
-              <span>Sedang Direview</span>
-              {isBiroContext ? (
-                statusStats.sedangDitinjau > 0 ? (
-                  <span>({statusStats.sedangDitinjau})</span>
-                ) : null
-              ) : statusStats.sedangDitinjau > 0 ? (
-                <span className="inline-flex items-center justify-center px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-rose-500 text-white shadow-xs animate-pulse shrink-0">
-                  {statusStats.sedangDitinjau > 99 ? "99+" : statusStats.sedangDitinjau}
-                </span>
-              ) : null}
-            </button>
-            */}
 
             {/* 4. Selesai */}
             <button
@@ -872,6 +491,176 @@ Terima kasih banyak atas bantuan dan dedikasinya! 🙏`;
             : "Belum ada peserta psikotes berbayar yang terdaftar."
         }
       />
+
+      {isAddModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs">
+          <div className="bg-white rounded-2xl max-w-lg w-full p-6 shadow-xl border border-gray-100 relative max-h-[90vh] overflow-y-auto">
+            <button
+              type="button"
+              onClick={() => setIsAddModalOpen(false)}
+              className="absolute top-4 right-4 p-1.5 rounded-lg text-gray-400 hover:text-gray-700 hover:bg-gray-100 cursor-pointer"
+            >
+              <X className="w-4 h-4" />
+            </button>
+            <h3 className="text-base font-bold text-gray-900 mb-1">
+              Tambah Peserta &amp; Transaksi Manual
+            </h3>
+            <p className="text-xs text-gray-500 mb-4">
+              Catat peserta psikotes berbayar yang melakukan pembayaran manual agar tercatat di daftar peserta &amp; total pendapatan.
+            </p>
+
+            {formError && (
+              <div className="mb-3 p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-700 font-medium">
+                {formError}
+              </div>
+            )}
+
+            <form onSubmit={handleSubmitManual} className="space-y-3.5">
+              <div>
+                <label className="block text-xs font-semibold text-gray-700 mb-1">
+                  Paket Psikotes Berbayar *
+                </label>
+                <select
+                  value={formPaketId}
+                  onChange={(e) => {
+                    const id = e.target.value;
+                    setFormPaketId(id);
+                    const found = paidPaketList.find((p) => p.id === id);
+                    if (found) setFormHarga(String(found.harga));
+                  }}
+                  className="w-full px-3 py-2 rounded-xl border border-gray-200 text-xs sm:text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#561269]/20"
+                  required
+                >
+                  {paidPaketList.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.judul} (Rp {p.harga.toLocaleString("id-ID")})
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-gray-700 mb-1">
+                    Nama Lengkap *
+                  </label>
+                  <input
+                    type="text"
+                    value={formNama}
+                    onChange={(e) => setFormNama(e.target.value)}
+                    placeholder="Nama peserta"
+                    className="w-full px-3 py-2 rounded-xl border border-gray-200 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-[#561269]/20"
+                    required
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-gray-700 mb-1">
+                    Nomor WhatsApp / HP *
+                  </label>
+                  <input
+                    type="text"
+                    value={formNoHp}
+                    onChange={(e) => setFormNoHp(e.target.value)}
+                    placeholder="08xxxxxxxxxx"
+                    className="w-full px-3 py-2 rounded-xl border border-gray-200 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-[#561269]/20"
+                    required
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-gray-700 mb-1">
+                    Email
+                  </label>
+                  <input
+                    type="email"
+                    value={formEmail}
+                    onChange={(e) => setFormEmail(e.target.value)}
+                    placeholder="Opsional"
+                    className="w-full px-3 py-2 rounded-xl border border-gray-200 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-[#561269]/20"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-gray-700 mb-1">
+                    Usia
+                  </label>
+                  <input
+                    type="number"
+                    min={1}
+                    max={120}
+                    value={formUsia}
+                    onChange={(e) => setFormUsia(e.target.value)}
+                    placeholder="Opsional"
+                    className="w-full px-3 py-2 rounded-xl border border-gray-200 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-[#561269]/20"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-gray-700 mb-1">
+                    Jenis Kelamin
+                  </label>
+                  <select
+                    value={formGender}
+                    onChange={(e) => setFormGender(e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl border border-gray-200 text-xs sm:text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#561269]/20"
+                  >
+                    <option value="Laki-laki">Laki-laki</option>
+                    <option value="Perempuan">Perempuan</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-gray-700 mb-1">
+                    Nominal Pembayaran (Rp) *
+                  </label>
+                  <input
+                    type="number"
+                    min={0}
+                    value={formHarga}
+                    onChange={(e) => setFormHarga(e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl border border-gray-200 text-xs sm:text-sm font-mono focus:outline-none focus:ring-2 focus:ring-[#561269]/20"
+                    required
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-gray-700 mb-1">
+                    Metode Pembayaran
+                  </label>
+                  <select
+                    value={formMetode}
+                    onChange={(e) => setFormMetode(e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl border border-gray-200 text-xs sm:text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#561269]/20"
+                  >
+                    <option value="Transfer Bank">Transfer Bank</option>
+                    <option value="Tunai / Cash">Tunai / Cash</option>
+                    <option value="QRIS">QRIS</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="flex items-center justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setIsAddModalOpen(false)}
+                  className="px-4 py-2 rounded-xl text-xs font-semibold text-gray-600 hover:bg-gray-100 transition cursor-pointer"
+                >
+                  Batal
+                </button>
+                <button
+                  type="submit"
+                  disabled={isSubmitting}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#EAB308] hover:bg-[#CA8A04] text-gray-950 text-xs font-bold transition shadow-xs cursor-pointer disabled:opacity-60"
+                >
+                  {isSubmitting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                  <span>Simpan Peserta</span>
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </AdminTableContainer>
   );
 }

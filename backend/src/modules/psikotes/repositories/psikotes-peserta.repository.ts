@@ -298,15 +298,6 @@ export class PsikotesPesertaRepository {
           tanggal_pengerjaan: tglPengerjaan,
           batas_review: batasReview,
         status: (() => {
-          const effectivePerluReview = Boolean(
-            (b.paket as any)?.perlu_review_psikolog ||
-            b.paket?.judul?.toLowerCase().includes('mcmi') ||
-            b.paket?.judul?.toLowerCase().includes('dass') ||
-            b.paket?.judul?.toLowerCase().includes('depresi, kecemasan, dan stres')
-          )
-          if (effectivePerluReview && b.status_pengerjaan === 'MENUNGGU_REVIEW') {
-            return 'Menunggu Review'
-          }
           if (b.status_pengerjaan === 'SELESAI' || b.hasil_tes) {
             return 'Selesai'
           }

@@ -119,7 +119,7 @@ export class AdminRepository {
 
     const retentionCutoffDate = new Date(Date.now() - 90 * 24 * 60 * 60 * 1000)
     const pendingReviewWhere: Prisma.BookingPsikotesWhereInput = {
-      status_pengerjaan: 'MENUNGGU_REVIEW',
+      id: '__none__',
       paket: { is: { jenis_akses: 'BERBAYAR' } },
       client: { is: { nama: { not: 'Tamu Anonim' } } },
       OR: [
