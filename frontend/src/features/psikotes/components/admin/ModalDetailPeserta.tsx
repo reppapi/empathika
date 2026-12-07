@@ -46,7 +46,12 @@ export default function ModalDetailPeserta({
   onReleaseTicket,
   onAssignPsikolog,
   isBiroContext = false,
-}: ModalDetailPesertaProps) {
+  isSelesai: externalIsSelesai,
+  onToggleSelesai,
+}: ModalDetailPesertaProps & {
+  isSelesai?: boolean;
+  onToggleSelesai?: () => void;
+}) {
   const [isDownloading, setIsDownloading] = useState(false);
   const [pdfError, setPdfError] = useState<string | null>(null);
   const [showReleaseConfirm, setShowReleaseConfirm] = useState(false);
@@ -525,77 +530,19 @@ Mohon kesediaannya untuk menuntaskan review dan menerbitkan laporan resminya via
           ) : null}
 
           {/* ───────────────────────────────────────────────────────────── */}
-          {/* B. INFORMASI PESERTA & PEMESANAN (2 KOLOM MINIMALIS & RAPI)   */}
-          {/* ───────────────────────────────────────────────────────────── */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {/* Kolom 1: Data Diri Peserta */}
-            <div className="p-4 rounded-xl border border-gray-100 bg-gray-50/40 space-y-3">
-              <div className="flex items-center gap-1.5 pb-2 border-b border-gray-100">
-                <User className="w-3.5 h-3.5 text-[#561269]" />
-                <span className="font-bold text-[11px] uppercase tracking-wider text-gray-600">
-                  Identitas Peserta
-                </span>
-              </div>
-
-              {hasPesertaData ? (
-                <div className="space-y-2.5">
-                  <div className="flex items-start justify-between gap-2">
-                    <span className="text-gray-400">Nama Peserta</span>
-                    <span className="font-semibold text-gray-900 text-right break-words">
-                      {namaPeserta}
-                    </span>
-                  </div>
-
-                  <div className="flex items-start justify-between gap-2">
-                    <span className="text-gray-400">WhatsApp</span>
-                    <span className="font-medium text-emerald-700 font-mono text-right">
-                      {noHpPeserta && noHpPeserta !== "—" ? formatToIndonesianPhone(noHpPeserta) : "—"}
-                    </span>
-                  </div>
-
-                  <div className="flex items-start justify-between gap-2">
-                    <span className="text-gray-400">Usia &amp; Gender</span>
-                    <span className="font-medium text-gray-800 text-right">
-                      {[usiaPeserta, genderPeserta].filter(Boolean).join(" · ") || "—"}
-                    </span>
-                  </div>
-
-                  {ttlPeserta && (
-                    <div className="flex items-start justify-between gap-2">
-                      <span className="text-gray-400">Tempat, Tgl Lahir</span>
-                      <span className="font-medium text-gray-800 text-right">
-                        {ttlPeserta}
-                      </span>
-                    </div>
-                  )}
-
-                  {profesiPeserta && (
-                    <div className="flex items-start justify-between gap-2">
-                      <span className="text-gray-400">Profesi / Edukasi</span>
-                      <span className="font-medium text-gray-800 text-right">
-                        {profesiPeserta}
-                      </span>
-                    </div>
-                  )}
-
-                  {peserta.peserta?.nama_orang_tua && (
-                    <div className="flex items-start justify-between gap-2 pt-1 border-t border-gray-100">
-                      <span className="text-gray-400">Orang Tua / Wali</span>
-                      <span className="font-medium text-gray-800 text-right">
-                        {peserta.peserta.nama_orang_tua}{" "}
-                        {peserta.peserta.no_telepon_orang_tua
-                          ? `(${formatToIndonesianPhone(peserta.peserta.no_telepon_orang_tua)})`
-                          : ""}
-                      </span>
-                    </div>
-                  )}
+          <div className="space-y-4">
+            {!isBiroContext && (
+              <div className="p-4 rounded-xl border border-gray-100 bg-gray-50/40 flex items-center justify-between gap-4">
+                <div>
+                  <p className="text-xs font-bold text-gray-900">Status Pengerjaan Tes</p>
+                  <p className="text-[11px] text-gray-500 mt-0.5">Centang jika peserta telah menyelesaikan tes psikotes.</p>
                 </div>
-              ) : (
-                <p className="text-gray-400 italic text-xs py-2">
-                  Peserta belum memulai tes / belum mengisi data identitas.
-                </p>
-              )}
-            </div>
+                <label className="inline-flex items-center gap-2 cursor-pointer select-none px-3 py-1.5 rounded-lg bg-white border border-gray-200 hover:border-emerald-300 transition">
+                  <input type="checkbox" checked={Boolean(externalIsSelesai !== undefined ? externalIsSelesai : (peserta.status === "Selesai" || peserta.status_pengerjaan === "SELESAI" || Boolean(peserta.hasil)))} onChange={() => onToggleSelesai?.()} className="w-4 h-4 rounded border-gray-300 text-emerald-600 focus:ring-emerald-500 cursor-pointer" />
+                  <span className="text-xs font-bold text-gray-800">Selesai</span>
+                </label>
+              </div>
+            )}
 
             {/* Kolom 2: Detail Transaksi & Pemesan */}
             <div className="p-4 rounded-xl border border-gray-100 bg-gray-50/40 space-y-3">
