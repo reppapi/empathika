@@ -1,5 +1,5 @@
 /** Sub-repository pencarian peserta dan manajemen retensi berkala data psikotes */
-import { Prisma, type PrismaClient } from '@prisma/client'
+import { type PrismaClient } from '@prisma/client'
 import type { PesertaQueryInput } from '../psikotes.schema'
 import { formatIndonesianPhone } from '../../../utils'
 import { determineKategoriPeserta } from './peserta-kategori.helper'

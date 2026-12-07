@@ -18,7 +18,6 @@ import {
   isReviewRequiredPaket,
 } from "../../utils/adminPsikotesHelpers";
 import { printLaporanPsikotes } from "../../utils/printLaporanPsikotes";
-import PsikotesSummaryCards from "./PsikotesSummaryCards";
 import TabPesertaPsikotes from "./TabPesertaPsikotes";
 import TabPaketPsikotes from "./TabPaketPsikotes";
 import TabPaketAsesmen from "./TabPaketAsesmen";
@@ -482,16 +481,6 @@ export default function AdminPsikotesClient({ isBiroContext = false }: AdminPsik
 
       {/* ── 1. Top Bar: Tab Switcher ── */}
       {(() => {
-        const countReviewPsikotes = pesertaList.filter(
-          (p) =>
-            isReviewRequiredPaket(p.paket, p.perlu_review_psikolog) &&
-            (p.status === "Menunggu Review" || p.status_pengerjaan === "MENUNGGU_REVIEW")
-        ).length;
-
-        const countReviewAsesmen = asesmenPesertaList.filter(
-          (p) => p.status === "Menunggu Review" || p.status_pengerjaan === "MENUNGGU_REVIEW"
-        ).length;
-
         if (isBiroContext) {
           return null;
         }

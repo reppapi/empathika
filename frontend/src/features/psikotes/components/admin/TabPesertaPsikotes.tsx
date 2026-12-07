@@ -21,7 +21,6 @@ import {
   Loader2,
   User,
   Phone,
-  Mail,
   Package,
   CreditCard,
 } from "lucide-react";
@@ -72,12 +71,10 @@ export default function TabPesertaPsikotes({
   const [formPaketId, setFormPaketId] = useState("");
   const [formNama, setFormNama] = useState("");
   const [formNoHp, setFormNoHp] = useState("");
-  const [formEmail, setFormEmail] = useState("");
-  const [formUsia, setFormUsia] = useState("");
-  const [formGender, setFormGender] = useState("Laki-laki");
   const [formHarga, setFormHarga] = useState("");
   const [formMetode, setFormMetode] = useState("Transfer Bank");
   const [formJadwal, setFormJadwal] = useState("");
+  const [formTglTransaksi, setFormTglTransaksi] = useState("");
   const [formJam, setFormJam] = useState("09:00");
   const [formPsikologId, setFormPsikologId] = useState("");
   const [formAsalBiro, setFormAsalBiro] = useState("");
@@ -124,11 +121,10 @@ export default function TabPesertaPsikotes({
     setFormHarga("");
     setFormNama("");
     setFormNoHp("");
-    setFormEmail("");
-    setFormUsia("");
-    setFormGender("Laki-laki");
     setFormMetode("");
-    setFormJadwal(new Date().toISOString().slice(0, 10));
+    const today = new Date().toISOString().slice(0, 10);
+    setFormJadwal(today);
+    setFormTglTransaksi(today);
     setFormJam("09:00");
     setFormPsikologId("");
     setFormAsalBiro("");
@@ -145,12 +141,14 @@ export default function TabPesertaPsikotes({
     setFormHarga(existingTotal !== undefined ? String(existingTotal) : matchedPaket ? String(matchedPaket.harga) : "");
     setFormNama(peserta.nama || "");
     setFormNoHp(peserta.noHp ? formatToIndonesianPhone(peserta.noHp) : "");
-    setFormMetode((peserta as any).transaksi?.metode_pembayaran || "Transfer Bank");
+    setFormMetode((peserta as any).transaksi?.metode_pembayaran || "TRANSFER_BANK");
+    const today = new Date().toISOString().slice(0, 10);
     setFormJadwal(
       peserta.rawTanggal
         ? new Date(peserta.rawTanggal).toISOString().slice(0, 10)
-        : new Date().toISOString().slice(0, 10)
+        : today
     );
+    setFormTglTransaksi(today);
     setFormJam("09:00");
     setFormPsikologId(peserta.id_psikolog || peserta.psikolog?.id || "");
     const matchedBiro = biroOptions.find((b) => b.nama === (peserta.namaBiro || (peserta as any).nama_biro));
@@ -189,6 +187,7 @@ export default function TabPesertaPsikotes({
           id_psikolog: formPsikologId || null,
           catatan: formCatatan.trim() || null,
           tanggal_tes: `${formJadwal}T${formJam}:00`,
+          ...(formTglTransaksi ? { tanggal_bayar: `${formTglTransaksi}T00:00:00` } : {}),
         });
       } else {
         await psikotesService.createBooking({
@@ -202,6 +201,7 @@ export default function TabPesertaPsikotes({
           ...(formPsikologId ? { id_psikolog: formPsikologId } : {}),
           ...(formCatatan.trim() ? { catatan: formCatatan.trim() } : {}),
           tanggal_tes: `${formJadwal}T${formJam}:00`,
+          ...(formTglTransaksi ? { tanggal_bayar: `${formTglTransaksi}T00:00:00` } : {}),
           klien: {
             nama: formNama.trim(),
             no_telepon: formattedPhone,
@@ -223,11 +223,6 @@ export default function TabPesertaPsikotes({
 
   // State filter rentang tanggal
   const [selectedTimeRange, setSelectedTimeRange] = useState<"ALL" | "TODAY" | "7DAYS" | "30DAYS">("ALL");
-
-  // State Quick Pill Filter Status / Urgensi SLA
-  const [statusFilter, setStatusFilter] = useState<
-    "ALL" | "MENUNGGU_TINJAU" | "SEDANG_DITINJAU" | "SELESAI"
-  >("ALL");
 
   // Filter awal: Peserta berbayar yang disaring berdasarkan Paket dan Rentang Tanggal
   const scopedPesertaList = useMemo(() => {
@@ -275,31 +270,6 @@ export default function TabPesertaPsikotes({
       return true;
     });
   }, [pesertaList, selectedPaket, selectedTimeRange]);
-
-  // Deteksi apakah paket yang sedang aktif difilter memerlukan review psikolog
-  const isSelectedPaketNeedReview = useMemo(() => {
-    if (!selectedPaket || selectedPaket === "ALL") {
-      // Jika "ALL", hanya tampilkan bar review jika memang ada tiket yang butuh review klinis
-      return scopedPesertaList.some((p) =>
-        isReviewRequiredPaket(p.paket, p.perlu_review_psikolog)
-      );
-    }
-    const lower = selectedPaket.toLowerCase();
-    const match = scopedPesertaList.find(
-      (p) => (p.paket || "").toLowerCase().includes(lower) || lower.includes((p.paket || "").toLowerCase())
-    );
-    if (match) {
-      return isReviewRequiredPaket(match.paket, match.perlu_review_psikolog);
-    }
-    return isReviewRequiredPaket(selectedPaket, false);
-  }, [selectedPaket, scopedPesertaList]);
-
-  // Reset status filter ke ALL jika paket yang dipilih tidak memerlukan review klinis
-  React.useEffect(() => {
-    if (!isSelectedPaketNeedReview && statusFilter !== "ALL") {
-      setStatusFilter("ALL");
-    }
-  }, [isSelectedPaketNeedReview, statusFilter]);
 
   // Derivasi paketOptions jika tidak dipass dari parent (khusus paket berbayar)
   const derivedPaketOptions =
@@ -710,11 +680,23 @@ export default function TabPesertaPsikotes({
                     required
                   >
                     <option value="">-- Pilih Metode --</option>
-                    <option value="Transfer Bank">Transfer Bank</option>
-                    <option value="Tunai / Cash">Tunai / Cash</option>
+                    <option value="TRANSFER_BANK">Transfer Bank</option>
+                    <option value="E_WALLET">E-Wallet</option>
                     <option value="QRIS">QRIS</option>
                   </select>
                 </div>
+              </div>
+
+              <div>
+                <label className="flex items-center gap-1.5 text-xs font-bold text-gray-800 mb-1.5">
+                  <Calendar className="w-3.5 h-3.5 text-[#561269]" />
+                  <span>Tanggal Transaksi</span>
+                </label>
+                <DatePickerMiniCalendar
+                  value={formTglTransaksi}
+                  onChange={setFormTglTransaksi}
+                  colorTheme="purple"
+                />
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">

@@ -277,6 +277,7 @@ export const psikotesService = {
     id_psikolog?: string | null
     catatan?: string | null
     tanggal_tes?: string | null
+    tanggal_bayar?: string | null
   }) =>
     apiClient
       .post<{
@@ -325,6 +326,7 @@ export const psikotesService = {
       id_psikolog?: string | null
       catatan?: string | null
       tanggal_tes?: string | null
+      tanggal_bayar?: string | null
     }
   ) =>
     apiClient

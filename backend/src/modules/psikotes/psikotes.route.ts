@@ -341,6 +341,7 @@ export default async function psikotesRoutes(fastify: FastifyInstance) {
             data: {
               ...(body.harga !== undefined ? { total: Number(body.harga) || 0 } : {}),
               ...(body.metode_pembayaran ? { metode_pembayaran: String(body.metode_pembayaran) as any } : {}),
+              ...(body.tanggal_bayar ? { tanggal_bayar: new Date(String(body.tanggal_bayar)) } : {}),
               ...(validIdBiro !== undefined
                 ? {
                     biro_tenant: validIdBiro

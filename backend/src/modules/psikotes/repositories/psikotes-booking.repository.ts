@@ -219,9 +219,9 @@ export class PsikotesBookingRepository {
       // 4. Normalisasi metode pembayaran ke enum Prisma
       let metodePembayaranEnum: MetodePembayaran = 'QRIS'
       const rawMetode = (input.metode_pembayaran || 'QRIS').toUpperCase()
-      if (rawMetode === 'TRANSFER_BANK' || rawMetode === 'BANK') {
+      if (rawMetode.includes('TRANSFER') || rawMetode === 'BANK') {
         metodePembayaranEnum = 'TRANSFER_BANK'
-      } else if (rawMetode === 'E_WALLET' || rawMetode === 'EWALLET') {
+      } else if (rawMetode.includes('WALLET')) {
         metodePembayaranEnum = 'E_WALLET'
       } else {
         metodePembayaranEnum = 'QRIS'
@@ -249,7 +249,10 @@ export class PsikotesBookingRepository {
           metode_pembayaran: metodePembayaranEnum,
           channel_pembayaran: input.channel_pembayaran || null,
           status_pembayaran: statusPembayaranEnum,
-          tanggal_bayar: statusPembayaranEnum === 'PAID' ? new Date() : null,
+          tanggal_bayar:
+            statusPembayaranEnum === 'PAID'
+              ? ((input as any).tanggal_bayar ? new Date((input as any).tanggal_bayar) : new Date())
+              : null,
           data_pembayaran: inputEmail ? JSON.stringify({ email: inputEmail }) : null,
         },
       })
@@ -275,8 +278,8 @@ export class PsikotesBookingRepository {
             id_transaksi: transaksi.id,
             kode_akses: asesmenOnlineMeta ? kodeTransaksi : (booking.kode_akses || kodeTransaksi),
             status_pengerjaan: 'BELUM_MULAI',
-            ...(Boolean((input as any).id_psikolog) ? { id_psikolog: (input as any).id_psikolog } : {}),
-            ...(Boolean((input as any).catatan)
+            ...((input as any).id_psikolog ? { id_psikolog: (input as any).id_psikolog } : {}),
+            ...((input as any).catatan
               ? {
                   riwayat_kesehatan: {
                     ...((booking.riwayat_kesehatan as Record<string, any>) || {}),
@@ -321,8 +324,8 @@ export class PsikotesBookingRepository {
             id_transaksi: transaksi.id,
             kode_akses: kodeTransaksi,
             status_pengerjaan: 'BELUM_MULAI',
-            ...(Boolean((input as any).id_psikolog) ? { id_psikolog: (input as any).id_psikolog } : {}),
-            ...(Boolean((input as any).catatan)
+            ...((input as any).id_psikolog ? { id_psikolog: (input as any).id_psikolog } : {}),
+            ...((input as any).catatan
               ? {
                   riwayat_kesehatan: {
                     is_asesmen_online: Boolean(asesmenOnlineMeta),

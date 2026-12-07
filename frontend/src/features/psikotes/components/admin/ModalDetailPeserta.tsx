@@ -574,7 +574,12 @@ Mohon kesediaannya untuk menuntaskan review dan menerbitkan laporan resminya via
                 <div className="flex items-start justify-between gap-2">
                   <span className="text-gray-400">Metode Pembayaran</span>
                   <span className="font-medium text-gray-800 text-right">
-                    {(peserta as any).transaksi?.metode_pembayaran || "—"}
+                    {(() => {
+                      const m = (peserta as any).transaksi?.metode_pembayaran;
+                      if (m === "TRANSFER_BANK") return "Transfer Bank";
+                      if (m === "E_WALLET") return "E-Wallet";
+                      return m || "—";
+                    })()}
                   </span>
                 </div>
 

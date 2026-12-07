@@ -151,6 +151,7 @@ export const createBookingPsikotesSchema = z
     id_psikolog: z.string().optional().nullable(),
     catatan: z.string().optional().nullable(),
     tanggal_tes: z.string().optional().nullable(),
+    tanggal_bayar: z.string().optional().nullable(),
   })
   .refine(
     (data) => Boolean(data.id_paket || data.testId),
