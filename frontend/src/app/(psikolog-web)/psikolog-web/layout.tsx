@@ -103,9 +103,6 @@ export default function PsikologWebLayout({ children }: { children: React.ReactN
           const resolvedName = matched.nama_gelar || matched.account?.nama || user?.name || "Tenaga Ahli"
           localStorage.setItem("active_psikolog_id", matched.id)
           localStorage.setItem("active_psikolog_name", resolvedName)
-
-          const isReviewerVal = Boolean(matched.is_reviewer_psikotes ?? matched.isReviewerPsikotes ?? false)
-          localStorage.setItem("active_psikolog_is_reviewer", String(isReviewerVal))
           const isStatusAktif = matched.status !== "INACTIVE" && matched.account?.aktif !== false
 
           setCurrentPsikolog((prev) => ({
@@ -120,7 +117,6 @@ export default function PsikologWebLayout({ children }: { children: React.ReactN
             spesialisasi: matched.spesialisasi?.nama || matched.spesialisasi || "",
             foto: matched.foto || matched.account?.foto || null,
             statusAkses: isStatusAktif ? "AKTIF" : "NONAKTIF",
-            isReviewerPsikotes: isReviewerVal,
             noTelepon: matched.account?.no_telepon || prev?.noTelepon || "",
             jumlahSesi: typeof matched.jumlah_sesi === "number" ? matched.jumlah_sesi : (prev?.jumlahSesi ?? 0),
             bio: matched.bio || matched.account?.bio || prev?.bio || "",
@@ -150,8 +146,9 @@ export default function PsikologWebLayout({ children }: { children: React.ReactN
     }
   }, [pathname])
 
-  const [reviewBadgeCount, setReviewBadgeCount] = useState<number>(0)
+  const [reviewBadgeCount] = useState<number>(0)
 
+  /* Polling antrean review psikotes dinonaktifkan sementara (dikomentari)
   useEffect(() => {
     if (!currentPsikolog?.isReviewerPsikotes && user?.role !== "ADMIN") {
       setReviewBadgeCount(0)
@@ -186,6 +183,7 @@ export default function PsikologWebLayout({ children }: { children: React.ReactN
       clearInterval(timer)
     }
   }, [currentPsikolog?.isReviewerPsikotes, currentPsikolog?.id, user?.role, pathname])
+  */
 
   const isDedicatedEditor = Boolean(
     pathname?.startsWith("/psikolog-web/review-asesmen/") && pathname !== "/psikolog-web/review-asesmen"

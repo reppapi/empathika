@@ -18,6 +18,7 @@ import {
   Scale,
   ChevronLeft,
   ChevronRight,
+  Save,
   Loader2,
   AlertCircle,
   AlertTriangle,
@@ -99,12 +100,16 @@ export default function AdminDetailPaketClient({ paketId }: Props) {
   const [editForm, setEditForm] = useState<{
     judul: string;
     tentang_tes: string;
+    psikoedukasi: string;
+    target_usia: string;
     harga: string;
     status: "PUBLISHED" | "DRAFT";
     banner_url: string;
   }>({
     judul: "",
     tentang_tes: "",
+    psikoedukasi: "",
+    target_usia: "",
     harga: "0",
     status: "PUBLISHED",
     banner_url: "",
@@ -115,6 +120,8 @@ export default function AdminDetailPaketClient({ paketId }: Props) {
     setEditForm({
       judul: paket.judul || "",
       tentang_tes: paket.tentang_tes || "",
+      psikoedukasi: paket.psikoedukasi || "",
+      target_usia: paket.target_usia || "",
       harga: String(Number(paket.harga) || 0),
       status: paket.status === "DRAFT" ? "DRAFT" : "PUBLISHED",
       banner_url: paket.banner_url || "",
@@ -163,6 +170,8 @@ export default function AdminDetailPaketClient({ paketId }: Props) {
       const payload = {
         judul: cleanJudul,
         tentang_tes: editForm.tentang_tes.trim() || null,
+        psikoedukasi: editForm.psikoedukasi.trim() || null,
+        target_usia: editForm.target_usia.trim() || null,
         harga: parsedHarga,
         status: editForm.status,
         banner_url: editForm.banner_url.trim() || null,
@@ -225,6 +234,15 @@ export default function AdminDetailPaketClient({ paketId }: Props) {
   const dimensiList = alatUkur?.dimensiList || [];
   const soalList = paket?.soal_psikotes || [];
   const interpretasiList = paket?.interpretasi_psikotes || [];
+  const [isEditingInterpretasi, setIsEditingInterpretasi] = useState(false);
+  const [draftInterpretasi, setDraftInterpretasi] = useState(interpretasiList);
+
+  useEffect(() => {
+    setDraftInterpretasi(paket?.interpretasi_psikotes || []);
+    setIsEditingInterpretasi(false);
+  }, [paket?.id]);
+
+  const activeInterpretasiList = draftInterpretasi;
 
   // Urutan butir soal
   const sortedSoalList = useMemo(() => {
@@ -334,34 +352,38 @@ export default function AdminDetailPaketClient({ paketId }: Props) {
           <span>Informasi Paket</span>
         </button>
 
-        <button
-          type="button"
-          onClick={() => setActiveTab("soal")}
-          className={`flex items-center gap-2 px-4 py-3 text-xs sm:text-sm font-bold border-b-2 transition-all cursor-pointer whitespace-nowrap shrink-0 ${
-            activeTab === "soal"
-              ? "border-[#561269] text-[#561269] bg-purple-50/30 rounded-t-xl"
-              : "border-transparent text-gray-500 hover:text-gray-900 hover:border-gray-300"
-          }`}
-        >
-          <ListOrdered className="w-4 h-4" />
-          <span>Daftar Soal</span>
-          <span className="text-[10px] bg-gray-100 text-gray-700 px-2 py-0.5 rounded-full font-bold">
-            {soalList.length}
-          </span>
-        </button>
+        {isGratis && (
+          <>
+            <button
+              type="button"
+              onClick={() => setActiveTab("soal")}
+              className={`flex items-center gap-2 px-4 py-3 text-xs sm:text-sm font-bold border-b-2 transition-all cursor-pointer whitespace-nowrap shrink-0 ${
+                activeTab === "soal"
+                  ? "border-[#561269] text-[#561269] bg-purple-50/30 rounded-t-xl"
+                  : "border-transparent text-gray-500 hover:text-gray-900 hover:border-gray-300"
+              }`}
+            >
+              <ListOrdered className="w-4 h-4" />
+              <span>Daftar Soal</span>
+              <span className="text-[10px] bg-gray-100 text-gray-700 px-2 py-0.5 rounded-full font-bold">
+                {soalList.length}
+              </span>
+            </button>
 
-        <button
-          type="button"
-          onClick={() => setActiveTab("skoring_interpretasi")}
-          className={`flex items-center gap-2 px-4 py-3 text-xs sm:text-sm font-bold border-b-2 transition-all cursor-pointer whitespace-nowrap shrink-0 ${
-            activeTab === "skoring_interpretasi"
-              ? "border-[#561269] text-[#561269] bg-purple-50/30 rounded-t-xl"
-              : "border-transparent text-gray-500 hover:text-gray-900 hover:border-gray-300"
-          }`}
-        >
-          <Scale className="w-4 h-4" />
-          <span>Skoring &amp; Interpretasi</span>
-        </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab("skoring_interpretasi")}
+              className={`flex items-center gap-2 px-4 py-3 text-xs sm:text-sm font-bold border-b-2 transition-all cursor-pointer whitespace-nowrap shrink-0 ${
+                activeTab === "skoring_interpretasi"
+                  ? "border-[#561269] text-[#561269] bg-purple-50/30 rounded-t-xl"
+                  : "border-transparent text-gray-500 hover:text-gray-900 hover:border-gray-300"
+              }`}
+            >
+              <Scale className="w-4 h-4" />
+              <span>Skoring &amp; Interpretasi</span>
+            </button>
+          </>
+        )}
       </div>
 
       {/* ── TAB CONTENT ── */}
@@ -404,9 +426,9 @@ export default function AdminDetailPaketClient({ paketId }: Props) {
                 <button
                   type="button"
                   onClick={handleStartEditInfo}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold text-gray-700 bg-white border border-gray-200 hover:bg-gray-50 transition shadow-xs cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold text-gray-950 bg-[#EAB308] hover:bg-[#CA8A04] transition shadow-xs cursor-pointer"
                 >
-                  <Pencil className="w-3.5 h-3.5 text-gray-500" />
+                  <Pencil className="w-3.5 h-3.5" />
                   <span>Edit Informasi</span>
                 </button>
               )}
@@ -516,13 +538,41 @@ export default function AdminDetailPaketClient({ paketId }: Props) {
                 </div>
               </div>
 
-              {/* Tentang Tes */}
+              {/* Rentang Usia (Dapat diedit di Psikotes Berbayar) */}
+              {!isGratis && (
+                <div>
+                  <label className="text-xs font-semibold text-gray-500 block mb-1.5">
+                    Rentang Usia
+                  </label>
+                  <input
+                    type="text"
+                    disabled={!isEditingInfo}
+                    value={isEditingInfo ? editForm.target_usia : paket.target_usia || alatUkur?.targetResponden || alatUkur?.targetUsia || ""}
+                    onChange={(e) => setEditForm((prev) => ({ ...prev, target_usia: e.target.value }))}
+                    placeholder="Contoh: 13–19 tahun atau 18 tahun ke atas"
+                    className={`w-full px-3.5 py-2.5 rounded-xl border text-xs sm:text-sm font-medium transition focus:outline-none ${
+                      !isEditingInfo
+                        ? "bg-gray-50/80 border-gray-200/80 text-gray-800 cursor-default"
+                        : "bg-white border-gray-300 text-gray-900 focus:border-[#561269]"
+                    }`}
+                  />
+                </div>
+              )}
+
+              {/* Tentang Tes (Sekaligus Psikoedukasi untuk Psikotes Premium) */}
               <div>
-                <label className="text-xs font-semibold text-gray-500 block mb-1.5">
-                  Tentang Tes
-                </label>
+                <div className="flex items-center justify-between mb-1.5">
+                  <label className="text-xs font-semibold text-gray-500 block">
+                    {isGratis ? "Tentang Tes" : "Tentang Tes / Psikoedukasi"}
+                  </label>
+                  {!isGratis && (
+                    <span className="text-[11px] text-gray-400">
+                      Mendukung format # Judul, ## Subjudul, dan - poin
+                    </span>
+                  )}
+                </div>
                 <textarea
-                  rows={3}
+                  rows={isGratis ? 3 : 10}
                   disabled={!isEditingInfo}
                   value={isEditingInfo ? editForm.tentang_tes : paket.tentang_tes || ""}
                   onChange={(e) => setEditForm((prev) => ({ ...prev, tentang_tes: e.target.value }))}
@@ -562,7 +612,7 @@ export default function AdminDetailPaketClient({ paketId }: Props) {
                 <div>
                   <span className="text-xs font-medium text-gray-400 block mb-1">Alur Hasil</span>
                   <p className="font-semibold text-gray-900">
-                    {paket.perlu_review_psikolog || !isGratis ? "Review Psikolog" : "Otomatis Sistem"}
+                    {!isGratis ? "Offline / Via Admin" : "Otomatis Sistem"}
                   </p>
                 </div>
 
@@ -573,13 +623,16 @@ export default function AdminDetailPaketClient({ paketId }: Props) {
                   </p>
                 </div>
 
-                <div>
-                  <span className="text-xs font-medium text-gray-400 block mb-1">Jumlah Soal</span>
-                  <p className="font-semibold text-gray-900">{soalList.length} Butir Soal</p>
-                </div>
+                {isGratis && (
+                  <div>
+                    <span className="text-xs font-medium text-gray-400 block mb-1">Jumlah Soal</span>
+                    <p className="font-semibold text-gray-900">{soalList.length} Butir Soal</p>
+                  </div>
+                )}
               </div>
 
-              <div className="border-t border-gray-100 pt-5 space-y-3">
+              {isGratis && (
+                <div className="border-t border-gray-100 pt-5 space-y-3">
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-xs font-medium text-gray-400">
                     Dimensi yang Diukur
@@ -628,7 +681,8 @@ export default function AdminDetailPaketClient({ paketId }: Props) {
                 ) : (
                   <span className="text-gray-500">Skala Tunggal (Unidimensi)</span>
                 )}
-              </div>
+                </div>
+              )}
             </div>
           </div>
         </div>
@@ -637,7 +691,7 @@ export default function AdminDetailPaketClient({ paketId }: Props) {
         {/* ==================================================================== */}
         {/* 3. DAFTAR SOAL */}
         {/* ==================================================================== */}
-        {activeTab === "soal" && (
+        {isGratis && activeTab === "soal" && (
           <div className="space-y-5 animate-in fade-in duration-200">
             {paginatedSoalList.length === 0 ? (
               <div className="p-12 text-center bg-white rounded-2xl border border-gray-200/80 text-gray-400 space-y-2">
@@ -753,7 +807,7 @@ export default function AdminDetailPaketClient({ paketId }: Props) {
         {/* ==================================================================== */}
         {/* 4. SKORING & INTERPRETASI */}
         {/* ==================================================================== */}
-        {activeTab === "skoring_interpretasi" && (
+        {isGratis && activeTab === "skoring_interpretasi" && (
           <div className="space-y-6 animate-in fade-in duration-200">
             {/* 1. Konfigurasi Skoring */}
             <div className="bg-white rounded-2xl border border-gray-200/80 shadow-xs p-6 sm:p-8 space-y-6">
@@ -792,12 +846,50 @@ export default function AdminDetailPaketClient({ paketId }: Props) {
                     Kategori Hasil &amp; Deskripsi Interpretasi
                   </h3>
                 </div>
-                <span className="text-xs text-gray-400 font-medium">
-                  {interpretasiList.length} Kategori
-                </span>
+                <div className="flex items-center gap-3">
+                  <span className="text-xs text-gray-400 font-medium">
+                    {activeInterpretasiList.length} Kategori
+                  </span>
+                  {isEditingInterpretasi ? (
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setDraftInterpretasi(interpretasiList);
+                          setIsEditingInterpretasi(false);
+                        }}
+                        className="px-3 py-1.5 rounded-lg text-xs font-semibold text-gray-600 hover:bg-gray-100 transition cursor-pointer"
+                      >
+                        Batal
+                      </button>
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          if (paket?.id) {
+                            await psikotesService.updateInterpretasi(paket.id, draftInterpretasi);
+                          }
+                          setIsEditingInterpretasi(false);
+                        }}
+                        className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold bg-[#EAB308] text-gray-950 hover:bg-[#CA8A04] transition shadow-xs cursor-pointer"
+                      >
+                        <Save className="w-3.5 h-3.5" />
+                        Simpan
+                      </button>
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setIsEditingInterpretasi(true)}
+                      className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold bg-[#EAB308] text-gray-950 hover:bg-[#CA8A04] transition shadow-xs cursor-pointer"
+                    >
+                      <Pencil className="w-3.5 h-3.5" />
+                      Edit Interpretasi
+                    </button>
+                  )}
+                </div>
               </div>
 
-              {interpretasiList.length === 0 ? (
+              {activeInterpretasiList.length === 0 ? (
                 <div className="p-8 text-center text-gray-400 text-sm">
                   Belum ada data interpretasi yang tersimpan untuk paket ini.
                 </div>
@@ -818,7 +910,7 @@ export default function AdminDetailPaketClient({ paketId }: Props) {
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-gray-100">
-                      {interpretasiList.map((inter, idx) => (
+                      {activeInterpretasiList.map((inter, idx) => (
                         <tr
                           key={inter.id || idx}
                           className="hover:bg-gray-50/40 transition-colors"
@@ -842,15 +934,34 @@ export default function AdminDetailPaketClient({ paketId }: Props) {
 
                           {/* Deskripsi */}
                           <td className="px-6 py-4 text-gray-700 leading-relaxed align-top">
-                            <div className="text-xs sm:text-sm text-gray-700 leading-relaxed space-y-2">
-                              {(inter.deskripsi || "Tidak ada keterangan interpretasi.")
-                                .split(/\r?\n\s*\r?\n/)
-                                .map((p) => p.trim())
-                                .filter(Boolean)
-                                .map((para, pIdx) => (
-                                  <p key={pIdx}>{para}</p>
-                                ))}
-                            </div>
+                            {isEditingInterpretasi ? (
+                              <div className="space-y-1.5">
+                                <textarea
+                                  rows={10}
+                                  value={inter.deskripsi || ""}
+                                  onChange={(e) => {
+                                    const next = [...draftInterpretasi];
+                                    next[idx] = { ...inter, deskripsi: e.target.value };
+                                    setDraftInterpretasi(next);
+                                  }}
+                                  placeholder="Tulis deskripsi interpretasi (tekan Enter 2x untuk paragraf baru)..."
+                                  className="w-full min-h-[220px] px-3 py-2.5 rounded-xl border border-gray-200 text-xs sm:text-sm text-gray-700 leading-relaxed focus:outline-none focus:ring-2 focus:ring-[#561269]/20"
+                                />
+                                <p className="text-[11px] text-gray-400">
+                                  Tips: Tekan Enter 2 kali untuk membuat paragraf baru.
+                                </p>
+                              </div>
+                            ) : (
+                              <div className="text-xs sm:text-sm text-gray-700 leading-relaxed space-y-2 whitespace-pre-line">
+                                {(inter.deskripsi || "Tidak ada keterangan interpretasi.")
+                                  .split(/\r?\n\s*\r?\n/)
+                                  .map((p) => p.trim())
+                                  .filter(Boolean)
+                                  .map((para, pIdx) => (
+                                    <p key={pIdx}>{para}</p>
+                                  ))}
+                              </div>
+                            )}
                           </td>
                         </tr>
                       ))}

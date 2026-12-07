@@ -1,6 +1,7 @@
 "use client"
 
 import { useMemo, useState } from "react"
+import Link from "next/link"
 import { useQuery } from "@tanstack/react-query"
 import { Loader2, Search, Sparkles } from "lucide-react"
 
@@ -157,14 +158,12 @@ export default function AsesmenKatalogSection() {
             Konsultasikan kebutuhan asesmenmu bersama tim Empathika agar alat ukur yang dipilih lebih tepat guna.
           </p>
         </div>
-        <a
-          href={customWaUrl}
-          target="_blank"
-          rel="noopener noreferrer"
+        <Link
+          href="/kerja-sama/formulir/asesmen"
           className="inline-flex items-center justify-center px-6 py-3.5 rounded-xl bg-[#EAB308] text-gray-950 text-xs sm:text-sm font-bold hover:bg-[#CA8A04] transition shadow-sm shrink-0"
         >
-          Konsultasi via WhatsApp
-        </a>
+          Isi Formulir Asesmen
+        </Link>
       </div>
 
       <p className="text-center text-[11px] text-gray-400">

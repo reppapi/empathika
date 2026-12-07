@@ -189,11 +189,6 @@ export default function PsikologDetailModal({
                   <span className="rounded-full bg-purple-100 px-3 py-0.5 text-xs font-semibold text-[#561269] capitalize">
                     {psikolog.kategori.replace("-", " ")}
                   </span>
-                  {Boolean(psikolog.isReviewerPsikotes) && (
-                    <span className="rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200 px-3 py-0.5 text-xs font-semibold">
-                      Reviewer Psikotes
-                    </span>
-                  )}
                 </div>
                 <p className="text-xs sm:text-sm text-gray-500 font-medium mt-0.5">
                   {psikolog.spesialisasi}
@@ -264,7 +259,7 @@ export default function PsikologDetailModal({
             </div>
           </div>
 
-          {/* 2.5 Kartu Pengaturan Wewenang Reviewer Asesmen Psikotes */}
+          {/* 2.5 Kartu Pengaturan Wewenang Reviewer Asesmen Psikotes (dinonaktifkan sementara)
           <div className="p-5 rounded-3xl bg-gradient-to-r from-purple-50/70 to-white border border-purple-100 shadow-xs">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div className="space-y-1">
@@ -287,7 +282,6 @@ export default function PsikologDetailModal({
                 </p>
               </div>
 
-              {/* Sakelar Toggle ON / OFF */}
               <div className="flex items-center gap-3 shrink-0">
                 <button
                   type="button"
@@ -317,6 +311,7 @@ export default function PsikologDetailModal({
               </div>
             </div>
           </div>
+          */}
 
           {/* 3. Grid Informasi Kontak & Kredensial Akun */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">

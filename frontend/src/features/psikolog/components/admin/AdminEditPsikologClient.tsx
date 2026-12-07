@@ -210,13 +210,6 @@ export default function AdminEditPsikologClient({ psikologId }: Props) {
         setKeahlian(keahlianArr)
         setJumlahSesi(jumlahSesiVal)
         setTanggalBergabung(tanggalBergabungVal)
-        setIsReviewerPsikotes(
-          Boolean(
-            backendData?.is_reviewer_psikotes ??
-            backendData?.isReviewerPsikotes ??
-            false
-          )
-        )
 
         const accId =
           backendData.account?.id ||
@@ -376,12 +369,10 @@ export default function AdminEditPsikologClient({ psikologId }: Props) {
       // 1. Simpan perubahan ke backend database
       await psikologService.createPsikologBaru({
         ...updatedTenaga,
-        is_reviewer_psikotes: isReviewerPsikotes,
       })
       if (effectiveId) {
         await psikologService
           .updatePsikolog(effectiveId, {
-            is_reviewer_psikotes: isReviewerPsikotes,
             status: statusAkses === "NONAKTIF" ? "INACTIVE" : "ACTIVE",
           })
           .catch(() => {})
@@ -807,7 +798,7 @@ export default function AdminEditPsikologClient({ psikologId }: Props) {
               </div>
             </div>
 
-            {/* Wewenang Reviewer Asesmen Psikotes */}
+            {/* Wewenang Reviewer Asesmen Psikotes (dinonaktifkan sementara)
             <div className="sm:col-span-2 pt-3 border-t border-gray-100 flex items-center justify-between gap-4">
               <div>
                 <label className="block text-xs font-semibold text-gray-800">
@@ -831,6 +822,7 @@ export default function AdminEditPsikologClient({ psikologId }: Props) {
                 />
               </button>
             </div>
+            */}
           </div>
         </div>
 

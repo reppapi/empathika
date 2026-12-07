@@ -78,10 +78,10 @@ export function SidebarPsikolog({ isOpen, onClose, isReviewer = false, reviewBad
 
   const isReviewerActive = Boolean(isReviewer || pathname?.startsWith("/psikolog-web/review-asesmen"))
 
-  const navItems = [
+  const navItems: Array<{ name: string; path: string; badge?: number }> = [
     { name: "Beranda", path: "/psikolog-web/beranda" },
     { name: "Jadwal & Sesi", path: "/psikolog-web/jadwal" },
-    ...(isReviewerActive ? [{ name: "Review Psikotes & Asesmen", path: "/psikolog-web/review-asesmen", badge: reviewBadgeCount }] : []),
+    // ...(isReviewerActive ? [{ name: "Review Psikotes & Asesmen", path: "/psikolog-web/review-asesmen", badge: reviewBadgeCount }] : []),
   ]
 
   return (

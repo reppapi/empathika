@@ -41,7 +41,7 @@ export class PsikotesPengerjaanRepository {
         )
       }
 
-      // Deteksi apakah paket memerlukan review psikolog (semua paket berbayar: MCMI-IV, PBQ, DASS-42, dll.)
+      /* Deteksi review psikolog dinonaktifkan sementara (dikomentari)
       const isNeedReview = Boolean(
         (paket as any).perlu_review_psikolog ||
         paket.alat_ukur?.kode === 'MCMI_4' ||
@@ -52,6 +52,8 @@ export class PsikotesPengerjaanRepository {
         paket.judul?.toLowerCase().includes('depresi, kecemasan, dan stres')
       )
       const targetStatusPengerjaan = isNeedReview ? 'MENUNGGU_REVIEW' : 'SELESAI'
+      */
+      const targetStatusPengerjaan = 'SELESAI'
 
       // 2. Normalisasi format jawaban (baik array [{ id_soal, id_pilihan }] maupun record { [id_soal]: id_pilihan })
       const normalizedAnswers: Array<{ id_soal: string; id_pilihan: string }> = []
@@ -441,13 +443,15 @@ export class PsikotesPengerjaanRepository {
         })
       }
 
-      let effectiveStatusPengerjaan: 'MENUNGGU_REVIEW' | 'SELESAI' = targetStatusPengerjaan
+      const effectiveStatusPengerjaan: 'MENUNGGU_REVIEW' | 'SELESAI' = targetStatusPengerjaan
 
       // Jika ada booking berjalan yang sudah ada, klaim secara atomik agar tidak terjadi submit ganda bersamaan
       if (booking && !booking.hasil_tes) {
+        /* Dinonaktifkan sementara (dikomentari) agar tidak masuk MENUNGGU_REVIEW
         if (booking.is_asesmen_online || (booking.riwayat_kesehatan as any)?.is_asesmen_online) {
           effectiveStatusPengerjaan = 'MENUNGGU_REVIEW'
         }
+        */
         if (booking.transaksi && booking.transaksi.status_pembayaran !== 'PAID') {
           throw Object.assign(
             new Error('Pembayaran tiket belum lunas. Selesaikan pembayaran terlebih dahulu sebelum mengirimkan jawaban tes.'),

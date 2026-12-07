@@ -1,5 +1,5 @@
 /** Modal detail instrumen psikotes (varian paket, jumlah soal, interpretasi, dan toggle status). */
-import React from "react";
+import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import {
   X,
@@ -8,6 +8,8 @@ import {
   FileText,
   Scale,
   CheckCircle2,
+  Pencil,
+  Save,
 } from "lucide-react";
 import type { JudulPsikotesItem, PaketDetailItem } from "../../types/adminPsikotes";
 import { getInstrumentCode } from "../../utils/instrumentDetector";
@@ -97,12 +99,21 @@ export default function ModalDetailPaket({
   onToggleStatus,
   isReadOnly = false,
 }: ModalDetailPaketProps) {
+  const paketList = judul?.paketList || [];
+  const interpretasiList = paketList[0]?.interpretasiList || [];
+  const [isEditingInterpretasi, setIsEditingInterpretasi] = useState(false);
+  const [draftInterpretasi, setDraftInterpretasi] = useState(interpretasiList);
+
+  useEffect(() => {
+    setDraftInterpretasi(judul?.paketList?.[0]?.interpretasiList || []);
+    setIsEditingInterpretasi(false);
+  }, [judul?.id]);
+
   if (!judul) return null;
 
   const meta = getInstrumentMetadata(judul.judul);
-  const paketList = judul.paketList || [];
   const jumlahSoal = paketList[0]?.jumlahSoal || 0;
-  const interpretasiList = paketList[0]?.interpretasiList || [];
+  const activeInterpretasiList = draftInterpretasi;
 
   return (
     <div
@@ -294,14 +305,49 @@ export default function ModalDetailPaket({
           </div>
 
           {/* 4. Patokan Skala Penilaian (Tabel Rubrik Minimalis Rapi) */}
-          {interpretasiList.length > 0 && (
+          {activeInterpretasiList.length > 0 && (
             <div className="space-y-2.5 pt-1">
-              <span className="text-[11px] font-bold text-gray-400 uppercase tracking-wider block">
-                Patokan Skala Penilaian ({interpretasiList.length} Kategori)
-              </span>
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[11px] font-bold text-gray-400 uppercase tracking-wider block">
+                  Patokan Skala Penilaian ({activeInterpretasiList.length} Kategori)
+                </span>
+                {!isReadOnly && (
+                  isEditingInterpretasi ? (
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setDraftInterpretasi(interpretasiList);
+                          setIsEditingInterpretasi(false);
+                        }}
+                        className="px-2.5 py-1 rounded-lg text-[11px] font-semibold text-gray-600 hover:bg-gray-100 transition cursor-pointer"
+                      >
+                        Batal
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setIsEditingInterpretasi(false)}
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-[#561269] text-white hover:bg-[#430d53] transition cursor-pointer"
+                      >
+                        <Save className="w-3 h-3" />
+                        Simpan
+                      </button>
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setIsEditingInterpretasi(true)}
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold text-[#561269] hover:bg-purple-50 transition cursor-pointer"
+                    >
+                      <Pencil className="w-3 h-3" />
+                      Edit Interpretasi
+                    </button>
+                  )
+                )}
+              </div>
 
               <div className="divide-y divide-gray-100 rounded-2xl border border-gray-100 overflow-hidden bg-white">
-                {interpretasiList.map((inter, idx) => {
+                {activeInterpretasiList.map((inter, idx) => {
                   const getCategoryBadgeClass = (index: number) => {
                     if (index === 0) return "bg-emerald-50 text-emerald-700 border-emerald-100";
                     if (index === 1) return "bg-blue-50 text-blue-700 border-blue-100";
@@ -309,12 +355,77 @@ export default function ModalDetailPaket({
                     return "bg-rose-50 text-rose-700 border-rose-100";
                   };
 
+                  if (isEditingInterpretasi) {
+                    return (
+                      <div key={inter.id || idx} className="p-3.5 sm:px-4 space-y-2.5 bg-purple-50/20">
+                        <div className="grid grid-cols-1 sm:grid-cols-4 gap-2">
+                          <input
+                            type="text"
+                            value={inter.judul}
+                            onChange={(e) => {
+                              const next = [...draftInterpretasi];
+                              next[idx] = { ...inter, judul: e.target.value };
+                              setDraftInterpretasi(next);
+                            }}
+                            placeholder="Judul"
+                            className="sm:col-span-2 px-2.5 py-1.5 rounded-lg border border-gray-200 text-xs font-semibold text-gray-900 bg-white focus:outline-none focus:ring-2 focus:ring-[#561269]/20"
+                          />
+                          <input
+                            type="text"
+                            value={inter.kategori}
+                            onChange={(e) => {
+                              const next = [...draftInterpretasi];
+                              next[idx] = { ...inter, kategori: e.target.value };
+                              setDraftInterpretasi(next);
+                            }}
+                            placeholder="Kategori"
+                            className="px-2.5 py-1.5 rounded-lg border border-gray-200 text-xs text-gray-700 bg-white focus:outline-none focus:ring-2 focus:ring-[#561269]/20"
+                          />
+                          <div className="flex items-center gap-1.5">
+                            <input
+                              type="number"
+                              value={inter.min}
+                              onChange={(e) => {
+                                const next = [...draftInterpretasi];
+                                next[idx] = { ...inter, min: e.target.value };
+                                setDraftInterpretasi(next);
+                              }}
+                              className="w-full px-2 py-1.5 rounded-lg border border-gray-200 text-xs font-mono text-gray-800 bg-white"
+                            />
+                            <span className="text-xs text-gray-400">–</span>
+                            <input
+                              type="number"
+                              value={inter.max}
+                              onChange={(e) => {
+                                const next = [...draftInterpretasi];
+                                next[idx] = { ...inter, max: e.target.value };
+                                setDraftInterpretasi(next);
+                              }}
+                              className="w-full px-2 py-1.5 rounded-lg border border-gray-200 text-xs font-mono text-gray-800 bg-white"
+                            />
+                          </div>
+                        </div>
+                        <textarea
+                          rows={4}
+                          value={inter.deskripsi}
+                          onChange={(e) => {
+                            const next = [...draftInterpretasi];
+                            next[idx] = { ...inter, deskripsi: e.target.value };
+                            setDraftInterpretasi(next);
+                          }}
+                          placeholder="Deskripsi interpretasi (pisahkan paragraf dengan Enter)..."
+                          className="w-full px-3 py-2 rounded-lg border border-gray-200 text-xs text-gray-700 leading-relaxed bg-white focus:outline-none focus:ring-2 focus:ring-[#561269]/20"
+                        />
+                      </div>
+                    );
+                  }
+
                   return (
                     <div
                       key={inter.id || idx}
                       className="p-3.5 sm:px-4 sm:py-3 flex items-start justify-between gap-4 hover:bg-gray-50/50 transition-colors"
                     >
-                      <div className="space-y-0.5 min-w-0">
+                      <div className="space-y-1 min-w-0">
                         <div className="flex items-center gap-2 flex-wrap">
                           <span className="font-bold text-gray-900 text-xs sm:text-sm">
                             {inter.judul}
@@ -327,7 +438,7 @@ export default function ModalDetailPaket({
                             {inter.kategori}
                           </span>
                         </div>
-                        <p className="text-gray-500 text-[11px] sm:text-xs leading-relaxed line-clamp-2">
+                        <p className="text-gray-500 text-[11px] sm:text-xs leading-relaxed whitespace-pre-line">
                           {inter.deskripsi}
                         </p>
                       </div>

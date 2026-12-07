@@ -315,16 +315,8 @@ export default function PsikotesMulaiClient({ params }: { params: { testId: stri
     params.testId === "e0e97a5d-4bea-466e-aa8c-2cff1345b2fa"
   );
 
-  const isPaidFlow = isPaidInstrument && Boolean(
-    searchParams.get("paket") !== "gratis" &&
-    (
-      (dbData ? isPackagePaid(dbData) : true) ||
-      searchParams.get("paket") === "berbayar" ||
-      searchParams.get("plan") === "berbayar" ||
-      Boolean(searchParams.get("bookingId")) ||
-      Boolean(searchParams.get("orderId"))
-    )
-  );
+  // Paket berbayar dilaksanakan secara offline, sehingga halaman pengerjaan online hanya untuk psikotes gratis
+  const isPaidFlow = false;
 
   // 0. Pastikan form identitas kosong saat baru masuk (hanya pulihkan jika refresh di tengah sesi yang sama)
   useEffect(() => {
@@ -1718,7 +1710,7 @@ export default function PsikotesMulaiClient({ params }: { params: { testId: stri
     );
   }
 
-  // Layar Formulir Identitas Peserta (Khusus Paket Berbayar / DASS-42)
+  /* Layar Formulir Identitas Peserta (dinonaktifkan sementara / dikomentari)
   if (shouldShowIdentityForm) {
     return (
       <PsikotesFormIdentitas
@@ -1728,6 +1720,7 @@ export default function PsikotesMulaiClient({ params }: { params: { testId: stri
       />
     );
   }
+  */
 
   // Layar Menu Pemilihan Bagian Asesmen Khusus Multi-Informan CHOCI-R
   if (isCHOCIDual && activeDualSection === "hub") {

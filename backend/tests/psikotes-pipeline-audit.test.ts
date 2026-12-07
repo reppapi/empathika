@@ -4,7 +4,6 @@ import { calculateIGDS9SF } from '../src/modules/psikotes/alat-ukur/igds9-sf/sco
 import { calculateGAD7 } from '../src/modules/psikotes/alat-ukur/gad-7/scoring'
 import { calculatePHQ9 } from '../src/modules/psikotes/alat-ukur/phq-9/scoring'
 import { calculateRCMAS } from '../src/modules/psikotes/alat-ukur/rcmas/scoring'
-import { calculatePBQ } from '../src/modules/psikotes/alat-ukur/pbq/scoring'
 import { PsikotesRepository } from '../src/modules/psikotes/psikotes.repository'
 
 function buildMockPaket(kode: string, jumlahSoal: number, jenisAkses: 'GRATIS' | 'BERBAYAR' = 'GRATIS', bobotPerPilihan = 1) {
@@ -196,7 +195,7 @@ describe('Audit Pipeline Psikotes (A–G)', () => {
     })
   })
 
-  describe('E & F. RCMAS & PBQ Skor Resmi Tetap Utuh', () => {
+  describe('E. RCMAS Skor Resmi Tetap Utuh', () => {
     it('RCMAS menghitung 3 subskala kecemasan dan lieScale secara terpisah', () => {
       const answers: Record<number, number> = {}
       for (let i = 1; i <= 37; i++) answers[i] = 1
@@ -207,17 +206,6 @@ describe('Audit Pipeline Psikotes (A–G)', () => {
       expect(res.subscales.concentration.skor).toBe(7)
       expect('lieScale' in res.subscales).toBe(false)
       expect(res.lieScale.skor).toBe(9)
-    })
-
-    it('PBQ tetap tanpa skor total, 9 skala 0–56, dan zScore null', () => {
-      const answers: Record<number, number> = {}
-      for (let i = 1; i <= 126; i++) answers[i] = 2
-      const res = calculatePBQ(answers)
-      expect(res.tanpaSkorTotal).toBe(true)
-      expect(res.hasInterpretation).toBe(false)
-      expect(res.subscalesList).toHaveLength(9)
-      expect(res.subscalesList[0].skor).toBe(28)
-      expect(res.subscalesList[0].zScore).toBeNull()
     })
   })
 

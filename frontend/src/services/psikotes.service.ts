@@ -8,6 +8,8 @@ export interface PaketPsikotesApiResponse {
   harga: string | number
   banner_url?: string | null
   tentang_tes?: string | null
+  psikoedukasi?: string | null
+  target_usia?: string | null
   status: "PUBLISHED" | "DRAFT"
   perlu_review_psikolog?: boolean
   jumlah_soal?: number
@@ -284,6 +286,23 @@ export const psikotesService = {
           client: any
         }
       }>("/psikotes/booking", payload)
+      .then((r) => r.data),
+
+  updateInterpretasi: (
+    paketId: string,
+    items: Array<{
+      id?: string
+      min_skor: number
+      max_skor: number
+      judul?: string | null
+      grade?: string
+      deskripsi: string
+    }>
+  ) =>
+    apiClient
+      .patch<{ success: boolean; message: string }>(`/psikotes/${paketId}/interpretasi`, {
+        items,
+      })
       .then((r) => r.data),
 
   verifyTicket: (payload: {

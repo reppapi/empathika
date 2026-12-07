@@ -32,7 +32,7 @@ export interface AdminPsikotesClientProps {
 }
 
 export default function AdminPsikotesClient({ isBiroContext = false }: AdminPsikotesClientProps = {}) {
-  const [activeTab, setActiveTab] = useState<"peserta" | "paket" | "asesmen">("peserta");
+  const [activeTab, setActiveTab] = useState<"peserta" | "paket" | "asesmen">("paket");
   const [searchPaket, setSearchPaket] = useState("");
   const [searchPeserta, setSearchPeserta] = useState("");
   const [selectedPaketPeserta, setSelectedPaketPeserta] = useState<string>("ALL");
@@ -122,7 +122,7 @@ export default function AdminPsikotesClient({ isBiroContext = false }: AdminPsik
     setIsLoadingPeserta(true);
     try {
       const [psikotesRes, asesmenRes] = await Promise.all([
-        psikotesService.getPeserta({ jenis_akses: "BERBAYAR", is_asesmen_online: false }),
+        psikotesService.getPeserta({ is_asesmen_online: false }),
         psikotesService.getPeserta({ jenis_akses: "BERBAYAR", is_asesmen_online: true }),
       ]);
 
@@ -199,11 +199,8 @@ export default function AdminPsikotesClient({ isBiroContext = false }: AdminPsik
         .getList({ status: "ALL" })
         .then((res: any) => {
           const raw = Array.isArray(res) ? res : Array.isArray(res?.data) ? res.data : [];
-          const reviewers = raw.filter((p: any) =>
-            Boolean(p.is_reviewer_psikotes ?? p.isReviewerPsikotes)
-          );
           setPsikologOptions(
-            reviewers.map((p: any) => ({
+            raw.map((p: any) => ({
               id: p.id,
               nama_gelar: p.nama_gelar || p.account?.nama || p.nama || "Psikolog Empathika",
               kategori: p.kategori || "",
@@ -493,50 +490,11 @@ export default function AdminPsikotesClient({ isBiroContext = false }: AdminPsik
         ).length;
 
         if (isBiroContext) {
-          return (
-            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-              <div className="flex items-center gap-1.5 p-1.5 bg-gray-100/90 rounded-2xl w-fit border border-gray-200/80 shadow-inner">
-                <button
-                  type="button"
-                  onClick={() => setActiveTab("peserta")}
-                  className={`flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer ${
-                    activeTab === "peserta" || activeTab === "paket"
-                      ? "bg-[#EAB308] text-gray-950 shadow-sm"
-                      : "text-gray-600 hover:text-gray-900 hover:bg-white/60"
-                  }`}
-                >
-                  <span>Peserta Psikotes</span>
-                  {countReviewPsikotes > 0 && (
-                    <span className="inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full text-[11px] font-bold bg-rose-500 text-white shadow-xs animate-pulse">
-                      {countReviewPsikotes > 99 ? "99+" : countReviewPsikotes}
-                    </span>
-                  )}
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => setActiveTab("asesmen")}
-                  className={`flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer ${
-                    activeTab === "asesmen"
-                      ? "bg-[#EAB308] text-gray-950 shadow-sm"
-                      : "text-gray-600 hover:text-gray-900 hover:bg-white/60"
-                  }`}
-                >
-                  <span>Peserta Asesmen Online</span>
-                  {countReviewAsesmen > 0 && (
-                    <span className="inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full text-[11px] font-bold bg-rose-500 text-white shadow-xs animate-pulse">
-                      {countReviewAsesmen > 99 ? "99+" : countReviewAsesmen}
-                    </span>
-                  )}
-                </button>
-              </div>
-            </div>
-          );
+          return null;
         }
 
         return (
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-            {/* Tab Switcher (Gaya konsisten Admin Empathika) */}
             <div className="flex flex-wrap items-center gap-1.5 p-1.5 bg-gray-100/90 rounded-2xl w-fit border border-gray-200/80 shadow-inner">
               <button
                 type="button"
@@ -548,28 +506,6 @@ export default function AdminPsikotesClient({ isBiroContext = false }: AdminPsik
                 }`}
               >
                 <span>Peserta Psikotes</span>
-                {countReviewPsikotes > 0 && (
-                  <span className="inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full text-[11px] font-bold bg-rose-500 text-white shadow-xs animate-pulse">
-                    {countReviewPsikotes > 99 ? "99+" : countReviewPsikotes}
-                  </span>
-                )}
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setActiveTab("asesmen")}
-                className={`flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer ${
-                  activeTab === "asesmen"
-                    ? "bg-[#EAB308] text-gray-950 shadow-sm"
-                    : "text-gray-600 hover:text-gray-900 hover:bg-white/60"
-                }`}
-              >
-                <span>Peserta Asesmen</span>
-                {countReviewAsesmen > 0 && (
-                  <span className="inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full text-[11px] font-bold bg-rose-500 text-white shadow-xs animate-pulse">
-                    {countReviewAsesmen > 99 ? "99+" : countReviewAsesmen}
-                  </span>
-                )}
               </button>
 
               <button
@@ -589,41 +525,8 @@ export default function AdminPsikotesClient({ isBiroContext = false }: AdminPsik
       })()}
 
       {/* ── 2. Content Tabs ── */}
-      {activeTab === "asesmen" ? (
+      {isBiroContext || activeTab === "peserta" ? (
         <div className="flex flex-col gap-6">
-          <PsikotesSummaryCards
-            isBiroContext={isBiroContext}
-            summary={buildPesertaReviewSummary(asesmenPesertaList, { isAsesmen: true })}
-          />
-
-          <TabPesertaPsikotes
-            pesertaList={asesmenPesertaList}
-            searchQuery={searchPeserta}
-            onSearchChange={setSearchPeserta}
-            selectedPaket={selectedPaketAsesmen}
-            onSelectPaketChange={setSelectedPaketAsesmen}
-            paketOptions={Array.from(
-              new Set([
-                ...asesmenPaketList.map((a) => a.nama).filter(Boolean),
-                ...asesmenPesertaList.map((p) => p.paket).filter(Boolean),
-              ])
-            )}
-            isLoading={isLoadingPeserta}
-            onSelectPeserta={setSelectedPeserta}
-            onToggleWaStatus={isBiroContext ? undefined : handleToggleWaStatus}
-            onRefresh={loadPesertaFromBackend}
-            isBiroContext={isBiroContext}
-          />
-        </div>
-      ) : isBiroContext || activeTab === "peserta" ? (
-        <div className="flex flex-col gap-6">
-          {/* Ringkasan Statistik Peserta */}
-          <PsikotesSummaryCards
-            isBiroContext={isBiroContext}
-            summary={buildPesertaReviewSummary(pesertaList, { baseSummary: pesertaSummary })}
-          />
-
-          {/* Tabel Data Klien */}
           <TabPesertaPsikotes
             pesertaList={pesertaList}
             searchQuery={searchPeserta}
@@ -650,6 +553,16 @@ export default function AdminPsikotesClient({ isBiroContext = false }: AdminPsik
             onToggleWaStatus={isBiroContext ? undefined : handleToggleWaStatus}
             onRefresh={loadPesertaFromBackend}
             isBiroContext={isBiroContext}
+            paidPaketList={judulList
+              .flatMap((j) =>
+                (j.paketList || [])
+                  .filter((p) => p.jenisAkses === "Berbayar" || p.numericHarga > 0)
+                  .map((p) => ({
+                    id: String(p.id),
+                    judul: j.judul,
+                    harga: p.numericHarga || 0,
+                  }))
+              )}
           />
         </div>
       ) : (
@@ -657,7 +570,7 @@ export default function AdminPsikotesClient({ isBiroContext = false }: AdminPsik
           {/* Tabel Kelola Paket Psikotes */}
           <div className="space-y-4">
             <div>
-              <h2 className="text-base sm:text-lg font-extrabold text-gray-900 tracking-tight">
+              <h2 className="text-base sm:text-lg font-extrabold text-[#561269] tracking-tight">
                 Katalog Paket Psikotes
               </h2>
               <p className="text-xs text-gray-500 mt-0.5">
@@ -679,12 +592,22 @@ export default function AdminPsikotesClient({ isBiroContext = false }: AdminPsik
 
           {/* Tabel Kelola Paket Asesmen */}
           {!isBiroContext && (
-            <TabPaketAsesmen
-              asesmenList={asesmenPaketList}
-              isLoading={isLoadingAsesmenPaket}
-              onToggleStatus={handleToggleAsesmenStatus}
-              onDelete={handleDeleteAsesmen}
-            />
+            <div className="space-y-4">
+              <div>
+                <h2 className="text-base sm:text-lg font-extrabold text-[#561269] tracking-tight">
+                  Katalog Paket Asesmen
+                </h2>
+                <p className="text-xs text-gray-500 mt-0.5">
+                  Kelola modul asesmen offline beserta kategori dan status tayangnya.
+                </p>
+              </div>
+              <TabPaketAsesmen
+                asesmenList={asesmenPaketList}
+                isLoading={isLoadingAsesmenPaket}
+                onToggleStatus={handleToggleAsesmenStatus}
+                onDelete={handleDeleteAsesmen}
+              />
+            </div>
           )}
         </div>
       )}

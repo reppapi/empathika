@@ -229,8 +229,6 @@ export default function AdminTambahPsikologClient() {
       noTelepon: noTelepon.trim(),
       kategori,
       statusAkses,
-      isReviewerPsikotes,
-      is_reviewer_psikotes: isReviewerPsikotes,
       spesialisasi:
         spesialisasi.trim() ||
         (isPsikolog
@@ -676,7 +674,7 @@ export default function AdminTambahPsikologClient() {
               </div>
             </div>
 
-            {/* Wewenang Reviewer Asesmen Psikotes */}
+            {/* Wewenang Reviewer Asesmen Psikotes (dinonaktifkan sementara)
             <div className="sm:col-span-2 pt-3 border-t border-gray-100 flex items-center justify-between gap-4">
               <div>
                 <label className="block text-xs font-semibold text-gray-800">
@@ -700,6 +698,7 @@ export default function AdminTambahPsikologClient() {
                 />
               </button>
             </div>
+            */}
           </div>
         </div>
 

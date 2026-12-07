@@ -13,6 +13,7 @@ import {
   ActionButtonDetail,
   ActionButtonDelete,
 } from "@/components/shared/TableActionButtons";
+import { getInstrumentCode } from "../../utils/instrumentDetector";
 import { Filter } from "lucide-react";
 import type { JudulPsikotesItem } from "../../types/adminPsikotes";
 
@@ -102,6 +103,18 @@ export default function TabPaketPsikotes({
           </div>
         </div>
       ),
+    },
+    {
+      key: "alatUkur",
+      header: "Alat Ukur",
+      render: (item: JudulPsikotesItem) => {
+        const kode = getInstrumentCode({ judul: item.judul });
+        return (
+          <span className="text-xs font-semibold text-gray-700 whitespace-nowrap">
+            {kode || "—"}
+          </span>
+        );
+      },
     },
     {
       key: "paketTersedia",
@@ -256,6 +269,7 @@ export default function TabPaketPsikotes({
         <AdminDataTable
           columns={columns}
           data={filteredJudul}
+          maxHeight="max-h-[515px]"
           keyExtractor={(item) => String(item.id)}
           onRowClick={(item) => {
             const targetId = item.paketList[0]?.id || item.id;

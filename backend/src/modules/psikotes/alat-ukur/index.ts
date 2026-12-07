@@ -14,20 +14,11 @@ import { calculateIGDS9SF } from "./igds9-sf/scoring";
 import { RCMAS_CONFIG } from "./rcmas/config";
 import { calculateRCMAS } from "./rcmas/scoring";
 
-import { PBQ_CONFIG } from "./pbq/config";
-import { calculatePBQ } from "./pbq/scoring";
-
 import { CDI_CONFIG } from "./cdi/config";
 import { calculateCDI } from "./cdi/scoring";
 
 import { CATS_CONFIG } from "./cats/config";
 import { calculateCATS } from "./cats/scoring";
-
-import { CHOCI_CONFIG } from "./choci-r/config";
-import { calculateCHOCI } from "./choci-r/scoring";
-
-import { MCMI4_CONFIG } from "./mcmi-iv/config";
-import { calculateMCMI4 } from "./mcmi-iv/scoring";
 
 export interface AlatUkurModule {
   config: {
@@ -69,10 +60,6 @@ const registry: Record<string, AlatUkurModule> = {
     config: RCMAS_CONFIG,
     calculate: calculateRCMAS,
   },
-  "PBQ": {
-    config: PBQ_CONFIG,
-    calculate: calculatePBQ,
-  },
   "CDI": {
     config: CDI_CONFIG,
     calculate: calculateCDI,
@@ -80,22 +67,6 @@ const registry: Record<string, AlatUkurModule> = {
   "CATS": {
     config: CATS_CONFIG,
     calculate: calculateCATS,
-  },
-  "CHOCI-R": {
-    config: CHOCI_CONFIG,
-    calculate: calculateCHOCI,
-  },
-  "CHOCI": {
-    config: CHOCI_CONFIG,
-    calculate: calculateCHOCI,
-  },
-  "MCMI-IV": {
-    config: MCMI4_CONFIG,
-    calculate: calculateMCMI4,
-  },
-  "MCMI": {
-    config: MCMI4_CONFIG,
-    calculate: calculateMCMI4,
   },
 };
 
