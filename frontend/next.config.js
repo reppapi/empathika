@@ -111,6 +111,16 @@ const nextConfig = {
         destination: '/psikolog-web/profile',
         permanent: true,
       },
+      {
+        source: '/admin/biro',
+        destination: '/admin/tenant',
+        permanent: true,
+      },
+      {
+        source: '/admin/biro/:path*',
+        destination: '/admin/tenant/:path*',
+        permanent: true,
+      },
     ]
   },
 }

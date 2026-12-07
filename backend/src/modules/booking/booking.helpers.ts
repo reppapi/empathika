@@ -348,3 +348,58 @@ export async function assertOfflineRoomAvailable(
     )
   }
 }
+
+/**
+ * Mencatat entri pembagian transaksi (porsi Psikolog, Empathika, dan Biro bila ada) secara idempoten.
+ */
+export async function recordPembagianTransaksiIfEmpty(
+  tx: PrismaTx,
+  params: {
+    transaksiId: string
+    idPsikolog: string | null
+    idBiroTenant?: string | null
+    porsiPsikolog: number
+    porsiEmpathika: number
+    komisiBiro: number
+  }
+): Promise<void> {
+  const existingPembagian = await tx.pembagianTransaksi.count({
+    where: { id_transaksi: params.transaksiId },
+  })
+  if (existingPembagian > 0) return
+
+  await tx.pembagianTransaksi.create({
+    data: {
+      id_transaksi: params.transaksiId,
+      penerima_tipe: 'PSIKOLOG',
+      penerima_id: params.idPsikolog,
+      jumlah: params.porsiPsikolog,
+      alasan: 'SESI_NORMAL',
+      status: 'BELUM_DICAIRKAN',
+    },
+  })
+
+  await tx.pembagianTransaksi.create({
+    data: {
+      id_transaksi: params.transaksiId,
+      penerima_tipe: 'EMPATHIKA',
+      penerima_id: null,
+      jumlah: params.porsiEmpathika,
+      alasan: 'SESI_NORMAL',
+      status: 'BERHASIL',
+    },
+  })
+
+  if (params.idBiroTenant && params.komisiBiro > 0) {
+    await tx.pembagianTransaksi.create({
+      data: {
+        id_transaksi: params.transaksiId,
+        penerima_tipe: 'BIRO',
+        penerima_id: params.idBiroTenant,
+        jumlah: params.komisiBiro,
+        alasan: 'SESI_NORMAL',
+        status: 'BELUM_DICAIRKAN',
+      },
+    })
+  }
+}

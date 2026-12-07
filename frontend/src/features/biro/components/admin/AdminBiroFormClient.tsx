@@ -498,10 +498,10 @@ export default function AdminBiroFormClient({ biroId }: AdminBiroFormClientProps
         </p>
         <button
           type="button"
-          onClick={() => router.push("/admin/biro")}
+          onClick={() => router.push("/admin/tenant")}
           className="rounded-full bg-[#EAB308] hover:bg-[#CA8A04] px-6 py-2.5 text-sm font-bold text-gray-950 transition active:scale-95 cursor-pointer"
         >
-          Kembali ke Pengaturan Biro
+          Kembali ke Pengaturan Tenant
         </button>
       </div>
     )
@@ -986,7 +986,7 @@ export default function AdminBiroFormClient({ biroId }: AdminBiroFormClientProps
                 type="button"
                 onClick={() => {
                   setIsSuccessModalOpen(false)
-                  router.push("/admin/biro")
+                  router.push("/admin/tenant")
                 }}
                 className="w-8 h-8 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-500 hover:text-gray-800 flex items-center justify-center transition cursor-pointer"
                 aria-label="Tutup modal"
@@ -1059,7 +1059,7 @@ export default function AdminBiroFormClient({ biroId }: AdminBiroFormClientProps
                 type="button"
                 onClick={() => {
                   setIsSuccessModalOpen(false)
-                  router.push("/admin/biro")
+                  router.push("/admin/tenant")
                 }}
                 className="w-full inline-flex items-center justify-center px-4 py-2.5 rounded-2xl text-xs font-bold text-gray-600 hover:text-gray-900 hover:bg-gray-100 transition cursor-pointer"
               >

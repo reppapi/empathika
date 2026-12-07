@@ -799,7 +799,7 @@ export default function AdminPembagianClient() {
                 Tidak ada data pembagian komisi biro yang ditemukan.
               </div>
             ) : (
-              <div className="divide-y divide-gray-100 overflow-x-auto">
+              <div className="divide-y divide-gray-100 max-h-[540px] overflow-y-auto overflow-x-auto admin-table-scrollbar">
                 {displayedBiroList.map((b) => {
                   const isSelected = selectedBiro?.idBiro === b.idBiro
                   return (
@@ -841,11 +841,11 @@ export default function AdminPembagianClient() {
 
           {/* Kolom Kanan: Rincian Transaksi Klien Biro */}
           <div className="lg:col-span-5 bg-white rounded-3xl border border-gray-200/90 shadow-sm overflow-hidden flex flex-col lg:sticky lg:top-6">
-            <div className="bg-[#EFE8F3] px-4 py-3 border-b border-purple-100 flex items-center justify-between gap-2 flex-nowrap">
-              <div className="flex items-center gap-1.5 min-w-0">
-                <h3 className="text-xs sm:text-sm font-bold text-[#561269] whitespace-nowrap">Rincian Transaksi Klien Biro</h3>
+            <div className="bg-[#EFE8F3] px-5 py-3.5 border-b border-purple-100 flex flex-wrap items-center justify-between gap-2.5">
+              <div className="flex flex-wrap items-center gap-2">
+                <h3 className="text-sm font-bold text-[#561269] whitespace-nowrap">Rincian Transaksi Klien Biro</h3>
                 {selectedBiro && (
-                  <span className="text-[10px] font-bold text-[#561269] bg-white/80 px-2 py-0.5 rounded-full border border-purple-200 whitespace-nowrap shrink-0">
+                  <span className="text-[11px] font-bold text-[#561269] bg-white/80 px-2.5 py-0.5 rounded-full border border-purple-200 whitespace-nowrap shrink-0">
                     {selectedBiro.items.length} Transaksi
                   </span>
                 )}
@@ -856,9 +856,9 @@ export default function AdminPembagianClient() {
                 <button
                   type="button"
                   onClick={handleMarkAllBiroDone}
-                  className="px-2.5 py-1 rounded-full bg-[#561269] hover:bg-[#6b1a81] text-white text-[10px] font-bold transition shadow-xs cursor-pointer flex items-center gap-1 active:scale-95 shrink-0 whitespace-nowrap"
+                  className="px-3 py-1.5 rounded-full bg-[#561269] hover:bg-[#6b1a81] text-white text-[11px] font-bold transition shadow-xs cursor-pointer flex items-center gap-1 active:scale-95 shrink-0 whitespace-nowrap"
                 >
-                  <Check className="w-3 h-3 shrink-0" />
+                  <Check className="w-3.5 h-3.5 shrink-0" />
                   <span>Tandai Semua Selesai</span>
                 </button>
               )}
@@ -878,7 +878,7 @@ export default function AdminPembagianClient() {
                   </p>
                 </div>
 
-                <div className="divide-y divide-gray-100 max-h-[490px] overflow-y-auto pr-1">
+                <div className="divide-y divide-gray-100 max-h-[490px] overflow-y-auto pr-1 admin-table-scrollbar">
                   {selectedBiro.items.length === 0 ? (
                     <p className="text-center py-8 text-xs text-gray-400">
                       Tidak ada rincian transaksi biro pada periode ini.
@@ -960,7 +960,7 @@ export default function AdminPembagianClient() {
               Tidak ada data pembagian yang ditemukan.
             </div>
           ) : (
-            <div className="divide-y divide-gray-100 overflow-x-auto">
+            <div className="divide-y divide-gray-100 max-h-[540px] overflow-y-auto overflow-x-auto admin-table-scrollbar">
               {displayedPsikologList.map((p) => {
                 const isSelected = selectedPsikolog?.idPsikolog === p.idPsikolog
                 return (
@@ -1014,11 +1014,11 @@ export default function AdminPembagianClient() {
 
         {/* Kolom Kanan: Rincian Transaksi Sesi (Holder Awal dengan Header Ungu) */}
         <div className="lg:col-span-5 bg-white rounded-3xl border border-gray-200/90 shadow-sm overflow-hidden flex flex-col lg:sticky lg:top-6">
-          <div className="bg-[#EFE8F3] px-5 py-3 border-b border-purple-100 flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
-              <h3 className="text-sm sm:text-base font-bold text-[#561269]">Rincian Transaksi Sesi</h3>
+          <div className="bg-[#EFE8F3] px-5 py-3.5 border-b border-purple-100 flex flex-wrap items-center justify-between gap-2.5">
+            <div className="flex flex-wrap items-center gap-2">
+              <h3 className="text-sm font-bold text-[#561269] whitespace-nowrap">Rincian Transaksi Sesi</h3>
               {selectedPsikolog && (
-                <span className="text-[11px] font-bold text-[#561269] bg-white/80 px-2.5 py-0.5 rounded-full border border-purple-200">
+                <span className="text-[11px] font-bold text-[#561269] bg-white/80 px-2.5 py-0.5 rounded-full border border-purple-200 whitespace-nowrap shrink-0">
                   {selectedPsikolog.items.length} Sesi
                 </span>
               )}
@@ -1029,9 +1029,9 @@ export default function AdminPembagianClient() {
               <button
                 type="button"
                 onClick={() => handleMarkAllDone(selectedPsikolog.idPsikolog)}
-                className="px-3.5 py-1.5 rounded-full bg-[#561269] hover:bg-[#6b1a81] text-white text-[11px] font-bold transition shadow-xs cursor-pointer flex items-center gap-1 active:scale-95 shrink-0"
+                className="px-3 py-1.5 rounded-full bg-[#561269] hover:bg-[#6b1a81] text-white text-[11px] font-bold transition shadow-xs cursor-pointer flex items-center gap-1 active:scale-95 shrink-0 whitespace-nowrap"
               >
-                <Check className="w-3.5 h-3.5" />
+                <Check className="w-3.5 h-3.5 shrink-0" />
                 <span>Tandai Semua Selesai</span>
               </button>
             )}
@@ -1061,7 +1061,7 @@ export default function AdminPembagianClient() {
               </div>
 
               {/* List Sesi Bersih (Tanpa Kotak Checkbox, Cukup Tombol Hijau) */}
-              <div className="divide-y divide-gray-100 max-h-[490px] overflow-y-auto pr-1">
+              <div className="divide-y divide-gray-100 max-h-[490px] overflow-y-auto pr-1 admin-table-scrollbar">
                 {selectedPsikolog.items.length === 0 ? (
                   <p className="text-center py-8 text-xs text-gray-400">
                     Tidak ada rincian sesi pada periode ini.

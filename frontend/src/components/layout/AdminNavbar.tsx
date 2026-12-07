@@ -60,8 +60,8 @@ const PAGE_CONFIG: {
     description: "Kelola informasi layanan, detail, harga, dan ketersediaan layanan Empathika.",
   },
   {
-    match: (p) => p.startsWith("/admin/biro"),
-    title: "Pengaturan Biro & Komunitas",
+    match: (p) => p.startsWith("/admin/tenant") || p.startsWith("/admin/biro"),
+    title: "Pengaturan Tenant",
     description: "Kelola profil tenant mitra, registrasi biro, dan status aktivasi website multi-tenant.",
   },
   {

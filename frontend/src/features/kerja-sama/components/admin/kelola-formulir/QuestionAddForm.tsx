@@ -82,11 +82,14 @@ export default function QuestionAddForm({
             <input
               type="text"
               required
-              placeholder="Contoh: < Rp 5 juta, Rp 5–10 juta, Rp 10–25 juta"
+              placeholder="Contoh: < Rp 5 juta, Rp 5–10 juta, Lainnya"
               value={newQuestionOptions}
               onChange={(e) => setNewQuestionOptions(e.target.value)}
               className="w-full rounded-lg border border-gray-200 px-3 py-2 text-xs bg-white"
             />
+            <p className="text-[10px] text-purple-700 mt-1">
+              Tips: Sertakan opsi <strong>Lainnya</strong> agar otomatis memunculkan kolom ketik untuk klien.
+            </p>
           </div>
         )}
       </div>

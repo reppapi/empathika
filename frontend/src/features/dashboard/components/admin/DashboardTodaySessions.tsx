@@ -28,9 +28,9 @@ export default function DashboardTodaySessions({
         </div>
         <Link
           href={"/admin/jadwal" as any}
-          className="text-xs font-bold text-[#5D205E] hover:underline flex items-center gap-1"
+          className="text-xs font-bold text-[#5D205E] hover:underline flex items-center gap-1 whitespace-nowrap shrink-0"
         >
-          {totalCount > 0 ? `Kelola (${totalCount})` : "Kelola"}
+          Kelola
           <ArrowRight className="w-3 h-3" />
         </Link>
       </div>
@@ -127,9 +127,9 @@ export default function DashboardTodaySessions({
           <span>Menampilkan {sessions.length} dari {totalCount} sesi hari ini</span>
           <Link
             href={"/admin/jadwal" as any}
-            className="font-semibold text-[#5D205E] hover:underline flex items-center gap-1"
+            className="font-semibold text-[#5D205E] hover:underline flex items-center gap-1 whitespace-nowrap"
           >
-            Lihat Semua ({totalCount})
+            Lihat Semua
             <ArrowRight className="w-3 h-3" />
           </Link>
         </div>

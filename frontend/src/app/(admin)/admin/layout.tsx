@@ -45,8 +45,8 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   } else if (pathname?.startsWith("/admin/tentang-kami")) {
     pageTitle = "Manajemen Tentang Kami"
     pageDescription = "Kelola narasi filosofi, galeri foto, nilai utama, dan alasan kehadiran Empathika."
-  } else if (pathname?.startsWith("/admin/biro")) {
-    pageTitle = "Pengaturan Biro & Komunitas"
+  } else if (pathname?.startsWith("/admin/tenant") || pathname?.startsWith("/admin/biro")) {
+    pageTitle = "Pengaturan Tenant"
     pageDescription = "Kelola profil tenant mitra, registrasi biro, dan status aktivasi website multi-tenant."
   } else if (pathname?.startsWith("/admin/kerja-sama")) {
     pageTitle = "Manajemen Kerja Sama"

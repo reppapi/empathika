@@ -59,39 +59,142 @@ export default function FormulirQuestionsSection({
               </label>
 
               {isBudgetOrSelect ? (
-                <FormSelectDropdown
-                  value={jawabanKhusus[q.key] || effectiveOptions[0] || ""}
-                  onChange={(val) => handleKhususChange(q.key, val)}
-                  options={effectiveOptions}
-                  placeholder="Pilih rentang estimasi budget..."
-                />
-              ) : q.type === "radio" && q.options ? (
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                  {q.options.map((opt) => {
-                    const isSelected = (jawabanKhusus[q.key] || q.options![0]) === opt
-                    return (
-                      <button
-                        key={opt}
-                        type="button"
-                        onClick={() => handleKhususChange(q.key, opt)}
-                        className={`flex items-start gap-2.5 p-3 rounded-xl border text-xs sm:text-sm transition-all text-left ${
-                          isSelected
-                            ? "border-[#561269] bg-white text-[#561269] font-bold shadow-xs ring-1 ring-[#561269]"
-                            : "border-gray-200 bg-white text-gray-700 hover:border-gray-300 font-medium"
-                        }`}
-                      >
-                        <div
-                          className={`w-4 h-4 rounded-full border flex items-center justify-center shrink-0 mt-0.5 ${
-                            isSelected ? "border-[#561269] bg-[#561269]" : "border-gray-300"
+                (() => {
+                  const currentVal = jawabanKhusus[q.key] || effectiveOptions[0] || ""
+                  const isOtherOption = (opt: string) => opt.trim().toLowerCase().includes("lainnya")
+                  const otherOptionLabel = effectiveOptions.find(isOtherOption) || "Lainnya"
+                  const hasOtherOption = effectiveOptions.some(isOtherOption)
+                  const isOtherSelected =
+                    hasOtherOption &&
+                    (isOtherOption(currentVal) ||
+                      (currentVal !== "" && !effectiveOptions.includes(currentVal)))
+                  const otherPrefix = `${otherOptionLabel}:`
+                  const otherText = currentVal.startsWith(otherPrefix)
+                    ? currentVal.slice(otherPrefix.length).trimStart()
+                    : currentVal.startsWith("Lainnya:")
+                    ? currentVal.slice("Lainnya:".length).trimStart()
+                    : isOtherOption(currentVal)
+                    ? ""
+                    : currentVal
+
+                  return (
+                    <div className="space-y-2.5">
+                      <FormSelectDropdown
+                        value={isOtherSelected ? otherOptionLabel : currentVal}
+                        onChange={(val) => {
+                          if (isOtherOption(val)) {
+                            if (!isOtherSelected) {
+                              handleKhususChange(q.key, val)
+                            }
+                          } else {
+                            handleKhususChange(q.key, val)
+                          }
+                        }}
+                        options={effectiveOptions}
+                        placeholder="Pilih salah satu opsi..."
+                      />
+                      {isOtherSelected && (
+                        <input
+                          type="text"
+                          value={otherText}
+                          onChange={(e) => {
+                            const typed = e.target.value
+                            handleKhususChange(
+                              q.key,
+                              typed ? `${otherOptionLabel}: ${typed}` : otherOptionLabel
+                            )
+                          }}
+                          placeholder={`Tuliskan ${q.label.toLowerCase()} lainnya...`}
+                          className={`w-full px-4 py-3 rounded-xl border text-sm text-gray-900 bg-white transition-all focus:outline-none focus:ring-2 focus:ring-[#561269]/20 focus:border-[#561269] ${
+                            !isOptional && hasAttemptedSubmit && formErrors[q.key]
+                              ? "border-rose-400 bg-rose-50/20 ring-1 ring-rose-200"
+                              : "border-purple-300"
                           }`}
-                        >
-                          {isSelected && <div className="w-1.5 h-1.5 rounded-full bg-white" />}
-                        </div>
-                        <span className="leading-snug">{opt}</span>
-                      </button>
-                    )
-                  })}
-                </div>
+                        />
+                      )}
+                    </div>
+                  )
+                })()
+              ) : q.type === "radio" && q.options ? (
+                (() => {
+                  const currentVal = jawabanKhusus[q.key] || q.options[0] || ""
+                  const isOtherOption = (opt: string) => opt.trim().toLowerCase().includes("lainnya")
+                  const otherOptionLabel = q.options.find(isOtherOption) || "Lainnya"
+                  const hasOtherOption = q.options.some(isOtherOption)
+                  const isOtherSelected =
+                    hasOtherOption &&
+                    (isOtherOption(currentVal) || !q.options.includes(currentVal))
+                  const otherPrefix = `${otherOptionLabel}:`
+                  const otherText = currentVal.startsWith(otherPrefix)
+                    ? currentVal.slice(otherPrefix.length).trimStart()
+                    : currentVal.startsWith("Lainnya:")
+                    ? currentVal.slice("Lainnya:".length).trimStart()
+                    : isOtherOption(currentVal)
+                    ? ""
+                    : currentVal
+
+                  return (
+                    <div className="space-y-2.5">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        {q.options.map((opt) => {
+                          const isOptOther = isOtherOption(opt)
+                          const isSelected = isOptOther
+                            ? isOtherSelected
+                            : currentVal === opt
+                          return (
+                            <button
+                              key={opt}
+                              type="button"
+                              onClick={() => {
+                                if (isOptOther) {
+                                  if (!isOtherSelected) {
+                                    handleKhususChange(q.key, opt)
+                                  }
+                                } else {
+                                  handleKhususChange(q.key, opt)
+                                }
+                              }}
+                              className={`flex items-start gap-2.5 p-3 rounded-xl border text-xs sm:text-sm transition-all text-left ${
+                                isSelected
+                                  ? "border-[#561269] bg-white text-[#561269] font-bold shadow-xs ring-1 ring-[#561269]"
+                                  : "border-gray-200 bg-white text-gray-700 hover:border-gray-300 font-medium"
+                              }`}
+                            >
+                              <div
+                                className={`w-4 h-4 rounded-full border flex items-center justify-center shrink-0 mt-0.5 ${
+                                  isSelected ? "border-[#561269] bg-[#561269]" : "border-gray-300"
+                                }`}
+                              >
+                                {isSelected && <div className="w-1.5 h-1.5 rounded-full bg-white" />}
+                              </div>
+                              <span className="leading-snug">{opt}</span>
+                            </button>
+                          )
+                        })}
+                      </div>
+
+                      {isOtherSelected && (
+                        <input
+                          type="text"
+                          value={otherText}
+                          onChange={(e) => {
+                            const typed = e.target.value
+                            handleKhususChange(
+                              q.key,
+                              typed ? `${otherOptionLabel}: ${typed}` : otherOptionLabel
+                            )
+                          }}
+                          placeholder={`Tuliskan ${q.label.toLowerCase()} lainnya...`}
+                          className={`w-full px-4 py-3 rounded-xl border text-sm text-gray-900 bg-white transition-all focus:outline-none focus:ring-2 focus:ring-[#561269]/20 focus:border-[#561269] ${
+                            !isOptional && hasAttemptedSubmit && formErrors[q.key]
+                              ? "border-rose-400 bg-rose-50/20 ring-1 ring-rose-200"
+                              : "border-purple-300"
+                          }`}
+                        />
+                      )}
+                    </div>
+                  )
+                })()
               ) : q.type === "textarea" ? (
                 <textarea
                   rows={3}

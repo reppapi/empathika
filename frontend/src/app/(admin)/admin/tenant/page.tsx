@@ -1,7 +1,7 @@
 import AdminBiroClient from "@/features/biro/components/admin/AdminBiroClient"
 
 export const metadata = {
-  title: "Pengaturan Biro & Komunitas - Admin Empathika",
+  title: "Pengaturan Tenant - Admin Empathika",
   description: "Kelola biro dan komunitas mitra serta konfigurasi tenant Empathika",
 }
 
