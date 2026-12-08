@@ -1008,18 +1008,13 @@ export default function AdminEditPsikologClient({ psikologId }: Props) {
               <label className="block text-xs font-semibold text-gray-700 mb-1.5">
                 Bank Penerima
               </label>
-              <select
+              <input
+                type="text"
                 value={bankCode}
                 onChange={(e) => setBankCode(e.target.value)}
+                placeholder=""
                 className="w-full rounded-2xl border border-gray-300 bg-white px-4 py-2.5 text-sm text-gray-800 focus:outline-none focus:border-[#561269]"
-              >
-                <option value="BCA">BCA</option>
-                <option value="BNI">BNI</option>
-                <option value="BRI">BRI</option>
-                <option value="MANDIRI">Mandiri</option>
-                <option value="PERMATA">Permata</option>
-                <option value="CIMB">CIMB Niaga</option>
-              </select>
+              />
             </div>
             <div>
               <label className="block text-xs font-semibold text-gray-700 mb-1.5">
@@ -1029,7 +1024,7 @@ export default function AdminEditPsikologClient({ psikologId }: Props) {
                 type="text"
                 value={nomorRekening}
                 onChange={(e) => setNomorRekening(e.target.value.replace(/\D/g, ""))}
-                placeholder="Contoh: 1234567890"
+                placeholder=""
                 className="w-full rounded-2xl border border-gray-300 bg-white px-4 py-2.5 text-sm font-mono text-gray-800 focus:outline-none focus:border-[#561269]"
               />
             </div>
@@ -1041,7 +1036,7 @@ export default function AdminEditPsikologClient({ psikologId }: Props) {
                 type="text"
                 value={namaPemilikRekening}
                 onChange={(e) => setNamaPemilikRekening(e.target.value)}
-                placeholder="Harus sesuai buku tabungan"
+                placeholder=""
                 className="w-full rounded-2xl border border-gray-300 bg-white px-4 py-2.5 text-sm text-gray-800 focus:outline-none focus:border-[#561269]"
               />
             </div>

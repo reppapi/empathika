@@ -3,7 +3,7 @@
 import { Suspense, useState } from "react"
 import Link from "next/link"
 import { useSearchParams } from "next/navigation"
-import { Mail, ArrowLeft, CheckCircle2, AlertCircle } from "lucide-react"
+import { ArrowLeft, CheckCircle2, AlertCircle } from "lucide-react"
 import { authService } from "@/services/auth.service"
 
 function LupaSandiContent() {
@@ -90,19 +90,14 @@ function LupaSandiContent() {
               <label htmlFor="email" className="block text-sm font-semibold text-gray-800">
                 Alamat Email
               </label>
-              <div className="relative">
-                <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-gray-400">
-                  <Mail className="w-4 h-4" />
-                </div>
-                <input
-                  id="email"
-                  type="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  required
-                  className="w-full rounded-lg border border-gray-300 bg-white pl-10 pr-4 py-2.5 text-sm text-gray-900 focus:border-[#561269] focus:outline-none focus:ring-1 focus:ring-[#561269]"
-                />
-              </div>
+              <input
+                id="email"
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                required
+                className="w-full rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm text-gray-900 focus:border-[#561269] focus:outline-none focus:ring-1 focus:ring-[#561269]"
+              />
             </div>
 
             <button

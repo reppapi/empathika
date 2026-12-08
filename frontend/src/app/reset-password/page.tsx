@@ -3,7 +3,7 @@
 import { Suspense, useState } from "react"
 import Link from "next/link"
 import { useRouter, useSearchParams } from "next/navigation"
-import { Lock, Eye, EyeOff, CheckCircle2, AlertCircle, ArrowLeft } from "lucide-react"
+import { Eye, EyeOff, CheckCircle2, AlertCircle, ArrowLeft } from "lucide-react"
 import { authService } from "@/services/auth.service"
 
 function ResetPasswordContent() {
@@ -117,16 +117,13 @@ function ResetPasswordContent() {
                 Kata Sandi Baru
               </label>
               <div className="relative">
-                <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-gray-400">
-                  <Lock className="w-4 h-4" />
-                </div>
                 <input
                   id="password"
                   type={showPassword ? "text" : "password"}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   required
-                  className="w-full rounded-lg border border-gray-300 bg-white pl-10 pr-10 py-2.5 text-sm text-gray-900 focus:border-[#561269] focus:outline-none focus:ring-1 focus:ring-[#561269]"
+                  className="w-full rounded-lg border border-gray-300 bg-white pl-4 pr-10 py-2.5 text-sm text-gray-900 focus:border-[#561269] focus:outline-none focus:ring-1 focus:ring-[#561269]"
                 />
                 <button
                   type="button"
@@ -158,16 +155,13 @@ function ResetPasswordContent() {
                 Konfirmasi Kata Sandi Baru
               </label>
               <div className="relative">
-                <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-gray-400">
-                  <Lock className="w-4 h-4" />
-                </div>
                 <input
                   id="confirmPassword"
                   type={showConfirm ? "text" : "password"}
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
                   required
-                  className="w-full rounded-lg border border-gray-300 bg-white pl-10 pr-10 py-2.5 text-sm text-gray-900 focus:border-[#561269] focus:outline-none focus:ring-1 focus:ring-[#561269]"
+                  className="w-full rounded-lg border border-gray-300 bg-white pl-4 pr-10 py-2.5 text-sm text-gray-900 focus:border-[#561269] focus:outline-none focus:ring-1 focus:ring-[#561269]"
                 />
                 <button
                   type="button"
