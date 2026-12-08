@@ -223,6 +223,7 @@ export default function TabPesertaPsikotes({
 
   // State filter rentang tanggal
   const [selectedTimeRange, setSelectedTimeRange] = useState<"ALL" | "TODAY" | "7DAYS" | "30DAYS">("ALL");
+  const [statusTab, setStatusTab] = useState<"ALL" | "BELUM" | "SELESAI">("ALL");
 
   // Filter awal: Peserta berbayar yang disaring berdasarkan Paket dan Rentang Tanggal
   const scopedPesertaList = useMemo(() => {
@@ -299,6 +300,9 @@ export default function TabPesertaPsikotes({
 
     return scopedPesertaList
       .filter((peserta) => {
+        const isDone = getIsSelesai(peserta);
+        if (statusTab === "SELESAI" && !isDone) return false;
+        if (statusTab === "BELUM" && isDone) return false;
         if (!searchQuery) return true;
         const q = searchQuery.toLowerCase().trim();
         return (
@@ -315,7 +319,7 @@ export default function TabPesertaPsikotes({
         const timeB = new Date(b.rawTanggal || b.tanggal || 0).getTime() || 0;
         return timeB - timeA;
       });
-  }, [scopedPesertaList, searchQuery, externalSelesaiOverrides, selesaiOverrides]);
+  }, [scopedPesertaList, searchQuery, statusTab, externalSelesaiOverrides, selesaiOverrides]);
 
   const columns: ColumnDef<AdminPsikotesPeserta>[] = [
     {
@@ -551,6 +555,42 @@ export default function TabPesertaPsikotes({
             </button>
           )}
         </div>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-1.5 p-1 bg-gray-100/80 rounded-2xl w-fit mb-4">
+        <button
+          type="button"
+          onClick={() => setStatusTab("ALL")}
+          className={`px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+            statusTab === "ALL"
+              ? "bg-[#EAB308] text-gray-950 shadow-sm"
+              : "text-gray-700 hover:bg-gray-200/70"
+          }`}
+        >
+          Semua
+        </button>
+        <button
+          type="button"
+          onClick={() => setStatusTab("BELUM")}
+          className={`px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+            statusTab === "BELUM"
+              ? "bg-[#EAB308] text-gray-950 shadow-sm"
+              : "text-gray-700 hover:bg-gray-200/70"
+          }`}
+        >
+          Belum Selesai
+        </button>
+        <button
+          type="button"
+          onClick={() => setStatusTab("SELESAI")}
+          className={`px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+            statusTab === "SELESAI"
+              ? "bg-emerald-600 text-white shadow-sm"
+              : "text-gray-700 hover:bg-gray-200/70"
+          }`}
+        >
+          Selesai
+        </button>
       </div>
 
       <AdminDataTable

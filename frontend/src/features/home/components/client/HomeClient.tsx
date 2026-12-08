@@ -59,7 +59,9 @@ export default function HomeClient() {
         setLoadingPsikotes(true)
         const res = await psikotesService.getList({ status: 'PUBLISHED' })
         if (res?.data && res.data.length > 0) {
-          setPublishedPsikotes(res.data)
+          setPublishedPsikotes(
+            res.data.filter((p) => p.jenis_akses !== 'BERBAYAR').slice(0, 8)
+          )
         } else {
           setPublishedPsikotes([])
         }

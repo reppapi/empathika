@@ -21,7 +21,6 @@ import { printLaporanPsikotes } from "../../utils/printLaporanPsikotes";
 import TabPesertaPsikotes from "./TabPesertaPsikotes";
 import JadwalMingguanPsikotes from "./JadwalMingguanPsikotes";
 import TabPaketPsikotes from "./TabPaketPsikotes";
-import TabPaketAsesmen from "./TabPaketAsesmen";
 import ModalDetailPeserta from "./ModalDetailPeserta";
 import ModalDetailPaket from "./ModalDetailPaket";
 import { AdminDeleteModal } from "@/components/shared/AdminDeleteModal";
@@ -592,25 +591,6 @@ export default function AdminPsikotesClient({ isBiroContext = false }: AdminPsik
             />
           </div>
 
-          {/* Tabel Kelola Paket Asesmen */}
-          {!isBiroContext && (
-            <div className="space-y-4">
-              <div>
-                <h2 className="text-base sm:text-lg font-extrabold text-[#561269] tracking-tight">
-                  Katalog Paket Asesmen
-                </h2>
-                <p className="text-xs text-gray-500 mt-0.5">
-                  Kelola modul asesmen offline beserta kategori dan status tayangnya.
-                </p>
-              </div>
-              <TabPaketAsesmen
-                asesmenList={asesmenPaketList}
-                isLoading={isLoadingAsesmenPaket}
-                onToggleStatus={handleToggleAsesmenStatus}
-                onDelete={handleDeleteAsesmen}
-              />
-            </div>
-          )}
         </div>
       )}
 
