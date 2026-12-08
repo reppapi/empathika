@@ -490,6 +490,33 @@ export default function PsikologDetailModal({
               </div>
             </div>
           )}
+
+          {/* 7. Rekening Bank (Payout Transfer) */}
+          <div className="p-5 rounded-3xl bg-white border border-gray-200/80 shadow-xs space-y-2.5">
+            <p className="text-xs font-bold text-gray-900">
+              Rekening Bank (Payout Transfer)
+            </p>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+              <div>
+                <span className="text-gray-400 block mb-0.5">Bank Penerima</span>
+                <span className="font-semibold text-gray-800">
+                  {(psikolog as any).bank_code || (psikolog as any).bankCode || "-"}
+                </span>
+              </div>
+              <div>
+                <span className="text-gray-400 block mb-0.5">Nomor Rekening</span>
+                <span className="font-mono font-semibold text-gray-800">
+                  {(psikolog as any).nomor_rekening || (psikolog as any).nomorRekening || "-"}
+                </span>
+              </div>
+              <div>
+                <span className="text-gray-400 block mb-0.5">Nama Pemilik Rekening</span>
+                <span className="font-semibold text-gray-800">
+                  {(psikolog as any).nama_pemilik_rek || (psikolog as any).namaPemilikRek || "-"}
+                </span>
+              </div>
+            </div>
+          </div>
         </div>
 
         {/* Footer Modal */}

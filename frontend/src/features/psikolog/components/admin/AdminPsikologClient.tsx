@@ -90,6 +90,9 @@ export default function AdminPsikologClient() {
             accountAktif,
             tokenAktivasi: p.tokenAktivasi || p.token_aktivasi || p.account?.token_aktivasi || undefined,
             tokenExpiredAt: p.tokenExpiredAt || p.token_expired_at || p.account?.token_aktivasi_exp || undefined,
+            bank_code: p.bank_code || undefined,
+            nomor_rekening: p.nomor_rekening || undefined,
+            nama_pemilik_rek: p.nama_pemilik_rek || undefined,
           }
         })
 
