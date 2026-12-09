@@ -26,6 +26,8 @@ import {
   saveStoredLayanan,
 } from "../../data/adminLayananData"
 import { layananService } from "@/services/layanan.service"
+import apiClient from "@/lib/axios"
+import TabPaketAsesmen from "@/features/psikotes/components/admin/TabPaketAsesmen"
 import ClientErrorState from "@/components/shared/ClientErrorState"
 import {
   ActionButtonDetail,
@@ -79,8 +81,8 @@ export default function AdminLayananView() {
   const router = useRouter()
   const searchParams = useSearchParams()
 
-  // Kategori yang diizinkan di admin (Asesmen kini dikelola di menu Psikotes & Asesmen)
-  const allowedCategories = ["01", "03", "04"]
+  // Kategori yang diizinkan di admin (Konsultasi, Workshop, Seminar, dan Asesmen)
+  const allowedCategories = ["01", "03", "04", "05"]
   const adminCategories = CATEGORIES.filter((cat) => allowedCategories.includes(cat.id))
 
   const categoryParam = searchParams ? (searchParams.get("category") || searchParams.get("kategori")) : null
@@ -118,6 +120,8 @@ export default function AdminLayananView() {
   }, [categoryParam])
   const [searchQuery, setSearchQuery] = useState(qParam || "")
   const [layananList, setLayananList] = useState<AdminLayananItem[]>([])
+  const [asesmenList, setAsesmenList] = useState<any[]>([])
+  const [asesmenAddTrigger, setAsesmenAddTrigger] = useState(0)
   const [isLoading, setIsLoading] = useState(true)
   const [isError, setIsError] = useState(false)
 
@@ -204,13 +208,27 @@ export default function AdminLayananView() {
     setIsLoading(true)
     setIsError(false)
     try {
-      const res: any = await layananService.getAll()
+      const [res, asesmenRes]: any[] = await Promise.all([
+        layananService.getAll(),
+        apiClient.get("/asesmen/admin").then((r: any) => r.data).catch(() => null),
+      ])
       const list = Array.isArray(res?.data) ? res.data : Array.isArray(res) ? res : []
-      const mapped: AdminLayananItem[] = list
+      const mappedLayanan: AdminLayananItem[] = list
         .map(mapBackendLayananToAdmin)
-        .filter((l: AdminLayananItem) => l.layanan.trim().toLowerCase() !== "pendidikan")
-      setLayananList(mapped)
-      saveStoredLayanan(mapped)
+        .filter(
+          (l: AdminLayananItem) =>
+            l.layanan.trim().toLowerCase() !== "pendidikan" && l.kategoriId !== "05"
+        )
+
+      const rawAsesmen = Array.isArray(asesmenRes?.data)
+        ? asesmenRes.data
+        : Array.isArray(asesmenRes)
+          ? asesmenRes
+          : []
+      setAsesmenList(rawAsesmen)
+
+      setLayananList(mappedLayanan)
+      saveStoredLayanan(mappedLayanan)
     } catch (err) {
       console.warn("Gagal memuat layanan dari server database:", err)
       const stored = getStoredLayanan().filter(
@@ -594,8 +612,8 @@ export default function AdminLayananView() {
         </div>
       )}
 
-      {/* ── Top Bar: Metric Card (Kiri) & Tombol Tambah Layanan (Kanan) Sejajar ── */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+          {/* ── Top Bar: Metric Card (Kiri) & Tombol Tambah Layanan (Kanan) Sejajar ── */}
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div className="w-full sm:w-72 md:w-80">
           <AdminSummaryCard
             label="Total Layanan"
@@ -646,6 +664,24 @@ export default function AdminLayananView() {
           />
         </div>
 
+        {activeCategory === "05" ? (
+          <TabPaketAsesmen
+            asesmenList={asesmenList}
+            isLoading={isLoading}
+            hideContainer
+            externalSearchQuery={searchQuery}
+            externalOpenAdd={asesmenAddTrigger}
+            onToggleStatus={async (item) => {
+              await apiClient.patch(`/asesmen/${item.id}`, { aktif: (item as any).status !== "AKTIF" })
+              fetchLayanan()
+            }}
+            onDelete={async (item) => {
+              await apiClient.delete(`/asesmen/${item.id}`)
+              fetchLayanan()
+            }}
+          />
+        ) : null}
+
         {/* Tampilan Error & Muat Ulang */}
         {isError && (
           <div className="my-6">
@@ -665,7 +701,7 @@ export default function AdminLayananView() {
         )}
 
         {/* Tabel Layanan */}
-        {!isLoading && !isError && (
+        {!isLoading && !isError && activeCategory !== "05" && (
           <AdminDataTable
             columns={columns}
             data={filteredLayanan}

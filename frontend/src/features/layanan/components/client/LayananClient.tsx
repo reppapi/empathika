@@ -232,7 +232,7 @@ export default function LayananClient({ initialCategory }: { initialCategory?: s
   }
 
   return (
-    <div className="relative w-full overflow-hidden bg-[#FAF9FC] font-poppins pb-16 lg:pb-24">
+    <div className="relative w-full overflow-x-clip bg-[#FAF9FC] font-poppins pb-16 lg:pb-24">
       {/* ── Hiasan Latar Belakang Minimalis: Flowing Wave & Soft Dot Matrix (Clean Look) ── */}
       <div className="pointer-events-none absolute inset-0 overflow-hidden select-none" aria-hidden="true">
         {/* Pola titik halus (dot matrix) yang memudar lembut di sisi kanan atas */}
@@ -455,8 +455,14 @@ export default function LayananClient({ initialCategory }: { initialCategory?: s
                       )
                     }
 
+                    const filteredPsikotes = publishedPsikotes.filter((p) => {
+                      if (psikotesFilter === "GRATIS") return p.jenis_akses !== "BERBAYAR"
+                      if (psikotesFilter === "BERBAYAR") return p.jenis_akses === "BERBAYAR"
+                      return true
+                    })
+
                     return (
-                      <div className="space-y-8">
+                      <div className="space-y-6">
                         {/* Filter Tab Psikotes (Underline) */}
                         <div className="flex flex-wrap items-center gap-6 border-b border-gray-200">
                           {[
@@ -479,15 +485,9 @@ export default function LayananClient({ initialCategory }: { initialCategory?: s
                           ))}
                         </div>
 
-                        {(psikotesFilter === "ALL" || psikotesFilter === "GRATIS") && gratisList.length > 0 && (
+                        {filteredPsikotes.length > 0 && (
                           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-2 gap-6">
-                            {gratisList.map((p, idx) => renderServiceCard(mapPsikotesCard(p, idx), idx))}
-                          </div>
-                        )}
-
-                        {(psikotesFilter === "ALL" || psikotesFilter === "BERBAYAR") && berbayarList.length > 0 && (
-                          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-2 gap-6">
-                            {berbayarList.map((p, idx) => renderServiceCard(mapPsikotesCard(p, idx), idx + 2))}
+                            {filteredPsikotes.map((p, idx) => renderServiceCard(mapPsikotesCard(p, idx), idx))}
                           </div>
                         )}
                       </div>

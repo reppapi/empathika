@@ -1,7 +1,7 @@
 /** Tab tabel katalog modul asesmen offline (KatalogAsesmen) di menu Psikotes & Asesmen Admin. */
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useMemo, useState, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Layers, Plus, Pencil, X } from "lucide-react";
 import {
@@ -20,6 +20,9 @@ export interface TabPaketAsesmenProps {
   isLoading?: boolean;
   onToggleStatus?: (item: LayananApiResponse) => Promise<void>;
   onDelete?: (item: LayananApiResponse) => Promise<void>;
+  hideContainer?: boolean;
+  externalSearchQuery?: string;
+  externalOpenAdd?: number;
 }
 
 interface KatalogAsesmenItem {
@@ -50,7 +53,8 @@ function getAuthHeaders(): HeadersInit {
   };
 }
 
-export default function TabPaketAsesmen(_props: TabPaketAsesmenProps) {
+export default function TabPaketAsesmen(props: TabPaketAsesmenProps) {
+  const { hideContainer = false, externalSearchQuery, externalOpenAdd } = props;
   const baseUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3001";
   const [searchQuery, setSearchQuery] = useState("");
   const [itemToDelete, setItemToDelete] = useState<KatalogAsesmenItem | null>(null);
@@ -76,8 +80,19 @@ export default function TabPaketAsesmen(_props: TabPaketAsesmenProps) {
     },
   });
 
+  useEffect(() => {
+    if (externalOpenAdd && externalOpenAdd > 0) {
+      setEditingItem(null);
+      setFormJudul("");
+      setFormKategori(KATEGORI_OPTIONS[0]);
+      setFormDeskripsi("");
+      setModalOpen(true);
+    }
+  }, [externalOpenAdd]);
+
+  const effectiveSearch = externalSearchQuery !== undefined ? externalSearchQuery : searchQuery;
   const filteredList = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
+    const q = effectiveSearch.trim().toLowerCase();
     if (!q) return items;
     return items.filter(
       (i) =>
@@ -221,9 +236,12 @@ export default function TabPaketAsesmen(_props: TabPaketAsesmenProps) {
     },
   ];
 
+  const Wrapper = hideContainer ? React.Fragment : AdminTableContainer;
+
   return (
-    <AdminTableContainer>
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
+    <Wrapper>
+      {!hideContainer && (
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
         <AdminSearchInput
           value={searchQuery}
           onChange={setSearchQuery}
@@ -238,6 +256,7 @@ export default function TabPaketAsesmen(_props: TabPaketAsesmenProps) {
           <span>Tambah Modul</span>
         </button>
       </div>
+      )}
 
       <AdminDataTable<KatalogAsesmenItem>
         columns={columns}
@@ -334,6 +353,6 @@ export default function TabPaketAsesmen(_props: TabPaketAsesmenProps) {
         title="Hapus Modul Asesmen"
         itemName={itemToDelete?.judul || ""}
       />
-    </AdminTableContainer>
+    </Wrapper>
   );
 }
