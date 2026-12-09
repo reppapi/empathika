@@ -8,8 +8,6 @@ import type {
   SubmitPsikotesInput,
   PesertaQueryInput,
   CreateBookingPsikotesInput,
-  VerifyTicketInput,
-  VerifyTicketRequestContext,
   ReviewPsikotesQueryInput,
   SubmitReviewPsikotesInput,
 } from './psikotes.schema'
@@ -33,10 +31,6 @@ export class PsikotesService {
     return item
   }
 
-  async canAccessPaidQuestions(bookingId: string, token: string): Promise<boolean> {
-    return this.repo.canAccessPaidQuestions(bookingId, token)
-  }
-
   async create(data: CreatePsikotesInput) {
     return this.repo.create(data)
   }
@@ -55,10 +49,6 @@ export class PsikotesService {
 
   async createBooking(input: CreateBookingPsikotesInput) {
     return this.repo.createBooking(input)
-  }
-
-  async verifyTicket(input: VerifyTicketInput, context?: VerifyTicketRequestContext) {
-    return this.repo.verifyTicket(input, context)
   }
 
   async getHasilByBooking(

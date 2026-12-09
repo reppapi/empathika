@@ -11,8 +11,6 @@ import type {
   SubmitPsikotesInput,
   PesertaQueryInput,
   CreateBookingPsikotesInput,
-  VerifyTicketInput,
-  VerifyTicketRequestContext,
   ReviewPsikotesQueryInput,
   SubmitReviewPsikotesInput,
 } from './psikotes.schema'
@@ -50,10 +48,6 @@ export class PsikotesRepository {
     return this.paketRepo.findById(id, allowDraft)
   }
 
-  async canAccessPaidQuestions(bookingId: string, token: string): Promise<boolean> {
-    return this.bookingRepo.canAccessPaidQuestions(bookingId, token)
-  }
-
   async create(data: CreatePsikotesInput) {
     return this.paketRepo.create(data)
   }
@@ -74,11 +68,6 @@ export class PsikotesRepository {
   // ── 3. Domain Booking, Tiket, & Laporan Hasil ────────────────────────────────
   async createBooking(input: CreateBookingPsikotesInput) {
     return this.bookingRepo.createBooking(input)
-  }
-
-  async verifyTicket(input: VerifyTicketInput, context?: VerifyTicketRequestContext) {
-    this.purgeExpiredPsikotesData().catch(() => {})
-    return this.bookingRepo.verifyTicket(input, context)
   }
 
   async getHasilByBookingId(

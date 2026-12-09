@@ -11,7 +11,6 @@ import {
   submitPsikotesSchema,
   pesertaQuerySchema,
   createBookingPsikotesSchema,
-  verifyTicketSchema,
   reviewPsikotesQuerySchema,
   submitReviewPsikotesSchema,
   assignPsikologSchema,
@@ -25,13 +24,6 @@ export default async function psikotesRoutes(fastify: FastifyInstance) {
     windowMs: 60 * 1000,
     max: 10,
     message: 'Terlalu banyak pengiriman jawaban tes dalam waktu singkat. Silakan tunggu 1 menit sebelum mencoba kembali.',
-  })
-
-  // Rate limiter untuk mencegah brute-force kode tiket & nomor WA (maks 10 percobaan / 5 menit per IP)
-  const verifyTicketLimiter = createRateLimiter({
-    windowMs: 5 * 60 * 1000,
-    max: 10,
-    message: 'Terlalu banyak percobaan verifikasi kode tiket. Silakan tunggu 5 menit sebelum mencoba kembali.',
   })
 
   // Rate limiter untuk mencegah spam pembuatan transaksi/booking psikotes (maks 10 / menit per IP)
@@ -170,18 +162,7 @@ export default async function psikotesRoutes(fastify: FastifyInstance) {
     handler: controller.createBooking,
   })
 
-  // 5c. Publik: Verifikasi Tiket / Kode Akses Pengerjaan Psikotes Berbayar (dengan Rate Limiting)
-  fastify.post('/verify-ticket', {
-    preHandler: [verifyTicketLimiter],
-    schema: {
-      tags: ['Psikotes'],
-      summary: 'Verifikasi kode akses tiket pengerjaan psikotes berbayar',
-      body: verifyTicketSchema,
-    },
-    handler: controller.verifyTicket,
-  })
-
-  // 5d. Publik: Ambil Laporan Hasil Asesmen Resmi Berdasarkan Booking ID (Anti-Tampering + Token untuk Berbayar)
+  // 5c. Publik: Ambil Laporan Hasil Asesmen Resmi Berdasarkan Booking ID (Anti-Tampering + Token untuk Berbayar)
   fastify.get('/booking/:bookingId/hasil', {
     preHandler: [hasilLimiter],
     schema: {
