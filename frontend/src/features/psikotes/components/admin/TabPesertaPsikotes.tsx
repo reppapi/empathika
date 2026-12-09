@@ -321,6 +321,19 @@ export default function TabPesertaPsikotes({
       });
   }, [scopedPesertaList, searchQuery, statusTab, externalSelesaiOverrides, selesaiOverrides]);
 
+  const isPesertaSelesai = (peserta: AdminPsikotesPeserta) => {
+    const idKey = String(peserta.id);
+    const defaultSelesai =
+      peserta.status === "Selesai" ||
+      peserta.status === "SELESAI" ||
+      peserta.status_pengerjaan === "SELESAI" ||
+      Boolean(peserta.hasil);
+    const activeOverrides = externalSelesaiOverrides ?? selesaiOverrides;
+    return activeOverrides[idKey] !== undefined
+      ? activeOverrides[idKey]
+      : defaultSelesai;
+  };
+
   const columns: ColumnDef<AdminPsikotesPeserta>[] = [
     {
       key: "no",
@@ -406,17 +419,7 @@ export default function TabPesertaPsikotes({
             })} WIB`
           : "";
 
-        const idKey = String(peserta.id);
-        const defaultSelesai =
-          peserta.status === "Selesai" ||
-          peserta.status === "SELESAI" ||
-          peserta.status_pengerjaan === "SELESAI" ||
-          Boolean(peserta.hasil);
-        const activeOverrides = externalSelesaiOverrides ?? selesaiOverrides;
-        const isSelesai =
-          activeOverrides[idKey] !== undefined
-            ? activeOverrides[idKey]
-            : defaultSelesai;
+        const isSelesai = isPesertaSelesai(peserta);
 
         return (
           <div className="space-y-1">
@@ -445,6 +448,7 @@ export default function TabPesertaPsikotes({
       header: "Aksi",
       align: "center",
       render: (peserta: AdminPsikotesPeserta) => {
+        const isSelesai = isPesertaSelesai(peserta);
         return (
           <div className="flex items-center justify-center gap-1.5">
             <ActionButtonDetail
@@ -457,7 +461,7 @@ export default function TabPesertaPsikotes({
                 title="Edit Peserta"
               />
             )}
-            {!isBiroContext && (
+            {!isBiroContext && !isSelesai && (
               <ActionButtonDelete
                 onClick={() => setDeletingPeserta(peserta)}
                 title="Hapus Peserta"

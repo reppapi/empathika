@@ -279,9 +279,11 @@ export default async function psikotesRoutes(fastify: FastifyInstance) {
       }
       await fastify.prisma.$transaction(async (tx) => {
         await tx.hasilTes.deleteMany({ where: { id_booking: bookingId } })
+        await tx.jawabanPsikotes.deleteMany({ where: { id_booking: bookingId } })
         await tx.pesertaPsikotes.deleteMany({ where: { id_booking: bookingId } })
         await tx.bookingPsikotes.delete({ where: { id: bookingId } })
         if (booking.id_transaksi) {
+          await tx.invoice.deleteMany({ where: { id_transaksi: booking.id_transaksi } })
           await tx.transaksi.deleteMany({ where: { id: booking.id_transaksi } })
         }
       })

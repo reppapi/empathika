@@ -615,6 +615,33 @@ Mohon kesediaannya untuk menuntaskan review dan menerbitkan laporan resminya via
           </div>
 
           {/* ───────────────────────────────────────────────────────────── */}
+          {/* STATUS PENGERJAAN TES (SELESAI)                              */}
+          {/* ───────────────────────────────────────────────────────────── */}
+          {!isBiroContext && (
+            <div className="p-4 rounded-xl border border-gray-100 bg-gray-50/40 flex items-center justify-between gap-4">
+              <div>
+                <p className="text-xs font-bold text-gray-900">Status Pengerjaan Tes</p>
+                <p className="text-[11px] text-gray-500 mt-0.5">Centang jika peserta telah menyelesaikan tes psikotes.</p>
+              </div>
+              <label className="inline-flex items-center gap-2 cursor-pointer select-none px-3 py-1.5 rounded-lg bg-white border border-gray-200 hover:border-emerald-300 transition">
+                <input
+                  type="checkbox"
+                  checked={Boolean(
+                    externalIsSelesai !== undefined
+                      ? externalIsSelesai
+                      : peserta.status === "Selesai" ||
+                        peserta.status_pengerjaan === "SELESAI" ||
+                        Boolean(peserta.hasil)
+                  )}
+                  onChange={() => onToggleSelesai?.()}
+                  className="w-4 h-4 rounded border-gray-300 text-emerald-600 focus:ring-emerald-500 cursor-pointer"
+                />
+                <span className="text-xs font-bold text-gray-800">Selesai</span>
+              </label>
+            </div>
+          )}
+
+          {/* ───────────────────────────────────────────────────────────── */}
           {/* C. AKSI LAPORAN RESMI & DOKUMEN (KHUSUS ADMIN UTAMA)          */}
           {/* ───────────────────────────────────────────────────────────── */}
           {!isBiroContext && (
@@ -775,30 +802,6 @@ Mohon kesediaannya untuk menuntaskan review dan menerbitkan laporan resminya via
               >
                 ×
               </button>
-            </div>
-          )}
-
-          {!isBiroContext && (
-            <div className="p-4 rounded-xl border border-gray-100 bg-gray-50/40 flex items-center justify-between gap-4">
-              <div>
-                <p className="text-xs font-bold text-gray-900">Status Pengerjaan Tes</p>
-                <p className="text-[11px] text-gray-500 mt-0.5">Centang jika peserta telah menyelesaikan tes psikotes.</p>
-              </div>
-              <label className="inline-flex items-center gap-2 cursor-pointer select-none px-3 py-1.5 rounded-lg bg-white border border-gray-200 hover:border-emerald-300 transition">
-                <input
-                  type="checkbox"
-                  checked={Boolean(
-                    externalIsSelesai !== undefined
-                      ? externalIsSelesai
-                      : peserta.status === "Selesai" ||
-                        peserta.status_pengerjaan === "SELESAI" ||
-                        Boolean(peserta.hasil)
-                  )}
-                  onChange={() => onToggleSelesai?.()}
-                  className="w-4 h-4 rounded border-gray-300 text-emerald-600 focus:ring-emerald-500 cursor-pointer"
-                />
-                <span className="text-xs font-bold text-gray-800">Selesai</span>
-              </label>
             </div>
           )}
         </div>
