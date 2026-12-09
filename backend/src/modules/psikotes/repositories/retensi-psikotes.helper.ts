@@ -38,9 +38,9 @@ export function getSemesterPurgeCutoffWib(now: Date = new Date()): Date {
 }
 
 /**
- * Pembersihan otomatis data psikotes berbayar per periode 6 bulanan (Jan–Jun & Jul–Des)
+ * Pembersihan otomatis data psikotes (baik BERBAYAR maupun GRATIS) per periode 6 bulanan (Jan–Jun & Jul–Des)
  * setelah masa tenggang 3 hari (1–3 Jan & 1–3 Jul).
- * Menghapus relasi hasilTes, pesertaPsikotes, jawabanPsikotes, dan bookingPsikotes.
+ * Menghapus relasi hasilTes, jawabanPsikotes, dan bookingPsikotes.
  */
 export async function purgeExpiredPsikotesData(
   prisma: PrismaClient
@@ -57,7 +57,6 @@ export async function purgeExpiredPsikotesData(
 
     const expiredBookings = await prisma.bookingPsikotes.findMany({
       where: {
-        paket: { jenis_akses: 'BERBAYAR' },
         OR: [
           {
             hasil_tes: {
