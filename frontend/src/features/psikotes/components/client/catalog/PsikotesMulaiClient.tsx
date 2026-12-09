@@ -1128,6 +1128,7 @@ export default function PsikotesMulaiClient({ params }: { params: { testId: stri
     submitLockRef.current = true;
     setIsSubmitting(true);
     setSubmitError(null);
+    let didNavigate = false;
     let pesertaNama = "";
     let pesertaWa = "";
     let pesertaEmail = "";
@@ -1353,6 +1354,7 @@ export default function PsikotesMulaiClient({ params }: { params: { testId: stri
           if (pesertaWa) query.set("whatsapp", pesertaWa);
           if (pesertaEmail) query.set("email", pesertaEmail);
         }
+        didNavigate = true;
         navigateToPsikotesHasil(router, params.testId, `/psikotes/${params.testId}/hasil?${query.toString()}`);
         return;
       }
@@ -1397,6 +1399,7 @@ export default function PsikotesMulaiClient({ params }: { params: { testId: stri
           Boolean(existingBooking)
         );
         const paketParam = isPaidTest ? "paket=berbayar" : "paket=gratis";
+        didNavigate = true;
         navigateToPsikotesHasil(
           router,
           params.testId,
@@ -1412,7 +1415,9 @@ export default function PsikotesMulaiClient({ params }: { params: { testId: stri
       );
       submitLockRef.current = false;
     } finally {
-      setIsSubmitting(false);
+      if (!didNavigate) {
+        setIsSubmitting(false);
+      }
     }
   };
 
@@ -1545,8 +1550,17 @@ export default function PsikotesMulaiClient({ params }: { params: { testId: stri
         isLastQuestion &&
         (!isFunctionalInstrument || !hasSymptomScoreGreaterThanZero()));
 
+  useEffect(() => {
+    if (totalQuestions > 0 && currentIndex >= totalQuestions - 2) {
+      try {
+        router.prefetch(`/psikotes/${params.testId}/hasil`);
+      } catch {}
+    }
+  }, [currentIndex, totalQuestions, params.testId, router]);
+
   const handlePrimaryButtonClick = () => {
-    if (isSubmitting || isAdvancing) return;
+    if (isSubmitting) return;
+    if (!isSelesaiButton && isAdvancing) return;
     if (isCHOCIDual) {
       if (activeDualSection === "anak" && currentIndex === 37) {
         handleFinishAnakSection();
@@ -2372,9 +2386,9 @@ export default function PsikotesMulaiClient({ params }: { params: { testId: stri
             <button
               type="button"
               onClick={handlePrimaryButtonClick}
-              disabled={isSubmitting || isAdvancing}
+              disabled={isSubmitting || (!isSelesaiButton && isAdvancing)}
               className={`px-6 py-2.5 sm:py-3 rounded-xl font-extrabold transition-all duration-200 text-xs sm:text-sm flex items-center gap-2 bg-[#EAB308] hover:bg-[#CA8A04] text-gray-950 shadow-sm hover:shadow-md cursor-pointer ${
-                isSubmitting || isAdvancing ? "opacity-80 cursor-not-allowed" : ""
+                isSubmitting || (!isSelesaiButton && isAdvancing) ? "opacity-80 cursor-not-allowed" : ""
               }`}
             >
               {isSubmitting ? (

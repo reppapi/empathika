@@ -48,6 +48,7 @@ export interface TabPesertaPsikotesProps {
   paidPaketList?: Array<{ id: string; judul: string; harga: number }>;
   psikologOptions?: Array<{ id: string; nama_gelar: string }>;
   selesaiOverrides?: Record<string, boolean>;
+  statusOverrides?: Record<string, "BELUM_MULAI" | "MENUNGGU_REVIEW" | "SELESAI">;
 }
 
 export default function TabPesertaPsikotes({
@@ -65,6 +66,7 @@ export default function TabPesertaPsikotes({
   paidPaketList = [],
   psikologOptions = [],
   selesaiOverrides: externalSelesaiOverrides,
+  statusOverrides: externalStatusOverrides,
 }: TabPesertaPsikotesProps) {
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [editingPeserta, setEditingPeserta] = useState<AdminPsikotesPeserta | null>(null);
@@ -300,6 +302,18 @@ export default function TabPesertaPsikotes({
       );
     };
 
+    const getIsDireview = (peserta: AdminPsikotesPeserta) => {
+      if (getIsSelesai(peserta)) return false;
+      const idKey = String(peserta.id);
+      if (externalStatusOverrides?.[idKey] !== undefined) {
+        return externalStatusOverrides[idKey] === "MENUNGGU_REVIEW";
+      }
+      return (
+        peserta.status === "Menunggu Review" ||
+        peserta.status_pengerjaan === "MENUNGGU_REVIEW"
+      );
+    };
+
     return scopedPesertaList
       .filter((peserta) => {
         const isDone = getIsSelesai(peserta);
@@ -314,14 +328,15 @@ export default function TabPesertaPsikotes({
         );
       })
       .sort((a, b) => {
-        const aDone = getIsSelesai(a) ? 1 : 0;
-        const bDone = getIsSelesai(b) ? 1 : 0;
-        if (aDone !== bDone) return aDone - bDone;
+        const rank = (p: AdminPsikotesPeserta) =>
+          getIsSelesai(p) ? 2 : getIsDireview(p) ? 1 : 0;
+        const rDiff = rank(a) - rank(b);
+        if (rDiff !== 0) return rDiff;
         const timeA = new Date(a.rawTanggal || a.tanggal || 0).getTime() || 0;
         const timeB = new Date(b.rawTanggal || b.tanggal || 0).getTime() || 0;
         return timeB - timeA;
       });
-  }, [scopedPesertaList, searchQuery, statusTab, externalSelesaiOverrides, selesaiOverrides]);
+  }, [scopedPesertaList, searchQuery, statusTab, externalSelesaiOverrides, externalStatusOverrides, selesaiOverrides]);
 
   const isPesertaSelesai = (peserta: AdminPsikotesPeserta) => {
     const idKey = String(peserta.id);
@@ -334,6 +349,18 @@ export default function TabPesertaPsikotes({
     return activeOverrides[idKey] !== undefined
       ? activeOverrides[idKey]
       : defaultSelesai;
+  };
+
+  const isPesertaDireview = (peserta: AdminPsikotesPeserta) => {
+    if (isPesertaSelesai(peserta)) return false;
+    const idKey = String(peserta.id);
+    if (externalStatusOverrides?.[idKey] !== undefined) {
+      return externalStatusOverrides[idKey] === "MENUNGGU_REVIEW";
+    }
+    return (
+      peserta.status === "Menunggu Review" ||
+      peserta.status_pengerjaan === "MENUNGGU_REVIEW"
+    );
   };
 
   // Info periode arsip 6 bulanan saat masa tenggang 3 hari (1–3 Jan & 1–3 Jul WIB)
@@ -392,8 +419,11 @@ export default function TabPesertaPsikotes({
   const handleExportCsv = (rows: AdminPsikotesPeserta[], filenamePrefix: string) => {
     if (!rows.length) return;
     const escapeCell = (val: unknown) => {
-      const str = String(val ?? "").replace(/"/g, '""');
-      return `"${str}"`;
+      let str = String(val ?? "");
+      if (typeof val === "string" && /^[=+\-@\t\r]/.test(str)) {
+        str = `'${str}`;
+      }
+      return `"${str.replace(/"/g, '""')}"`;
     };
     const headers = [
       "No",
@@ -414,7 +444,11 @@ export default function TabPesertaPsikotes({
       const formattedTime = !isNaN(d.getTime())
         ? `${d.toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" })} ${d.toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" })} WIB`
         : p.tanggal || "-";
-      const statusLabel = isPesertaSelesai(p) ? "Selesai" : "Belum Selesai";
+      const statusLabel = isPesertaSelesai(p)
+        ? "Selesai"
+        : isPesertaDireview(p)
+        ? "Sedang Direview"
+        : "Belum Selesai";
       const nama = p.peserta?.nama_lengkap || p.nama || "-";
       const phone = p.noHp || p.noHpPemesan || "-";
       const rawP = p as any;
@@ -538,6 +572,7 @@ export default function TabPesertaPsikotes({
           : "";
 
         const isSelesai = isPesertaSelesai(peserta);
+        const isDireview = isPesertaDireview(peserta);
 
         return (
           <div className="space-y-1">
@@ -552,9 +587,14 @@ export default function TabPesertaPsikotes({
             </div>
 
             {isSelesai ? (
-              <span className="text-[10px] text-emerald-600 font-medium flex items-center gap-1">
-                <CheckCircle2 className="w-3 h-3 shrink-0" />
+              <span className="text-[10px] text-gray-500 font-semibold flex items-center gap-1">
+                <CheckCircle2 className="w-3 h-3 shrink-0 text-gray-400" />
                 <span>Selesai</span>
+              </span>
+            ) : isDireview ? (
+              <span className="text-[10px] text-[#561269] font-semibold flex items-center gap-1">
+                <Clock className="w-3 h-3 shrink-0" />
+                <span>Sedang Direview</span>
               </span>
             ) : null}
           </div>
@@ -717,7 +757,7 @@ export default function TabPesertaPsikotes({
           onClick={() => setStatusTab("SELESAI")}
           className={`px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
             statusTab === "SELESAI"
-              ? "bg-emerald-600 text-white shadow-sm"
+              ? "bg-gray-600 text-white shadow-sm"
               : "text-gray-700 hover:bg-gray-200/70"
           }`}
         >

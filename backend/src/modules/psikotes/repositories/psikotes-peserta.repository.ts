@@ -295,9 +295,17 @@ export class PsikotesPesertaRepository {
           if (b.status_pengerjaan === 'SELESAI' || b.hasil_tes) {
             return 'Selesai'
           }
+          if ((b.riwayat_kesehatan as any)?.is_review === true) {
+            return 'Menunggu Review'
+          }
           return 'Menunggu Pengerjaan'
         })(),
-        status_pengerjaan: b.status_pengerjaan,
+        status_pengerjaan:
+          b.status_pengerjaan !== 'SELESAI' &&
+          !b.hasil_tes &&
+          (b.riwayat_kesehatan as any)?.is_review === true
+            ? 'MENUNGGU_REVIEW'
+            : b.status_pengerjaan,
         perlu_review_psikolog: Boolean(
           (b.paket as any).perlu_review_psikolog ||
           b.paket?.judul?.toLowerCase().includes('dass') ||

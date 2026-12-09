@@ -327,7 +327,7 @@ export const psikotesService = {
       catatan?: string | null
       tanggal_tes?: string | null
       tanggal_bayar?: string | null
-      status_pengerjaan?: "BELUM_MULAI" | "SEDANG_MENGERJAKAN" | "MENUNGGU_REVIEW" | "SELESAI"
+      status_pengerjaan?: "BELUM_MULAI" | "MENUNGGU_REVIEW" | "SELESAI"
     }
   ) =>
     apiClient
