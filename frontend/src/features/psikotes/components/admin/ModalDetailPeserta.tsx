@@ -30,7 +30,7 @@ export interface ModalDetailPesertaProps {
   judulList?: JudulPsikotesItem[];
   psikologList?: AdminPsikologOption[];
   onClose: () => void;
-  onDownloadPdf: (peserta: AdminPsikotesPeserta) => Promise<void> | void;
+  onDownloadPdf?: (peserta: AdminPsikotesPeserta) => Promise<void> | void;
   onToggleWaStatus?: (bookingId: string, currentSent?: boolean) => void;
   onReleaseTicket?: (bookingId: string) => Promise<void> | void;
   onAssignPsikolog?: (bookingId: string, idPsikolog: string) => Promise<void> | void;
@@ -106,7 +106,7 @@ export default function ModalDetailPeserta({
     setPdfError(null);
     setIsDownloading(true);
     try {
-      await onDownloadPdf(peserta);
+      await onDownloadPdf?.(peserta);
     } catch (err) {
       console.error("[Admin PDF Download Error]", err);
       setPdfError("Gagal membuat file PDF laporan. Silakan coba lagi.");

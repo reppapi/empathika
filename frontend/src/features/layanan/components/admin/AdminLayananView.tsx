@@ -27,7 +27,7 @@ import {
 } from "../../data/adminLayananData"
 import { layananService } from "@/services/layanan.service"
 import apiClient from "@/lib/axios"
-import TabPaketAsesmen from "@/features/psikotes/components/admin/TabPaketAsesmen"
+import TabPaketAsesmen from "@/features/asesmen/components/admin/TabPaketAsesmen"
 import ClientErrorState from "@/components/shared/ClientErrorState"
 import {
   ActionButtonDetail,

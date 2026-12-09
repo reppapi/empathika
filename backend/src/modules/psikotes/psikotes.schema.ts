@@ -167,25 +167,7 @@ export const createBookingPsikotesSchema = z
 
 export type CreateBookingPsikotesInput = z.infer<typeof createBookingPsikotesSchema>
 
-// ── 8. Verifikasi Tiket Akses Psikotes ──
-export const verifyTicketSchema = z.object({
-  kode_akses: z.string().min(3, 'Kode akses atau nomor transaksi wajib diisi'),
-  no_telepon: z.string().min(6, 'Nomor WhatsApp pembeli wajib diisi'),
-  id_paket: z.string().optional(),
-  id_biro: z.string().optional(),
-  biro_slug: z.string().optional(),
-})
-
-export type VerifyTicketInput = z.infer<typeof verifyTicketSchema>
-
-export interface VerifyTicketRequestContext {
-  origin_biro_slug?: string | null
-  header_biro_slug?: string | null
-  is_main_origin?: boolean
-  has_origin?: boolean
-}
-
-// ── 9. Review Psikolog untuk Asesmen Klinis ──
+// ── 8. Review Psikolog untuk Asesmen Klinis ──
 export const reviewPsikotesQuerySchema = z.object({
   status: z
     .preprocess((val) => {

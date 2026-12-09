@@ -334,40 +334,6 @@ export const psikotesService = {
       .patch<{ success: boolean; message: string }>(`/psikotes/booking/${bookingId}`, payload)
       .then((r) => r.data),
 
-  verifyTicket: (payload: {
-    kode_akses: string
-    no_telepon: string
-    id_paket?: string
-    id_biro?: string
-    biro_slug?: string
-  }) =>
-    apiClient
-      .post<{
-        success: boolean
-        message: string
-        data: {
-          booking_id: string
-          access_token?: string
-          kode_akses: string
-          status_pengerjaan: "BELUM_MULAI" | "SEDANG_MENGERJAKAN" | "MENUNGGU_REVIEW" | "SELESAI" | string
-          test_id: string
-          judul_paket: string
-          nama_pembeli: string
-          peserta?: {
-            nama_lengkap: string
-            usia?: number | null
-            jenis_kelamin?: string | null
-          } | null
-          hasil_tes?: {
-            id: string
-            total_skor: number
-            tanggal_selesai: string
-          } | null
-          redirect_url: string
-        }
-      }>("/psikotes/verify-ticket", payload)
-      .then((r) => r.data),
-
   getHasilByBooking: (bookingId: string, accessToken?: string | null) =>
     apiClient
       .get<{

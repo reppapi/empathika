@@ -13,7 +13,7 @@ import { psikotesService } from "@/services/psikotes.service"
 import { layananService } from "@/services/layanan.service"
 import { useTenantContext } from "@/context/TenantContext"
 import ClientErrorState from "@/components/shared/ClientErrorState"
-import AsesmenKatalogSection from "./AsesmenKatalogSection"
+import AsesmenKatalogSection from "@/features/asesmen/components/client/AsesmenKatalogSection"
 
 export default function LayananClient({ initialCategory }: { initialCategory?: string }) {
   const { isBiro, biroProfile, withBiro } = useTenantContext()
