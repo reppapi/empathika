@@ -558,34 +558,29 @@ export default function PsikotesHasilGratisClient({ params }: { params: { testId
           <div className="space-y-5">
             {/* Dampak terhadap Fungsi Psikososial (Tidak dijumlahkan ke skor 0-60) */}
             {catsFungsi && (
-              <div className="bg-white rounded-3xl border border-purple-100 p-6 shadow-sm space-y-3">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-[11px] font-bold uppercase tracking-wider text-[#561269]">
-                      Dampak terhadap Fungsi Psikososial
-                    </p>
-                    <p className="text-xs text-gray-500 mt-0.5">
-                      Evaluasi sejauh mana masalah yang dihadapi memengaruhi 5 area kehidupan anak sehari-hari.
-                    </p>
-                  </div>
-                  <span className="px-3 py-1 rounded-full text-xs font-bold bg-amber-50 text-amber-800 border border-amber-200">
-                    {catsFungsi.totalTerganggu} dari 5 Area Terganggu
-                  </span>
+              <div className="bg-white rounded-2xl border border-gray-200 p-5 sm:p-6 shadow-2xs space-y-4">
+                <div className="space-y-1">
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-gray-800">
+                    Dampak terhadap Fungsi Psikososial
+                  </h3>
+                  <p className="text-xs text-gray-500 leading-relaxed">
+                    Evaluasi sejauh mana masalah yang dihadapi memengaruhi 5 area kehidupan anak sehari-hari.
+                  </p>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
+                <div className="divide-y divide-gray-100 border-t border-gray-100">
                   {catsFungsi.rincian?.map((r: any, idx: number) => (
                     <div
                       key={idx}
-                      className={`p-3 rounded-xl border flex items-center justify-between text-xs font-medium ${
-                        r.terganggu
-                          ? "bg-rose-50/70 border-rose-200 text-rose-900"
-                          : "bg-emerald-50/50 border-emerald-200 text-emerald-800"
-                      }`}
+                      className="py-3 first:pt-3 last:pb-1 flex items-center justify-between gap-4 text-xs sm:text-sm"
                     >
-                      <span>{r.nama}</span>
-                      <span className="font-bold px-2 py-0.5 rounded text-[11px]">
-                        {r.terganggu ? "Terganggu (Ya)" : "Tidak"}
+                      <span className="font-medium text-gray-900">{r.nama}</span>
+                      <span
+                        className={`shrink-0 text-xs font-semibold ${
+                          r.terganggu ? "text-rose-700" : "text-gray-500"
+                        }`}
+                      >
+                        {r.terganggu ? "Terganggu" : "Tidak Terganggu"}
                       </span>
                     </div>
                   ))}
