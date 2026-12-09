@@ -23,6 +23,8 @@ import {
   Phone,
   Package,
   CreditCard,
+  Download,
+  AlertTriangle,
 } from "lucide-react";
 import { psikotesService } from "@/services/psikotes.service";
 import { biroAdminService } from "@/services/biro.service";
@@ -334,6 +336,83 @@ export default function TabPesertaPsikotes({
       : defaultSelesai;
   };
 
+  // Data peserta yang berusia 83–90 hari (peringatan H-7 sebelum auto-purge 90 hari)
+  const expiringSoonPeserta = useMemo(() => {
+    const now = Date.now();
+    const DAY_MS = 24 * 60 * 60 * 1000;
+    return scopedPesertaList.filter((p) => {
+      const refRaw = (p.hasil as any)?.tanggal_selesai || p.rawTanggal || p.tanggal;
+      if (!refRaw) return false;
+      const t = new Date(refRaw).getTime();
+      if (isNaN(t)) return false;
+      const ageDays = Math.floor((now - t) / DAY_MS);
+      return ageDays >= 83 && ageDays <= 90;
+    });
+  }, [scopedPesertaList]);
+
+  const handleExportCsv = (rows: AdminPsikotesPeserta[], filenamePrefix: string) => {
+    if (!rows.length) return;
+    const escapeCell = (val: unknown) => {
+      const str = String(val ?? "").replace(/"/g, '""');
+      return `"${str}"`;
+    };
+    const headers = [
+      "No",
+      "Nama Peserta",
+      "No WhatsApp",
+      "Paket Tes",
+      "Waktu Pengerjaan",
+      "Status",
+      "Nominal",
+      "Metode Pembayaran",
+      "Psikolog",
+      "Asal Biro",
+      "Catatan",
+    ];
+    const csvRows = rows.map((p, idx) => {
+      const rawDate = p.rawTanggal || p.tanggal;
+      const d = new Date(rawDate);
+      const formattedTime = !isNaN(d.getTime())
+        ? `${d.toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" })} ${d.toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" })} WIB`
+        : p.tanggal || "-";
+      const statusLabel = isPesertaSelesai(p) ? "Selesai" : "Belum Selesai";
+      const nama = p.peserta?.nama_lengkap || p.nama || "-";
+      const phone = p.noHp || p.noHpPemesan || "-";
+      const rawP = p as any;
+      const nominal = rawP.transaksi?.total ?? rawP.harga ?? "";
+      const metode = rawP.transaksi?.metode_pembayaran || "-";
+      const psikolog = p.psikolog?.nama_gelar || p.psikolog?.nama || "-";
+      const biro = p.namaBiro || "Empathika (Pusat)";
+      const catatan = rawP.catatan || "-";
+      return [
+        idx + 1,
+        nama,
+        phone,
+        p.paket || "-",
+        formattedTime,
+        statusLabel,
+        nominal,
+        metode,
+        psikolog,
+        biro,
+        catatan,
+      ]
+        .map(escapeCell)
+        .join(",");
+    });
+    const csvContent = "\uFEFF" + [headers.map(escapeCell).join(","), ...csvRows].join("\r\n");
+    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    const todayStr = new Date().toISOString().slice(0, 10);
+    link.href = url;
+    link.setAttribute("download", `${filenamePrefix}-${todayStr}.csv`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+  };
+
   const columns: ColumnDef<AdminPsikotesPeserta>[] = [
     {
       key: "no",
@@ -477,10 +556,10 @@ export default function TabPesertaPsikotes({
     <AdminTableContainer>
 
       {/* 3. Kontrol Filter Dropdown & Pencarian */}
-      <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 mb-4">
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 flex-1 flex-wrap">
+      <div className="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-2.5 mb-4">
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 min-w-0">
           {/* Dropdown Filter per Paket Psikotes */}
-          <div className="relative w-full sm:w-56">
+          <div className="relative w-full sm:w-48">
             <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-gray-400">
               <Filter className="w-3.5 h-3.5 text-gray-400" />
             </div>
@@ -504,7 +583,7 @@ export default function TabPesertaPsikotes({
           </div>
 
           {/* Filter Rentang Tanggal */}
-          <div className="relative w-full sm:w-44">
+          <div className="relative w-full sm:w-38">
             <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-gray-400">
               <Calendar className="w-3.5 h-3.5 text-gray-400" />
             </div>
@@ -526,9 +605,9 @@ export default function TabPesertaPsikotes({
           </div>
         </div>
 
-        <div className="flex items-center gap-2.5 w-full lg:w-auto">
+        <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 w-full xl:w-auto shrink-0">
           {/* Kolom Pencarian Nama / No. WA */}
-          <div className="w-full sm:w-64">
+          <div className="w-full sm:flex-1 xl:w-52 xl:flex-none">
             <AdminSearchInput
               placeholder="Cari nama atau No. WA..."
               value={searchQuery}
@@ -536,6 +615,26 @@ export default function TabPesertaPsikotes({
               className="!w-full lg:!w-full"
             />
           </div>
+          <button
+            type="button"
+            onClick={() => handleExportCsv(filteredPeserta, "peserta-psikotes")}
+            disabled={filteredPeserta.length === 0}
+            title="Export data peserta sesuai filter aktif ke CSV"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl border border-gray-200 bg-white text-gray-700 hover:text-[#561269] hover:bg-purple-50 hover:border-purple-200 text-xs font-bold shadow-2xs transition-all active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer shrink-0"
+          >
+            <Download className="w-3.5 h-3.5" />
+            <span>Export CSV</span>
+          </button>
+          {!isBiroContext && paidPaketList.length > 0 && (
+            <button
+              type="button"
+              onClick={handleOpenAddModal}
+              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#EAB308] hover:bg-[#CA8A04] text-gray-950 text-xs font-bold transition shadow-xs cursor-pointer shrink-0"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              <span>Tambah Peserta</span>
+            </button>
+          )}
           {onRefresh && (
             <button
               type="button"
@@ -546,16 +645,6 @@ export default function TabPesertaPsikotes({
               className="p-2.5 rounded-full border border-gray-200 bg-white text-gray-600 hover:text-[#561269] hover:bg-purple-50 hover:border-purple-200 shadow-2xs transition-all active:scale-95 disabled:opacity-50 cursor-pointer shrink-0"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? "animate-spin text-[#561269]" : ""}`} />
-            </button>
-          )}
-          {!isBiroContext && paidPaketList.length > 0 && (
-            <button
-              type="button"
-              onClick={handleOpenAddModal}
-              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#EAB308] hover:bg-[#CA8A04] text-gray-950 text-xs font-bold transition shadow-xs cursor-pointer shrink-0"
-            >
-              <Plus className="w-3.5 h-3.5" />
-              <span>Tambah Peserta</span>
             </button>
           )}
         </div>
@@ -596,6 +685,25 @@ export default function TabPesertaPsikotes({
           Selesai
         </button>
       </div>
+
+      {expiringSoonPeserta.length > 0 && (
+        <div className="mb-4 p-3.5 rounded-xl bg-amber-50 border border-amber-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-start sm:items-center gap-2.5 text-amber-900">
+            <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5 sm:mt-0" />
+            <p className="text-xs font-medium">
+              Ada <span className="font-bold">{expiringSoonPeserta.length}</span> data peserta yang akan dihapus otomatis dalam ≤ 7 hari (batas retensi 90 hari).
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => handleExportCsv(expiringSoonPeserta, "arsip-peserta-psikotes-h7")}
+            className="inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold transition shadow-2xs cursor-pointer shrink-0"
+          >
+            <Download className="w-3.5 h-3.5" />
+            <span>Download CSV Arsip</span>
+          </button>
+        </div>
+      )}
 
       <AdminDataTable
         columns={columns}
