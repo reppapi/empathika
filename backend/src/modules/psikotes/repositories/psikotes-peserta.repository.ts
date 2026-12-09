@@ -1,5 +1,9 @@
 /** Sub-repository pencarian peserta dan manajemen retensi berkala data psikotes */
 import { type PrismaClient } from '@prisma/client'
+import {
+  getSemesterPurgeCutoffWib,
+  purgeExpiredPsikotesData as runSemesterPurge,
+} from './retensi-psikotes.helper'
 import type { PesertaQueryInput } from '../psikotes.schema'
 import { formatIndonesianPhone } from '../../../utils'
 import { determineKategoriPeserta } from './peserta-kategori.helper'
@@ -9,9 +13,9 @@ export class PsikotesPesertaRepository {
 
   async findPeserta(params?: PesertaQueryInput) {
 
-    const cutoffDate = new Date(Date.now() - 90 * 24 * 60 * 60 * 1000)
+    const cutoffDate = getSemesterPurgeCutoffWib()
 
-    // Filter retensi 3 bulan (90 hari):
+    // Filter retensi periode 6 bulanan (Jan–Jun & Jul–Des, dengan masa tenggang 3 hari):
     // - Jika sudah selesai tes: tanggal_selesai >= cutoffDate
     // - Jika belum selesai tes: createdAt >= cutoffDate
     const nonExpiredFilter = {
@@ -419,59 +423,13 @@ export class PsikotesPesertaRepository {
   }
 
   /**
-   * Pembersihan berkala (Hard Delete / Auto-purge) data pengerjaan psikotes, tiket akses, dan peserta berbayar
-   * yang usianya telah melewati batas masa berlaku 3 bulan (90 hari).
-   * - Tes Selesai: dihitung 90 hari sejak tanggal_selesai hasil tes.
-   * - Tiket Belum Selesai / Kedaluwarsa: dihitung 90 hari sejak createdAt booking.
+   * Pembersihan berkala (Hard Delete / Auto-purge) data pengerjaan psikotes berbayar
+   * per periode 6 bulanan (Jan–Jun & Jul–Des) setelah masa tenggang 3 hari (1–3 Jan & 1–3 Jul).
    * Menghapus secara permanen record hasil_tes, peserta_psikotes, jawaban_psikotes, dan booking_psikotes.
    */
 
-  async purgeExpiredPsikotesData(daysOld: number = 90) {
-    try {
-      if (
-        typeof this.prisma?.bookingPsikotes?.findMany !== 'function' ||
-        typeof this.prisma?.$transaction !== 'function'
-      ) {
-        return { deletedCount: 0 }
-      }
-
-      const cutoffDate = new Date(Date.now() - daysOld * 24 * 60 * 60 * 1000)
-
-      const expiredBookings = await this.prisma.bookingPsikotes.findMany({
-        where: {
-          paket: { jenis_akses: 'BERBAYAR' },
-          OR: [
-            {
-              hasil_tes: {
-                tanggal_selesai: { lt: cutoffDate },
-              },
-            },
-            {
-              hasil_tes: null,
-              createdAt: { lt: cutoffDate },
-            },
-          ],
-        },
-        select: { id: true },
-      })
-
-      if (expiredBookings.length === 0) {
-        return { deletedCount: 0 }
-      }
-
-      const bookingIds = expiredBookings.map((b) => b.id)
-
-      return await this.prisma.$transaction(async (tx) => {
-        await tx.hasilTes.deleteMany({ where: { id_booking: { in: bookingIds } } })
-        await tx.pesertaPsikotes.deleteMany({ where: { id_booking: { in: bookingIds } } })
-        await tx.jawabanPsikotes.deleteMany({ where: { id_booking: { in: bookingIds } } })
-        const res = await tx.bookingPsikotes.deleteMany({ where: { id: { in: bookingIds } } })
-        return { deletedCount: res.count }
-      }, { maxWait: 10000, timeout: 25000 })
-    } catch (err) {
-      console.error('[purgeExpiredPsikotesData] Gagal membersihkan data psikotes kedaluwarsa:', err)
-      return { deletedCount: 0 }
-    }
+  async purgeExpiredPsikotesData() {
+    return runSemesterPurge(this.prisma)
   }
 
   /**

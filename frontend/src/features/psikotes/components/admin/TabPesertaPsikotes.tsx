@@ -336,19 +336,58 @@ export default function TabPesertaPsikotes({
       : defaultSelesai;
   };
 
-  // Data peserta yang berusia 83–90 hari (peringatan H-7 sebelum auto-purge 90 hari)
+  // Info periode arsip 6 bulanan saat masa tenggang 3 hari (1–3 Jan & 1–3 Jul WIB)
+  const graceArchiveInfo = useMemo(() => {
+    const wibMs = Date.now() + 7 * 60 * 60 * 1000;
+    const wib = new Date(wibMs);
+    const year = wib.getUTCFullYear();
+    const month = wib.getUTCMonth() + 1;
+    const day = wib.getUTCDate();
+
+    if (month === 1 && day <= 3) {
+      return {
+        periodKey: `${year - 1}-S2`,
+        periodLabel: `Juli – Desember ${year - 1}`,
+        purgeDateLabel: `4 Januari ${year}`,
+        startMs: new Date(`${year - 1}-07-01T00:00:00.000+07:00`).getTime(),
+        endMs: new Date(`${year}-01-01T00:00:00.000+07:00`).getTime(),
+      };
+    }
+
+    if (month === 7 && day <= 3) {
+      return {
+        periodKey: `${year}-S1`,
+        periodLabel: `Januari – Juni ${year}`,
+        purgeDateLabel: `4 Juli ${year}`,
+        startMs: new Date(`${year}-01-01T00:00:00.000+07:00`).getTime(),
+        endMs: new Date(`${year}-07-01T00:00:00.000+07:00`).getTime(),
+      };
+    }
+
+    return null;
+  }, []);
+
+  const [archiveBannerDismissed, setArchiveBannerDismissed] = useState<boolean>(() => {
+    if (typeof window === "undefined" || !graceArchiveInfo) return false;
+    return localStorage.getItem(`empathika_psikotes_archive_exported_${graceArchiveInfo.periodKey}`) === "1";
+  });
+
+  // Data peserta berbayar/premium periode sebelumnya yang akan dihapus otomatis setelah masa tenggang 3 hari
   const expiringSoonPeserta = useMemo(() => {
-    const now = Date.now();
-    const DAY_MS = 24 * 60 * 60 * 1000;
-    return scopedPesertaList.filter((p) => {
+    if (!graceArchiveInfo) return [];
+    return pesertaList.filter((p) => {
+      const isBerbayar = p.jenisAkses === "Berbayar" && p.nama !== "Tamu Anonim";
+      if (!isBerbayar) return false;
+      if (isBiroContext && (!p.is_biro || p.namaBiro === "Empathika (Pusat)")) {
+        return false;
+      }
       const refRaw = (p.hasil as any)?.tanggal_selesai || p.rawTanggal || p.tanggal;
       if (!refRaw) return false;
       const t = new Date(refRaw).getTime();
       if (isNaN(t)) return false;
-      const ageDays = Math.floor((now - t) / DAY_MS);
-      return ageDays >= 83 && ageDays <= 90;
+      return t >= graceArchiveInfo.startMs && t < graceArchiveInfo.endMs;
     });
-  }, [scopedPesertaList]);
+  }, [pesertaList, isBiroContext, graceArchiveInfo]);
 
   const handleExportCsv = (rows: AdminPsikotesPeserta[], filenamePrefix: string) => {
     if (!rows.length) return;
@@ -686,22 +725,39 @@ export default function TabPesertaPsikotes({
         </button>
       </div>
 
-      {expiringSoonPeserta.length > 0 && (
+      {graceArchiveInfo && !archiveBannerDismissed && expiringSoonPeserta.length > 0 && (
         <div className="mb-4 p-3.5 rounded-xl bg-amber-50 border border-amber-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-start sm:items-center gap-2.5 text-amber-900">
             <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5 sm:mt-0" />
             <p className="text-xs font-medium">
-              Ada <span className="font-bold">{expiringSoonPeserta.length}</span> data peserta yang akan dihapus otomatis dalam ≤ 7 hari (batas retensi 90 hari).
+              Ada <span className="font-bold">{expiringSoonPeserta.length}</span> data peserta periode <span className="font-bold">{graceArchiveInfo.periodLabel}</span> yang akan dihapus otomatis mulai <span className="font-bold">{graceArchiveInfo.purgeDateLabel}</span>.
             </p>
           </div>
-          <button
-            type="button"
-            onClick={() => handleExportCsv(expiringSoonPeserta, "arsip-peserta-psikotes-h7")}
-            className="inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold transition shadow-2xs cursor-pointer shrink-0"
-          >
-            <Download className="w-3.5 h-3.5" />
-            <span>Download CSV Arsip</span>
-          </button>
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => {
+                handleExportCsv(expiringSoonPeserta, `arsip-peserta-psikotes-${graceArchiveInfo.periodKey}`);
+                if (typeof window !== "undefined") {
+                  localStorage.setItem(`empathika_psikotes_archive_exported_${graceArchiveInfo.periodKey}`, "1");
+                }
+                setArchiveBannerDismissed(true);
+              }}
+              className="inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold transition shadow-2xs cursor-pointer"
+            >
+              <Download className="w-3.5 h-3.5" />
+              <span>Download CSV Arsip</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setArchiveBannerDismissed(true)}
+              aria-label="Tutup peringatan"
+              title="Tutup sementara"
+              className="p-1.5 rounded-lg text-amber-700 hover:bg-amber-100 transition cursor-pointer"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          </div>
         </div>
       )}
 
