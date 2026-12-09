@@ -120,11 +120,6 @@ export class PsikotesPesertaRepository {
         where: {
           paket: { is: { jenis_akses: 'GRATIS' } },
           hasil_tes: { isNot: null },
-          client: {
-            is: {
-              nama: { not: 'Tamu Anonim' },
-            },
-          },
           ...(biroFilter.length > 0 ? { AND: biroFilter } : {}),
         },
       }),
