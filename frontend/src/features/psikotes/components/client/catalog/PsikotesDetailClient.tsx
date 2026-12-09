@@ -318,9 +318,6 @@ export default function PsikotesDetailClient({ params }: { params: { testId: str
     paidPackageName: "Laporan Hasil Psikotes Lengkap (PDF)",
   };
 
-  const biroParam = slug ? `&biro=${encodeURIComponent(slug)}` : "";
-  const checkoutUrl = `/psikotes/checkout?testId=${params.testId}&judul=${encodeURIComponent(data.title)}&harga=${encodeURIComponent(data.formattedPrice)}&kategori=Psikotes&bannerUrl=${encodeURIComponent(data.image)}${biroParam}`;
-
   return (
     <div className="w-full font-sans bg-[#f8f9fa] pt-24 sm:pt-28 pb-24">
       {/* MAIN CONTENT AREA — Banner 16:9 di Tengah */}

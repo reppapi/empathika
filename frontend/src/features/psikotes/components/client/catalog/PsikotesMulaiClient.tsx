@@ -14,7 +14,6 @@ import {
   WifiOff,
   RefreshCw,
 } from "lucide-react";
-import PsikotesFormIdentitas, { type IdentityData } from "./PsikotesFormIdentitas";
 import { navigateToPsikotesHasil } from "@/features/psikotes/utils/navigationHistory";
 import {
   isCATS as checkCATS,
@@ -58,37 +57,6 @@ function cleanOptionText(text: string, isMcmiTest?: boolean): string {
   return text;
 }
 
-// Helper pengecekan kelengkapan data identitas peserta berbayar
-const isIdentityFullyCompleted = (data: IdentityData) => {
-  const numUmur = parseInt(data.umur || "", 10);
-  const isUnderAge = !isNaN(numUmur) && numUmur > 0 && numUmur < 18;
-
-  if (isUnderAge) {
-    return Boolean(
-      data.nama?.trim() &&
-      data.tempatLahir?.trim() &&
-      data.tanggalLahir?.trim() &&
-      data.umur?.trim() &&
-      data.jenisKelamin?.trim() &&
-      data.namaOrangTua?.trim() &&
-      data.noTeleponOrangTua?.trim() &&
-      data.pendidikan?.trim()
-    );
-  }
-
-  return Boolean(
-    data.nama?.trim() &&
-    data.noTelepon?.trim() &&
-    data.tempatLahir?.trim() &&
-    data.tanggalLahir?.trim() &&
-    data.status?.trim() &&
-    data.umur?.trim() &&
-    data.jenisKelamin?.trim() &&
-    data.pekerjaan?.trim() &&
-    data.pendidikan?.trim()
-  );
-};
-
 export default function PsikotesMulaiClient({ params }: { params: { testId: string } }) {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -100,22 +68,6 @@ export default function PsikotesMulaiClient({ params }: { params: { testId: stri
   const [localError, setLocalError] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [submitError, setSubmitError] = useState<string | null>(null);
-  // State Identitas Peserta Khusus Paket Berbayar (DASS-42 / Berbayar)
-  const [identityData, setIdentityData] = useState<IdentityData>({
-    nama: "",
-    noTelepon: "",
-    tempatLahir: "",
-    tanggalLahir: "",
-    status: "",
-    umur: "",
-    jenisKelamin: "",
-    pekerjaan: "",
-    pendidikan: "",
-    namaOrangTua: "",
-    noTeleponOrangTua: "",
-    persetujuanWali: false,
-  });
-  const [isIdentityCompleted, setIsIdentityCompleted] = useState(false);
   // State Pertanyaan Tambahan (Functional Impairment) khusus GAD-7 & PHQ-9 (Wajib dideklarasikan di top-level hooks)
   const [isAtFunctionalStep, setIsAtFunctionalStep] = useState(false);
   const [functionalAnswer, setFunctionalAnswer] = useState<number | null>(null);
@@ -315,68 +267,6 @@ export default function PsikotesMulaiClient({ params }: { params: { testId: stri
     params.testId === "e0e97a5d-4bea-466e-aa8c-2cff1345b2fa"
   );
 
-  // Paket berbayar dilaksanakan secara offline, sehingga halaman pengerjaan online hanya untuk psikotes gratis
-  const isPaidFlow = false;
-
-  // 0. Pastikan form identitas kosong saat baru masuk (hanya pulihkan jika refresh di tengah sesi yang sama)
-  useEffect(() => {
-    const emptyData: IdentityData = {
-      nama: "",
-      noTelepon: "",
-      tempatLahir: "",
-      tanggalLahir: "",
-      status: "",
-      umur: "",
-      jenisKelamin: "",
-      pekerjaan: "",
-      pendidikan: "",
-      namaOrangTua: "",
-      noTeleponOrangTua: "",
-      persetujuanWali: false,
-    };
-
-    try {
-      const rawSession = sessionStorage.getItem(`empathika_psikotes_progress_${params.testId}`);
-      const currentOrderId = searchParams.get("orderId");
-      if (rawSession) {
-        const parsedSession = JSON.parse(rawSession);
-        const sameOrder =
-          !currentOrderId || !parsedSession?.orderId || parsedSession.orderId === currentOrderId;
-
-        if (sameOrder && parsedSession?.identityCompleted) {
-          const raw = localStorage.getItem("empathika_peserta_psikotes");
-          if (raw) {
-            const parsed = JSON.parse(raw);
-            if (parsed.tempatLahir && parsed.tanggalLahir && parsed.nama) {
-              const restoredData: IdentityData = {
-                nama: parsed.nama || "",
-                noTelepon: parsed.noTelepon || parsed.no_telepon || parsed.whatsapp || "",
-                tempatLahir: parsed.tempatLahir || "",
-                tanggalLahir: parsed.tanggalLahir || "",
-                status: parsed.status || "",
-                umur: parsed.umur ? String(parsed.umur) : "",
-                jenisKelamin: parsed.jenisKelamin || "",
-                pekerjaan: parsed.pekerjaan || "",
-                pendidikan: parsed.pendidikan || "",
-                namaOrangTua: parsed.namaOrangTua || parsed.nama_orang_tua || "",
-                noTeleponOrangTua: parsed.noTeleponOrangTua || parsed.no_telepon_orang_tua || "",
-                persetujuanWali: Boolean(parsed.persetujuanWali ?? false),
-              };
-              if (isIdentityFullyCompleted(restoredData)) {
-                setIdentityData(restoredData);
-                setIsIdentityCompleted(true);
-                return;
-              }
-            }
-          }
-        }
-      }
-    } catch {}
-
-    setIdentityData(emptyData);
-    setIsIdentityCompleted(false);
-  }, [params.testId, searchParams]);
-
   // 1. Session Recovery: Pulihkan progres jika halaman tidak sengaja ter-refresh
   useEffect(() => {
     if (questions.length === 0) return;
@@ -388,14 +278,6 @@ export default function PsikotesMulaiClient({ params }: { params: { testId: stri
         // Jika terdapat orderId di URL namun berbeda dari orderId sesi sebelumnya, bersihkan sesi lama
         if (currentOrderId && saved.orderId && saved.orderId !== currentOrderId) {
           sessionStorage.removeItem(`empathika_psikotes_progress_${params.testId}`);
-          setIsIdentityCompleted(false);
-          return;
-        }
-
-        // Pada paket berbayar, jika data identitas belum lengkap, jangan pulihkan progres jawaban
-        const isCompleted = isIdentityFullyCompleted(identityData);
-        if (isPaidFlow && !isCompleted) {
-          setIsIdentityCompleted(false);
           return;
         }
 
@@ -442,18 +324,15 @@ export default function PsikotesMulaiClient({ params }: { params: { testId: stri
           ) {
             setActiveDualSection(saved.activeDualSection);
           }
-          if (typeof saved.identityCompleted === "boolean" && isCompleted) {
-            setIsIdentityCompleted(saved.identityCompleted);
-          }
         }
       }
     } catch {}
-  }, [params.testId, questions.length, setAnswers, setCurrentIndex, searchParams, isPaidFlow, identityData]);
+  }, [params.testId, questions.length, setAnswers, setCurrentIndex, searchParams]);
 
   // 2. Simpan progres sementara ke sessionStorage
   useEffect(() => {
     if (questions.length === 0) return;
-    if (Object.keys(answers).length === 0 && !isAtFunctionalStep && !isIdentityCompleted) return;
+    if (Object.keys(answers).length === 0 && !isAtFunctionalStep) return;
     try {
       sessionStorage.setItem(
         `empathika_psikotes_progress_${params.testId}`,
@@ -470,7 +349,6 @@ export default function PsikotesMulaiClient({ params }: { params: { testId: stri
           chociAnakSubmitted,
           chociOrtuSubmitted,
           activeDualSection,
-          identityCompleted: isIdentityCompleted,
         })
       );
     } catch {}
@@ -479,7 +357,6 @@ export default function PsikotesMulaiClient({ params }: { params: { testId: stri
     currentIndex,
     functionalAnswer,
     isAtFunctionalStep,
-    isIdentityCompleted,
     catsPeristiwaLainnya,
     catsPeristiwaPalingMengganggu,
     catsShowDistressPrompt,
@@ -754,8 +631,6 @@ export default function PsikotesMulaiClient({ params }: { params: { testId: stri
         : isPHQ || isGAD || isCDI
         ? "Dalam 2 minggu terakhir, seberapa sering kamu:"
         : "Pilihlah opsi yang paling menggambarkan kondisimu:");
-
-  const shouldShowIdentityForm = isPaidFlow && !isIdentityCompleted;
 
   const isLastQuestion = currentIndex === totalQuestions - 1;
 
@@ -1134,50 +1009,28 @@ export default function PsikotesMulaiClient({ params }: { params: { testId: stri
     let pesertaEmail = "";
 
     try {
-      // Ambil data diri peserta:
       // Pada psikotes gratis, peserta tidak mengisi formulir identitas (anonim).
-      // Data diri hanya diambil jika paket berbayar dari pendaftaran / formulir identitas peserta.
-      if (isPaidFlow) {
-        pesertaNama = identityData.nama.trim();
-        pesertaWa = identityData.noTelepon?.trim() || "";
-        pesertaEmail = searchParams.get("email") || "";
+      pesertaNama = searchParams.get("nama") || "";
+      pesertaWa = searchParams.get("whatsapp") || searchParams.get("no_telepon") || "";
+      pesertaEmail = searchParams.get("email") || "";
 
-        if (!pesertaNama || !pesertaWa) {
-          try {
-            const raw = localStorage.getItem("empathika_peserta_psikotes");
-            if (raw) {
-              const parsed = JSON.parse(raw);
-              if (!pesertaNama && parsed.nama) pesertaNama = parsed.nama;
-              if (!pesertaWa && (parsed.noTelepon || parsed.no_telepon || parsed.whatsapp)) {
-                pesertaWa = parsed.noTelepon || parsed.no_telepon || parsed.whatsapp;
-              }
-              if (!pesertaEmail && parsed.email) pesertaEmail = parsed.email;
-            }
-          } catch {}
-        }
-      } else {
-        pesertaNama = searchParams.get("nama") || "";
-        pesertaWa = searchParams.get("whatsapp") || searchParams.get("no_telepon") || "";
-        pesertaEmail = searchParams.get("email") || "";
+      if (!pesertaNama || !pesertaWa || !pesertaEmail) {
+        try {
+          const raw = localStorage.getItem("empathika_peserta_psikotes");
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (!pesertaNama && parsed.nama) pesertaNama = parsed.nama;
+            if (!pesertaWa && (parsed.no_telepon || parsed.whatsapp)) pesertaWa = parsed.no_telepon || parsed.whatsapp;
+            if (!pesertaEmail && parsed.email) pesertaEmail = parsed.email;
+          }
+        } catch {}
+      }
 
-        if (!pesertaNama || !pesertaWa || !pesertaEmail) {
-          try {
-            const raw = localStorage.getItem("empathika_peserta_psikotes");
-            if (raw) {
-              const parsed = JSON.parse(raw);
-              if (!pesertaNama && parsed.nama) pesertaNama = parsed.nama;
-              if (!pesertaWa && (parsed.no_telepon || parsed.whatsapp)) pesertaWa = parsed.no_telepon || parsed.whatsapp;
-              if (!pesertaEmail && parsed.email) pesertaEmail = parsed.email;
-            }
-          } catch {}
-        }
-
-        // Fallback dari user yang sedang login jika bukan akun admin
-        const authUser = useAuthStore.getState().user;
-        if (authUser && authUser.role !== "ADMIN" && (authUser as any).role !== "admin") {
-          if (!pesertaNama && authUser.name) pesertaNama = authUser.name;
-          if (!pesertaEmail && authUser.email) pesertaEmail = authUser.email;
-        }
+      // Fallback dari user yang sedang login jika bukan akun admin
+      const authUser = useAuthStore.getState().user;
+      if (authUser && authUser.role !== "ADMIN" && (authUser as any).role !== "admin") {
+        if (!pesertaNama && authUser.name) pesertaNama = authUser.name;
+        if (!pesertaEmail && authUser.email) pesertaEmail = authUser.email;
       }
 
       // Validasi integritas butir soal: tidak boleh ada submit jika data soal kosong
@@ -1198,11 +1051,6 @@ export default function PsikotesMulaiClient({ params }: { params: { testId: stri
       });
 
       const bookingIdParam = searchParams.get("bookingId") || searchParams.get("orderId") || undefined;
-      const parsedUmur = identityData.umur ? parseInt(identityData.umur, 10) : undefined;
-      const isUnderAge = !isNaN(Number(parsedUmur)) && Number(parsedUmur) < 18;
-      const calculatedKategori = !isNaN(Number(parsedUmur))
-        ? (Number(parsedUmur) < 12 ? "ANAK" : Number(parsedUmur) <= 17 ? "REMAJA" : "DEWASA")
-        : undefined;
 
       const res = await psikotesService.submitJawaban(params.testId, {
         jawaban: jawabanPayload,
@@ -1217,36 +1065,13 @@ export default function PsikotesMulaiClient({ params }: { params: { testId: stri
         id_biro: biroProfile?.id || undefined,
         orderId: searchParams.get("orderId") || undefined,
         kode_akses: searchParams.get("orderId") || undefined,
-        nama: isPaidFlow ? (identityData.nama.trim() || pesertaNama || undefined) : (pesertaNama || undefined),
-        no_telepon: isPaidFlow
-          ? (isUnderAge
-              ? (identityData.noTeleponOrangTua?.trim() || identityData.noTelepon?.trim() || pesertaWa || undefined)
-              : (identityData.noTelepon?.trim() || pesertaWa || undefined))
-          : (pesertaWa || undefined),
+        nama: pesertaNama || undefined,
+        no_telepon: pesertaWa || undefined,
         email: pesertaEmail || undefined,
-        peserta: isPaidFlow
-          ? {
-              nama_lengkap: identityData.nama.trim() || pesertaNama || "Peserta Psikotes",
-              no_telepon: identityData.noTelepon?.trim() || undefined,
-              nama_orang_tua: isUnderAge ? (identityData.namaOrangTua?.trim() || undefined) : undefined,
-              no_telepon_orang_tua: isUnderAge ? (identityData.noTeleponOrangTua?.trim() || undefined) : undefined,
-              tempat_lahir: identityData.tempatLahir.trim() || undefined,
-              tanggal_lahir: identityData.tanggalLahir.trim() || undefined,
-              status_pernikahan: !isUnderAge ? (identityData.status.trim() || undefined) : undefined,
-              usia: !isNaN(Number(parsedUmur)) ? Number(parsedUmur) : undefined,
-              kategori_peserta: calculatedKategori,
-              jenis_kelamin: identityData.jenisKelamin.trim() || undefined,
-              pekerjaan: !isUnderAge ? (identityData.pekerjaan.trim() || undefined) : undefined,
-              pendidikan: identityData.pendidikan.trim() || undefined,
-              persetujuan_wali: isUnderAge ? Boolean(identityData.persetujuanWali) : undefined,
-            }
-          : undefined,
-        klien: (pesertaNama || (isPaidFlow && identityData.nama)) ? {
-          nama: (isPaidFlow ? identityData.nama.trim() : pesertaNama) || undefined,
-          no_telepon: (isPaidFlow ? (identityData.noTelepon?.trim() || pesertaWa) : pesertaWa) || undefined,
+        klien: pesertaNama ? {
+          nama: pesertaNama,
+          no_telepon: pesertaWa || undefined,
           email: pesertaEmail || undefined,
-          usia: !isNaN(Number(parsedUmur)) ? Number(parsedUmur) : undefined,
-          jenis_kelamin: identityData.jenisKelamin.trim() || undefined,
         } : undefined,
       });
 
@@ -1318,42 +1143,10 @@ export default function PsikotesMulaiClient({ params }: { params: { testId: stri
           sessionStorage.removeItem(`empathika_psikotes_progress_${params.testId}`);
         } catch {}
 
-        if (isPaidFlow) {
-          query.set("paket", "berbayar");
-          const rawBooking = searchParams.get("bookingId") || searchParams.get("orderId");
-          const canonicalBookingId = res.data.id_booking || rawBooking || "";
-          if (canonicalBookingId) {
-            query.set("bookingId", canonicalBookingId);
-            try {
-              localStorage.setItem(`empathika_psikotes_done_${canonicalBookingId}`, canonicalBookingId);
-              if (res.data.access_token) {
-                localStorage.setItem(`empathika_psikotes_token_${canonicalBookingId}`, res.data.access_token);
-                if (rawBooking) {
-                  localStorage.setItem(`empathika_psikotes_token_${rawBooking}`, res.data.access_token);
-                }
-              }
-              if (rawBooking) {
-                localStorage.setItem(`empathika_psikotes_done_${rawBooking}`, canonicalBookingId);
-              }
-            } catch {}
-          }
-          const finalNama = identityData.nama.trim() || pesertaNama;
-          const finalWa = identityData.noTelepon?.trim() || "";
-          if (finalNama) query.set("nama", finalNama);
-          if (finalWa) query.set("whatsapp", finalWa);
-          if (calculatedKategori) query.set("kategori", calculatedKategori);
-          if (!isUnderAge && identityData.status) query.set("status", identityData.status.trim());
-          if (identityData.umur) query.set("umur", identityData.umur.trim());
-          if (identityData.jenisKelamin) query.set("gender", identityData.jenisKelamin.trim());
-          if (!isUnderAge && identityData.pekerjaan) query.set("pekerjaan", identityData.pekerjaan.trim());
-          if (identityData.pendidikan) query.set("pendidikan", identityData.pendidikan.trim());
-          if (pesertaEmail) query.set("email", pesertaEmail);
-        } else {
-          query.set("paket", "gratis");
-          if (pesertaNama) query.set("nama", pesertaNama);
-          if (pesertaWa) query.set("whatsapp", pesertaWa);
-          if (pesertaEmail) query.set("email", pesertaEmail);
-        }
+        query.set("paket", "gratis");
+        if (pesertaNama) query.set("nama", pesertaNama);
+        if (pesertaWa) query.set("whatsapp", pesertaWa);
+        if (pesertaEmail) query.set("email", pesertaEmail);
         didNavigate = true;
         navigateToPsikotesHasil(router, params.testId, `/psikotes/${params.testId}/hasil?${query.toString()}`);
         return;
@@ -1384,7 +1177,6 @@ export default function PsikotesMulaiClient({ params }: { params: { testId: stri
         }
         const tokenParam = existingToken ? `&token=${encodeURIComponent(existingToken)}` : "";
         const isPaidTest = Boolean(
-          isPaidFlow ||
           params.testId === "2fe42061-fbb8-47b3-8c4f-b991e4d04fe2" ||
           params.testId === "e0e97a5d-4bea-466e-aa8c-2cff1345b2fa" ||
           checkDASS(dbData, params.testId) ||
@@ -1588,7 +1380,6 @@ export default function PsikotesMulaiClient({ params }: { params: { testId: stri
   // 4. Keyboard Shortcuts Listener (Desktop: 1-4, A-D, Panah Kiri/Kanan, Enter)
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (shouldShowIdentityForm) return;
       if (isCHOCIDual && activeDualSection === "hub") return;
       if (isLoading || !dbData || questions.length === 0 || hasInvalidOptions) return;
       const targetTag = (e.target as HTMLElement)?.tagName?.toLowerCase();
@@ -1723,18 +1514,6 @@ export default function PsikotesMulaiClient({ params }: { params: { testId: stri
       </div>
     );
   }
-
-  /* Layar Formulir Identitas Peserta (dinonaktifkan sementara / dikomentari)
-  if (shouldShowIdentityForm) {
-    return (
-      <PsikotesFormIdentitas
-        data={identityData}
-        onChange={setIdentityData}
-        onComplete={() => setIsIdentityCompleted(true)}
-      />
-    );
-  }
-  */
 
   // Layar Menu Pemilihan Bagian Asesmen Khusus Multi-Informan CHOCI-R
   if (isCHOCIDual && activeDualSection === "hub") {

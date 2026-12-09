@@ -17,7 +17,6 @@ import {
   buildPesertaReviewSummary,
   isReviewRequiredPaket,
 } from "../../utils/adminPsikotesHelpers";
-import { printLaporanPsikotes } from "../../utils/printLaporanPsikotes";
 import TabPesertaPsikotes from "./TabPesertaPsikotes";
 import JadwalMingguanPsikotes from "./JadwalMingguanPsikotes";
 import TabPaketPsikotes from "./TabPaketPsikotes";
@@ -607,7 +606,6 @@ export default function AdminPsikotesClient({ isBiroContext = false }: AdminPsik
         judulList={judulList}
         psikologList={psikologOptions}
         onClose={() => setSelectedPeserta(null)}
-        onDownloadPdf={(peserta) => printLaporanPsikotes(peserta, judulList)}
         onToggleWaStatus={isBiroContext ? undefined : handleToggleWaStatus}
         onReleaseTicket={isBiroContext ? undefined : handleReleaseTicket}
         onAssignPsikolog={isBiroContext ? undefined : handleAssignPsikolog}
