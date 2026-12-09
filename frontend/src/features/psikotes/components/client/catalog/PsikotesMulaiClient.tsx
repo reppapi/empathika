@@ -1147,6 +1147,17 @@ export default function PsikotesMulaiClient({ params }: { params: { testId: stri
         if (pesertaNama) query.set("nama", pesertaNama);
         if (pesertaWa) query.set("whatsapp", pesertaWa);
         if (pesertaEmail) query.set("email", pesertaEmail);
+        if (res.data.id_booking && dbData) {
+          try {
+            sessionStorage.setItem(
+              `empathika_hasil_instant_${res.data.id_booking}`,
+              JSON.stringify({
+                dbPackage: dbData,
+                detailSkor: res.data.detail_skor || null,
+              })
+            );
+          } catch {}
+        }
         didNavigate = true;
         navigateToPsikotesHasil(router, params.testId, `/psikotes/${params.testId}/hasil?${query.toString()}`);
         return;

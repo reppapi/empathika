@@ -147,29 +147,49 @@ export default function PsikotesHasilGratisClient({ params }: { params: { testId
   const paramBookingId = searchParams.get("bookingId") || searchParams.get("orderId");
   const paramToken = searchParams.get("token");
 
-  // Fetch package data from backend to get interpretasi_psikotes (serta detail_skor jika tersedia)
+  // Fetch package data from backend (atau langsung dari cache sessionStorage hasil submit agar instan)
   const fetchPackage = async () => {
+    if (paramBookingId && typeof window !== "undefined") {
+      try {
+        const cachedRaw = sessionStorage.getItem(`empathika_hasil_instant_${paramBookingId}`);
+        if (cachedRaw) {
+          const cached = JSON.parse(cachedRaw);
+          if (cached?.dbPackage) {
+            setDbPackage(cached.dbPackage);
+            if (cached.detailSkor) {
+              const parsedDs =
+                typeof cached.detailSkor === "string"
+                  ? JSON.parse(cached.detailSkor)
+                  : cached.detailSkor;
+              setBookingDetailSkor(parsedDs);
+            }
+            setIsLoadingDb(false);
+            return;
+          }
+        }
+      } catch {}
+    }
+
     setIsLoadingDb(true);
     setErrorMessage(null);
     try {
-      const res = await psikotesService.getById(params.testId, { allowDraft: false });
+      const [res, bRes] = await Promise.all([
+        psikotesService.getById(params.testId, { allowDraft: false }),
+        paramBookingId
+          ? psikotesService.getHasilByBooking(paramBookingId, paramToken).catch(() => null)
+          : Promise.resolve(null),
+      ]);
+
       if (res && res.success && res.data) {
         setDbPackage(res.data);
       } else {
         setErrorMessage("Data paket psikotes tidak ditemukan.");
       }
 
-      if (paramBookingId) {
-        try {
-          const bRes = await psikotesService.getHasilByBooking(paramBookingId, paramToken);
-          const rawDs = bRes?.data?.hasil?.detail_skor;
-          if (rawDs) {
-            const parsedDs = typeof rawDs === "string" ? JSON.parse(rawDs) : rawDs;
-            setBookingDetailSkor(parsedDs);
-          }
-        } catch {
-          // Non-fatal: hasil booking opsional untuk instrumen gratis
-        }
+      const rawDs = bRes?.data?.hasil?.detail_skor;
+      if (rawDs) {
+        const parsedDs = typeof rawDs === "string" ? JSON.parse(rawDs) : rawDs;
+        setBookingDetailSkor(parsedDs);
       }
     } catch (err: any) {
       console.error("Gagal mengambil data interpretasi:", err);
