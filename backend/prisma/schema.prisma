@@ -541,10 +541,8 @@ model PaketPsikotes {
   harga       Decimal            @db.Decimal(12, 2)
   banner_url  String?
   tentang_tes           String?            @db.Text
-  psikoedukasi          String?            @db.Text
   target_usia           String?
   status                String             @default("PUBLISHED")
-  perlu_review_psikolog Boolean            @default(false)
   createdAt             DateTime           @default(now())
   updatedAt   DateTime           @updatedAt
 

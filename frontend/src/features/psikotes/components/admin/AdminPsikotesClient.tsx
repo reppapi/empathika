@@ -93,7 +93,6 @@ export default function AdminPsikotesClient({ isBiroContext = false }: AdminPsik
       rawTanggal: it.tanggal_tes || it.tanggal_pengerjaan || it.tanggal,
       status: it.status as "Selesai" | "Menunggu Pengerjaan",
       status_pengerjaan: it.status_pengerjaan || null,
-      perlu_review_psikolog: Boolean(it.perlu_review_psikolog),
       transaksi: it.transaksi || null,
       catatan: it.catatan || null,
       namaBiro: it.nama_biro || "Empathika (Pusat)",
@@ -160,10 +159,7 @@ export default function AdminPsikotesClient({ isBiroContext = false }: AdminPsik
           : Promise.resolve(null),
       ]);
       if (res && res.success && Array.isArray(res.data)) {
-        const psikotesOnlyPakets = res.data.filter(
-          (p: any) => !String(p.judul || "").toLowerCase().includes("skrining awal asesmen")
-        );
-        const mapped = mapApiResponseToJudul(psikotesOnlyPakets);
+        const mapped = mapApiResponseToJudul(res.data);
         setJudulList(mapped);
       }
       if (asesmenRes && Array.isArray(asesmenRes.data)) {

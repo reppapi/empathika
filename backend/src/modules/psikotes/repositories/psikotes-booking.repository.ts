@@ -412,7 +412,6 @@ export class PsikotesBookingRepository {
             harga: true,
             banner_url: true,
             tentang_tes: true,
-            perlu_review_psikolog: true,
             alat_ukur: {
               select: {
                 id: true,

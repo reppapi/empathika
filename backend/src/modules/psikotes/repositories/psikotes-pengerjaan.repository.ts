@@ -63,7 +63,6 @@ export class PsikotesPengerjaanRepository {
 
       /* Deteksi review psikolog dinonaktifkan sementara (dikomentari)
       const isNeedReview = Boolean(
-        (paket as any).perlu_review_psikolog ||
         paket.alat_ukur?.kode === 'MCMI_4' ||
         paket.alat_ukur?.kode === 'DASS-42' ||
         paket.alat_ukur?.kode === 'DASS_42' ||
