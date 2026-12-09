@@ -121,6 +121,7 @@ export default function AdminLayananView() {
   const [searchQuery, setSearchQuery] = useState(qParam || "")
   const [layananList, setLayananList] = useState<AdminLayananItem[]>([])
   const [asesmenList, setAsesmenList] = useState<any[]>([])
+  const [asesmenAddTrigger, setAsesmenAddTrigger] = useState(0)
   const [isLoading, setIsLoading] = useState(true)
   const [isError, setIsError] = useState(false)
 
@@ -656,19 +657,20 @@ export default function AdminLayananView() {
           </div>
 
           {/* Search Input */}
-          {activeCategory !== "05" && (
-            <AdminSearchInput
-              placeholder="Cari Layanan..."
-              value={searchQuery}
-              onChange={handleSearchChange}
-            />
-          )}
+          <AdminSearchInput
+            placeholder="Cari Layanan..."
+            value={searchQuery}
+            onChange={handleSearchChange}
+          />
         </div>
 
         {activeCategory === "05" ? (
           <TabPaketAsesmen
             asesmenList={asesmenList}
             isLoading={isLoading}
+            hideContainer
+            externalSearchQuery={searchQuery}
+            externalOpenAdd={asesmenAddTrigger}
             onToggleStatus={async (item) => {
               await apiClient.patch(`/asesmen/${item.id}`, { aktif: (item as any).status !== "AKTIF" })
               fetchLayanan()
@@ -699,7 +701,7 @@ export default function AdminLayananView() {
         )}
 
         {/* Tabel Layanan */}
-        {!isLoading && !isError && (
+        {!isLoading && !isError && activeCategory !== "05" && (
           <AdminDataTable
             columns={columns}
             data={filteredLayanan}
