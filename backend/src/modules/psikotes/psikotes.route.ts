@@ -338,10 +338,12 @@ export default async function psikotesRoutes(fastify: FastifyInstance) {
           })
         }
         if (booking.id_transaksi) {
+          const nominal =
+            body.harga !== undefined ? Math.max(0, Number(body.harga) || 0) : undefined
           await tx.transaksi.update({
             where: { id: booking.id_transaksi },
             data: {
-              ...(body.harga !== undefined ? { total: Number(body.harga) || 0 } : {}),
+              ...(nominal !== undefined ? { subtotal: nominal, total: nominal } : {}),
               ...(body.metode_pembayaran ? { metode_pembayaran: String(body.metode_pembayaran) as any } : {}),
               ...(body.tanggal_bayar ? { tanggal_bayar: new Date(String(body.tanggal_bayar)) } : {}),
               ...(validIdBiro !== undefined
