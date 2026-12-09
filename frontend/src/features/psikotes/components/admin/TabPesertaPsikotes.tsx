@@ -152,7 +152,15 @@ export default function TabPesertaPsikotes({
         ? new Date(peserta.rawTanggal).toISOString().slice(0, 10)
         : today
     );
-    setFormTglTransaksi(today);
+    setFormTglTransaksi(
+      (peserta as any).transaksi?.tanggal_bayar
+        ? new Date(
+            new Date((peserta as any).transaksi.tanggal_bayar).getTime() + 7 * 60 * 60 * 1000
+          )
+            .toISOString()
+            .slice(0, 10)
+        : today
+    );
     setFormJam("09:00");
     setFormPsikologId(peserta.id_psikolog || peserta.psikolog?.id || "");
     const matchedBiro = biroOptions.find((b) => b.nama === (peserta.namaBiro || (peserta as any).nama_biro));
@@ -190,8 +198,8 @@ export default function TabPesertaPsikotes({
           id_biro: formAsalBiro || null,
           id_psikolog: formPsikologId || null,
           catatan: formCatatan.trim() || null,
-          tanggal_tes: `${formJadwal}T${formJam}:00`,
-          ...(formTglTransaksi ? { tanggal_bayar: `${formTglTransaksi}T00:00:00` } : {}),
+          tanggal_tes: `${formJadwal}T${formJam}:00+07:00`,
+          ...(formTglTransaksi ? { tanggal_bayar: `${formTglTransaksi}T00:00:00+07:00` } : {}),
         });
       } else {
         await psikotesService.createBooking({
@@ -204,8 +212,8 @@ export default function TabPesertaPsikotes({
           id_biro: formAsalBiro || undefined,
           ...(formPsikologId ? { id_psikolog: formPsikologId } : {}),
           ...(formCatatan.trim() ? { catatan: formCatatan.trim() } : {}),
-          tanggal_tes: `${formJadwal}T${formJam}:00`,
-          ...(formTglTransaksi ? { tanggal_bayar: `${formTglTransaksi}T00:00:00` } : {}),
+          tanggal_tes: `${formJadwal}T${formJam}:00+07:00`,
+          ...(formTglTransaksi ? { tanggal_bayar: `${formTglTransaksi}T00:00:00+07:00` } : {}),
           klien: {
             nama: formNama.trim(),
             no_telepon: formattedPhone,

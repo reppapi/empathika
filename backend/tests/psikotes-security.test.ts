@@ -32,7 +32,6 @@ describe('Psikotes Security Controls', () => {
     const makeMockBooking = (jenisAkses: 'BERBAYAR' | 'GRATIS') => ({
       id: bookingId,
       id_paket: 'paket-1',
-      kode_akses: 'EMP-1234',
       status_pengerjaan: 'SELESAI',
       paket: {
         id: 'paket-1',
@@ -45,7 +44,6 @@ describe('Psikotes Security Controls', () => {
         interpretasi_psikotes: [],
       },
       client: { id: 'c-1', nama: jenisAkses === 'BERBAYAR' ? 'Budi' : 'Tamu Anonim', no_telepon: null, usia: null, jenis_kelamin: null },
-      peserta_psikotes: jenisAkses === 'BERBAYAR' ? { nama_lengkap: 'Budi Santoso', usia: 25, jenis_kelamin: 'Laki-laki' } : null,
       transaksi: null,
       hasil_tes: {
         id: 'h-1',
@@ -73,7 +71,7 @@ describe('Psikotes Security Controls', () => {
 
     const okWithToken = await repoPaid.getHasilByBookingId(bookingId, { accessToken: validToken })
     expect(okWithToken.id_booking).toBe(bookingId)
-    expect(okWithToken.peserta.nama_lengkap).toBe('Budi Santoso')
+    expect(okWithToken.peserta.nama_lengkap).toBe('Budi')
 
     const okWithAdmin = await repoPaid.getHasilByBookingId(bookingId, { isAdmin: true })
     expect(okWithAdmin.id_booking).toBe(bookingId)

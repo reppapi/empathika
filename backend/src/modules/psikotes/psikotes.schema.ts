@@ -85,8 +85,6 @@ export const submitPsikotesSchema = z.object({
   id_booking: z.string().optional(),
   bookingId: z.string().optional(),
   orderId: z.string().optional(),
-  kode_akses: z.string().optional(),
-  peserta: pesertaPsikotesInputSchema.optional(),
   klien: z
     .object({
       nama: z.string().optional(),
@@ -112,12 +110,6 @@ export const pesertaQuerySchema = z.object({
   jenis_akses: z.enum(['GRATIS', 'BERBAYAR', 'ALL']).optional(),
   id_paket: z.string().optional(),
   id_biro: z.string().optional(),
-  is_asesmen_online: z
-    .preprocess((val) => {
-      if (val === true || val === 'true') return true
-      if (val === false || val === 'false') return false
-      return undefined
-    }, z.boolean().optional()),
   page: z.coerce.number().int().optional().default(1),
   limit: z.coerce.number().int().optional().default(50),
 })
@@ -137,7 +129,6 @@ export const createBookingPsikotesSchema = z
     nama: z.string().optional(),
     no_telepon: z.string().optional(),
     email: z.string().optional(),
-    peserta: pesertaPsikotesInputSchema.optional(),
     klien: z
       .object({
         nama: z.string().optional(),
@@ -159,7 +150,7 @@ export const createBookingPsikotesSchema = z
   )
   .refine(
     (data) => {
-      const nama = data.peserta?.nama_lengkap || data.klien?.nama || data.nama
+      const nama = data.klien?.nama || data.nama
       return Boolean(nama && nama.trim().length > 0)
     },
     { message: 'Nama lengkap peserta wajib diisi', path: ['nama'] }

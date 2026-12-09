@@ -65,6 +65,17 @@ export class InvoiceRepository {
     return this.prisma.invoice.create({ data })
   }
 
+  // ── Perbarui snapshot invoice jika data booking/transaksi psikotes berubah ──
+  async updateSnapshotByTransaksiId(
+    id_transaksi: string,
+    data: Partial<Omit<CreateInvoiceData, 'nomor' | 'id_transaksi'>>
+  ) {
+    return this.prisma.invoice.update({
+      where: { id_transaksi },
+      data,
+    })
+  }
+
   // ── Update status pengiriman WA ───────────────────────────────────
   async updateStatusKirim(
     id: string,

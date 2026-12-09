@@ -82,7 +82,6 @@ export async function purgeExpiredPsikotesData(
     return await prisma.$transaction(
       async (tx) => {
         await tx.hasilTes.deleteMany({ where: { id_booking: { in: bookingIds } } })
-        await tx.pesertaPsikotes.deleteMany({ where: { id_booking: { in: bookingIds } } })
         await tx.jawabanPsikotes.deleteMany({ where: { id_booking: { in: bookingIds } } })
         const res = await tx.bookingPsikotes.deleteMany({ where: { id: { in: bookingIds } } })
         return { deletedCount: res.count }

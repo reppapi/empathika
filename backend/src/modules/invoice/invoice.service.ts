@@ -39,12 +39,12 @@ export class InvoiceService {
   }
 
   // ── Terbitkan invoice (idempotent) ───────────────────────────────
-  // Jika sudah ada, kembalikan yang sudah ada (idempotent).
+  // Jika sudah ada, kembalikan yang sudah ada (sinkronkan otomatis untuk PSIKOTES).
   // Jika belum ada, buat invoice baru dengan snapshot data.
   async terbitkanInvoice(transaksiId: string): Promise<ReturnType<InvoiceRepository['findByTransaksiId']> extends Promise<infer T> ? T : never> {
-    // 1. Cek apakah invoice sudah ada (idempotency)
+    // 1. Cek apakah invoice sudah ada
     const existing = await this.repo.findByTransaksiId(transaksiId)
-    if (existing) {
+    if (existing && !existing.nomor?.startsWith('INV-')) {
       return existing as any
     }
 
@@ -68,6 +68,9 @@ export class InvoiceService {
         booking_psikotes: {
           include: {
             paket: true,
+            psikolog: {
+              include: { account: true },
+            },
           },
         },
         booking_event: {
@@ -79,21 +82,13 @@ export class InvoiceService {
     })
 
     if (!transaksi) {
+      if (existing) return existing as any
       const err: any = new Error('Transaksi tidak ditemukan')
       err.statusCode = 404
       throw err
     }
 
-    // 3. Validasi: jika belum ada invoice, hanya transaksi yang sudah PAID (atau pernah PAID lalu REFUNDED) yang bisa diterbitkan
-    if (transaksi.status_pembayaran !== 'PAID' && transaksi.status_pembayaran !== 'REFUNDED') {
-      const err: any = new Error(
-        'Invoice hanya dapat diterbitkan untuk transaksi yang sudah dibayar (status PAID).'
-      )
-      err.statusCode = 422
-      throw err
-    }
-
-    // 4. Ambil data snapshot
+    // Helper bangun snapshot data terbaru dari transaksi & relasi
     const booking = transaksi.booking_konsultasi
     const bookingPsikotes = transaksi.booking_psikotes
     const bookingEvent = transaksi.booking_event
@@ -102,13 +97,19 @@ export class InvoiceService {
     const namaGelar =
       psikolog?.nama_gelar ??
       psikolog?.account?.nama ??
-      (bookingPsikotes ? 'Asesmen Mandiri' : bookingEvent?.event?.nama_pembicara ?? 'Platform Empathika')
+      bookingPsikotes?.psikolog?.nama_gelar ??
+      bookingPsikotes?.psikolog?.account?.nama ??
+      (bookingPsikotes
+        ? 'Belum Ditentukan'
+        : bookingEvent?.event?.nama_pembicara ?? 'Platform Empathika')
 
     const judulLayanan =
       booking?.layanan?.nama ??
       bookingPsikotes?.paket?.judul ??
       bookingEvent?.event?.judul ??
       'Layanan Empathika'
+
+    const jenisSesi = booking?.metode ?? (bookingPsikotes ? 'OFFLINE' : 'ONLINE')
 
     // Gabungkan tanggal dan waktu sesi menjadi DateTime lengkap
     let tanggalSesi: Date = transaksi.createdAt || new Date()
@@ -124,8 +125,62 @@ export class InvoiceService {
           jam.getUTCMinutes()
         )
       )
+    } else if (bookingPsikotes) {
+      const riwayat = (bookingPsikotes.riwayat_kesehatan as Record<string, any>) || {}
+      if (riwayat?.tanggal_tes) {
+        const parsedTglTes = new Date(String(riwayat.tanggal_tes))
+        if (!Number.isNaN(parsedTglTes.getTime())) {
+          tanggalSesi = parsedTglTes
+        }
+      }
     } else if (bookingEvent?.event?.tanggal) {
       tanggalSesi = new Date(bookingEvent.event.tanggal)
+    }
+
+    // Jika invoice sudah ada: untuk PSIKOTES sinkronkan jika ada perbedaan data admin/booking terbaru
+    if (existing) {
+      if (transaksi.tipe_transaksi === 'PSIKOTES' || Boolean(bookingPsikotes)) {
+        const existingBayarMs = existing.tanggal_bayar ? new Date(existing.tanggal_bayar).getTime() : null
+        const trxBayarMs = transaksi.tanggal_bayar ? new Date(transaksi.tanggal_bayar).getTime() : null
+        const existingSesiMs = existing.tanggal_sesi ? new Date(existing.tanggal_sesi).getTime() : null
+        const targetSesiMs = tanggalSesi.getTime()
+
+        const needsSync =
+          existing.nama_client !== transaksi.client.nama ||
+          (existing.no_wa_client ?? null) !== (transaksi.client.no_telepon ?? null) ||
+          existing.nama_psikolog !== namaGelar ||
+          existing.judul_layanan !== judulLayanan ||
+          existing.jenis_sesi !== jenisSesi ||
+          Number(existing.harga) !== Number(transaksi.total) ||
+          existing.metode_bayar !== transaksi.metode_pembayaran ||
+          existingBayarMs !== trxBayarMs ||
+          existingSesiMs !== targetSesiMs
+
+        if (needsSync) {
+          const updated = await this.repo.updateSnapshotByTransaksiId(transaksiId, {
+            nama_client: transaksi.client.nama,
+            no_wa_client: transaksi.client.no_telepon ?? null,
+            nama_psikolog: namaGelar,
+            judul_layanan: judulLayanan,
+            tanggal_sesi: tanggalSesi,
+            jenis_sesi: jenisSesi,
+            harga: transaksi.total,
+            metode_bayar: transaksi.metode_pembayaran,
+            tanggal_bayar: transaksi.tanggal_bayar ?? null,
+          })
+          return updated as any
+        }
+      }
+      return existing as any
+    }
+
+    // 3. Validasi: jika belum ada invoice, hanya transaksi yang sudah PAID (atau pernah PAID lalu REFUNDED) yang bisa diterbitkan
+    if (transaksi.status_pembayaran !== 'PAID' && transaksi.status_pembayaran !== 'REFUNDED') {
+      const err: any = new Error(
+        'Invoice hanya dapat diterbitkan untuk transaksi yang sudah dibayar (status PAID).'
+      )
+      err.statusCode = 422
+      throw err
     }
 
     // 5. Generate nomor invoice (dengan retry jika race condition)
@@ -143,7 +198,7 @@ export class InvoiceService {
           nama_psikolog: namaGelar,
           judul_layanan: judulLayanan,
           tanggal_sesi: tanggalSesi,
-          jenis_sesi: booking?.metode ?? 'ONLINE',
+          jenis_sesi: jenisSesi,
           harga: transaksi.total,
           metode_bayar: transaksi.metode_pembayaran,
           tanggal_bayar: transaksi.tanggal_bayar ?? null,
@@ -182,7 +237,6 @@ export class InvoiceService {
         booking_psikotes: {
           include: {
             paket: true,
-            peserta_psikotes: true,
           },
         },
         booking_konsultasi: true,
@@ -193,9 +247,9 @@ export class InvoiceService {
     const isPsikotes = trx?.tipe_transaksi === 'PSIKOTES' || Boolean(trx?.booking_psikotes)
     const isEvent = trx?.tipe_transaksi === 'EVENT' || Boolean(trx?.booking_event)
 
-    const kodeAkses = trx?.booking_psikotes?.kode_akses || trx?.kode_transaksi || null
+    const kodeAkses = trx?.kode_transaksi || null
     const idPaket = trx?.booking_psikotes?.id_paket || null
-    const namaPeserta = trx?.booking_psikotes?.peserta_psikotes?.nama_lengkap || null
+    const namaPeserta = null
 
     return {
       nomor: invoice.nomor,
