@@ -279,9 +279,11 @@ export default async function psikotesRoutes(fastify: FastifyInstance) {
       }
       await fastify.prisma.$transaction(async (tx) => {
         await tx.hasilTes.deleteMany({ where: { id_booking: bookingId } })
+        await tx.jawabanPsikotes.deleteMany({ where: { id_booking: bookingId } })
         await tx.pesertaPsikotes.deleteMany({ where: { id_booking: bookingId } })
         await tx.bookingPsikotes.delete({ where: { id: bookingId } })
         if (booking.id_transaksi) {
+          await tx.invoice.deleteMany({ where: { id_transaksi: booking.id_transaksi } })
           await tx.transaksi.deleteMany({ where: { id: booking.id_transaksi } })
         }
       })
@@ -311,6 +313,19 @@ export default async function psikotesRoutes(fastify: FastifyInstance) {
         return reply.code(404).send({ success: false, message: 'Data peserta tidak ditemukan.' })
       }
 
+      const ALLOWED_STATUS_PENGERJAAN = new Set(['BELUM_MULAI', 'MENUNGGU_REVIEW', 'SELESAI'])
+      let validStatusPengerjaan: 'BELUM_MULAI' | 'MENUNGGU_REVIEW' | 'SELESAI' | undefined
+      if (body.status_pengerjaan !== undefined) {
+        const rawStatus = String(body.status_pengerjaan)
+        if (!ALLOWED_STATUS_PENGERJAAN.has(rawStatus)) {
+          return reply.code(400).send({
+            success: false,
+            message: 'Status pengerjaan harus BELUM_MULAI, MENUNGGU_REVIEW, atau SELESAI.',
+          })
+        }
+        validStatusPengerjaan = rawStatus as 'BELUM_MULAI' | 'MENUNGGU_REVIEW' | 'SELESAI'
+      }
+
       let validIdBiro: string | null | undefined = undefined
       if (body.id_biro !== undefined) {
         if (!body.id_biro) {
@@ -336,10 +351,12 @@ export default async function psikotesRoutes(fastify: FastifyInstance) {
           })
         }
         if (booking.id_transaksi) {
+          const nominal =
+            body.harga !== undefined ? Math.max(0, Number(body.harga) || 0) : undefined
           await tx.transaksi.update({
             where: { id: booking.id_transaksi },
             data: {
-              ...(body.harga !== undefined ? { total: Number(body.harga) || 0 } : {}),
+              ...(nominal !== undefined ? { subtotal: nominal, total: nominal } : {}),
               ...(body.metode_pembayaran ? { metode_pembayaran: String(body.metode_pembayaran) as any } : {}),
               ...(body.tanggal_bayar ? { tanggal_bayar: new Date(String(body.tanggal_bayar)) } : {}),
               ...(validIdBiro !== undefined
@@ -353,14 +370,22 @@ export default async function psikotesRoutes(fastify: FastifyInstance) {
           })
         }
         const prevRiwayat = (booking.riwayat_kesehatan as Record<string, any>) || {}
+        const prismaStatus =
+          validStatusPengerjaan === 'MENUNGGU_REVIEW'
+            ? 'SEDANG_MENGERJAKAN'
+            : validStatusPengerjaan
         await tx.bookingPsikotes.update({
           where: { id: bookingId },
           data: {
             ...(body.id_paket ? { id_paket: String(body.id_paket) } : {}),
             ...(body.id_psikolog !== undefined ? { id_psikolog: body.id_psikolog || null } : {}),
+            ...(prismaStatus ? { status_pengerjaan: prismaStatus as any } : {}),
             riwayat_kesehatan: {
               ...prevRiwayat,
               is_asesmen_online: false,
+              ...(validStatusPengerjaan !== undefined
+                ? { is_review: validStatusPengerjaan === 'MENUNGGU_REVIEW' }
+                : {}),
               catatan: body.catatan ?? prevRiwayat.catatan ?? null,
               tanggal_tes: body.tanggal_tes ?? prevRiwayat.tanggal_tes ?? null,
             },

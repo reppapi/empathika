@@ -23,6 +23,8 @@ import {
   Phone,
   Package,
   CreditCard,
+  Download,
+  AlertTriangle,
 } from "lucide-react";
 import { psikotesService } from "@/services/psikotes.service";
 import { biroAdminService } from "@/services/biro.service";
@@ -46,6 +48,7 @@ export interface TabPesertaPsikotesProps {
   paidPaketList?: Array<{ id: string; judul: string; harga: number }>;
   psikologOptions?: Array<{ id: string; nama_gelar: string }>;
   selesaiOverrides?: Record<string, boolean>;
+  statusOverrides?: Record<string, "BELUM_MULAI" | "MENUNGGU_REVIEW" | "SELESAI">;
 }
 
 export default function TabPesertaPsikotes({
@@ -63,6 +66,7 @@ export default function TabPesertaPsikotes({
   paidPaketList = [],
   psikologOptions = [],
   selesaiOverrides: externalSelesaiOverrides,
+  statusOverrides: externalStatusOverrides,
 }: TabPesertaPsikotesProps) {
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [editingPeserta, setEditingPeserta] = useState<AdminPsikotesPeserta | null>(null);
@@ -298,6 +302,18 @@ export default function TabPesertaPsikotes({
       );
     };
 
+    const getIsDireview = (peserta: AdminPsikotesPeserta) => {
+      if (getIsSelesai(peserta)) return false;
+      const idKey = String(peserta.id);
+      if (externalStatusOverrides?.[idKey] !== undefined) {
+        return externalStatusOverrides[idKey] === "MENUNGGU_REVIEW";
+      }
+      return (
+        peserta.status === "Menunggu Review" ||
+        peserta.status_pengerjaan === "MENUNGGU_REVIEW"
+      );
+    };
+
     return scopedPesertaList
       .filter((peserta) => {
         const isDone = getIsSelesai(peserta);
@@ -312,14 +328,163 @@ export default function TabPesertaPsikotes({
         );
       })
       .sort((a, b) => {
-        const aDone = getIsSelesai(a) ? 1 : 0;
-        const bDone = getIsSelesai(b) ? 1 : 0;
-        if (aDone !== bDone) return aDone - bDone;
+        const rank = (p: AdminPsikotesPeserta) =>
+          getIsSelesai(p) ? 2 : getIsDireview(p) ? 1 : 0;
+        const rDiff = rank(a) - rank(b);
+        if (rDiff !== 0) return rDiff;
         const timeA = new Date(a.rawTanggal || a.tanggal || 0).getTime() || 0;
         const timeB = new Date(b.rawTanggal || b.tanggal || 0).getTime() || 0;
         return timeB - timeA;
       });
-  }, [scopedPesertaList, searchQuery, statusTab, externalSelesaiOverrides, selesaiOverrides]);
+  }, [scopedPesertaList, searchQuery, statusTab, externalSelesaiOverrides, externalStatusOverrides, selesaiOverrides]);
+
+  const isPesertaSelesai = (peserta: AdminPsikotesPeserta) => {
+    const idKey = String(peserta.id);
+    const defaultSelesai =
+      peserta.status === "Selesai" ||
+      peserta.status === "SELESAI" ||
+      peserta.status_pengerjaan === "SELESAI" ||
+      Boolean(peserta.hasil);
+    const activeOverrides = externalSelesaiOverrides ?? selesaiOverrides;
+    return activeOverrides[idKey] !== undefined
+      ? activeOverrides[idKey]
+      : defaultSelesai;
+  };
+
+  const isPesertaDireview = (peserta: AdminPsikotesPeserta) => {
+    if (isPesertaSelesai(peserta)) return false;
+    const idKey = String(peserta.id);
+    if (externalStatusOverrides?.[idKey] !== undefined) {
+      return externalStatusOverrides[idKey] === "MENUNGGU_REVIEW";
+    }
+    return (
+      peserta.status === "Menunggu Review" ||
+      peserta.status_pengerjaan === "MENUNGGU_REVIEW"
+    );
+  };
+
+  // Info periode arsip 6 bulanan saat masa tenggang 3 hari (1–3 Jan & 1–3 Jul WIB)
+  const graceArchiveInfo = useMemo(() => {
+    const wibMs = Date.now() + 7 * 60 * 60 * 1000;
+    const wib = new Date(wibMs);
+    const year = wib.getUTCFullYear();
+    const month = wib.getUTCMonth() + 1;
+    const day = wib.getUTCDate();
+
+    if (month === 1 && day <= 3) {
+      return {
+        periodKey: `${year - 1}-S2`,
+        periodLabel: `Juli – Desember ${year - 1}`,
+        purgeDateLabel: `4 Januari ${year}`,
+        startMs: new Date(`${year - 1}-07-01T00:00:00.000+07:00`).getTime(),
+        endMs: new Date(`${year}-01-01T00:00:00.000+07:00`).getTime(),
+      };
+    }
+
+    if (month === 7 && day <= 3) {
+      return {
+        periodKey: `${year}-S1`,
+        periodLabel: `Januari – Juni ${year}`,
+        purgeDateLabel: `4 Juli ${year}`,
+        startMs: new Date(`${year}-01-01T00:00:00.000+07:00`).getTime(),
+        endMs: new Date(`${year}-07-01T00:00:00.000+07:00`).getTime(),
+      };
+    }
+
+    return null;
+  }, []);
+
+  const [archiveBannerDismissed, setArchiveBannerDismissed] = useState<boolean>(() => {
+    if (typeof window === "undefined" || !graceArchiveInfo) return false;
+    return localStorage.getItem(`empathika_psikotes_archive_exported_${graceArchiveInfo.periodKey}`) === "1";
+  });
+
+  // Data peserta berbayar/premium periode sebelumnya yang akan dihapus otomatis setelah masa tenggang 3 hari
+  const expiringSoonPeserta = useMemo(() => {
+    if (!graceArchiveInfo) return [];
+    return pesertaList.filter((p) => {
+      const isBerbayar = p.jenisAkses === "Berbayar" && p.nama !== "Tamu Anonim";
+      if (!isBerbayar) return false;
+      if (isBiroContext && (!p.is_biro || p.namaBiro === "Empathika (Pusat)")) {
+        return false;
+      }
+      const refRaw = (p.hasil as any)?.tanggal_selesai || p.rawTanggal || p.tanggal;
+      if (!refRaw) return false;
+      const t = new Date(refRaw).getTime();
+      if (isNaN(t)) return false;
+      return t >= graceArchiveInfo.startMs && t < graceArchiveInfo.endMs;
+    });
+  }, [pesertaList, isBiroContext, graceArchiveInfo]);
+
+  const handleExportCsv = (rows: AdminPsikotesPeserta[], filenamePrefix: string) => {
+    if (!rows.length) return;
+    const escapeCell = (val: unknown) => {
+      let str = String(val ?? "");
+      if (typeof val === "string" && /^[=+\-@\t\r]/.test(str)) {
+        str = `'${str}`;
+      }
+      return `"${str.replace(/"/g, '""')}"`;
+    };
+    const headers = [
+      "No",
+      "Nama Peserta",
+      "No WhatsApp",
+      "Paket Tes",
+      "Waktu Pengerjaan",
+      "Status",
+      "Nominal",
+      "Metode Pembayaran",
+      "Psikolog",
+      "Asal Biro",
+      "Catatan",
+    ];
+    const csvRows = rows.map((p, idx) => {
+      const rawDate = p.rawTanggal || p.tanggal;
+      const d = new Date(rawDate);
+      const formattedTime = !isNaN(d.getTime())
+        ? `${d.toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" })} ${d.toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" })} WIB`
+        : p.tanggal || "-";
+      const statusLabel = isPesertaSelesai(p)
+        ? "Selesai"
+        : isPesertaDireview(p)
+        ? "Sedang Direview"
+        : "Belum Selesai";
+      const nama = p.peserta?.nama_lengkap || p.nama || "-";
+      const phone = p.noHp || p.noHpPemesan || "-";
+      const rawP = p as any;
+      const nominal = rawP.transaksi?.total ?? rawP.harga ?? "";
+      const metode = rawP.transaksi?.metode_pembayaran || "-";
+      const psikolog = p.psikolog?.nama_gelar || p.psikolog?.nama || "-";
+      const biro = p.namaBiro || "Empathika (Pusat)";
+      const catatan = rawP.catatan || "-";
+      return [
+        idx + 1,
+        nama,
+        phone,
+        p.paket || "-",
+        formattedTime,
+        statusLabel,
+        nominal,
+        metode,
+        psikolog,
+        biro,
+        catatan,
+      ]
+        .map(escapeCell)
+        .join(",");
+    });
+    const csvContent = "\uFEFF" + [headers.map(escapeCell).join(","), ...csvRows].join("\r\n");
+    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    const todayStr = new Date().toISOString().slice(0, 10);
+    link.href = url;
+    link.setAttribute("download", `${filenamePrefix}-${todayStr}.csv`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+  };
 
   const columns: ColumnDef<AdminPsikotesPeserta>[] = [
     {
@@ -406,17 +571,8 @@ export default function TabPesertaPsikotes({
             })} WIB`
           : "";
 
-        const idKey = String(peserta.id);
-        const defaultSelesai =
-          peserta.status === "Selesai" ||
-          peserta.status === "SELESAI" ||
-          peserta.status_pengerjaan === "SELESAI" ||
-          Boolean(peserta.hasil);
-        const activeOverrides = externalSelesaiOverrides ?? selesaiOverrides;
-        const isSelesai =
-          activeOverrides[idKey] !== undefined
-            ? activeOverrides[idKey]
-            : defaultSelesai;
+        const isSelesai = isPesertaSelesai(peserta);
+        const isDireview = isPesertaDireview(peserta);
 
         return (
           <div className="space-y-1">
@@ -431,9 +587,14 @@ export default function TabPesertaPsikotes({
             </div>
 
             {isSelesai ? (
-              <span className="text-[10px] text-emerald-600 font-medium flex items-center gap-1">
-                <CheckCircle2 className="w-3 h-3 shrink-0" />
+              <span className="text-[10px] text-gray-500 font-semibold flex items-center gap-1">
+                <CheckCircle2 className="w-3 h-3 shrink-0 text-gray-400" />
                 <span>Selesai</span>
+              </span>
+            ) : isDireview ? (
+              <span className="text-[10px] text-[#561269] font-semibold flex items-center gap-1">
+                <Clock className="w-3 h-3 shrink-0" />
+                <span>Sedang Direview</span>
               </span>
             ) : null}
           </div>
@@ -445,6 +606,7 @@ export default function TabPesertaPsikotes({
       header: "Aksi",
       align: "center",
       render: (peserta: AdminPsikotesPeserta) => {
+        const isSelesai = isPesertaSelesai(peserta);
         return (
           <div className="flex items-center justify-center gap-1.5">
             <ActionButtonDetail
@@ -457,7 +619,7 @@ export default function TabPesertaPsikotes({
                 title="Edit Peserta"
               />
             )}
-            {!isBiroContext && (
+            {!isBiroContext && !isSelesai && (
               <ActionButtonDelete
                 onClick={() => setDeletingPeserta(peserta)}
                 title="Hapus Peserta"
@@ -473,10 +635,10 @@ export default function TabPesertaPsikotes({
     <AdminTableContainer>
 
       {/* 3. Kontrol Filter Dropdown & Pencarian */}
-      <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 mb-4">
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 flex-1 flex-wrap">
+      <div className="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-2.5 mb-4">
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 min-w-0">
           {/* Dropdown Filter per Paket Psikotes */}
-          <div className="relative w-full sm:w-56">
+          <div className="relative w-full sm:w-48">
             <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-gray-400">
               <Filter className="w-3.5 h-3.5 text-gray-400" />
             </div>
@@ -500,7 +662,7 @@ export default function TabPesertaPsikotes({
           </div>
 
           {/* Filter Rentang Tanggal */}
-          <div className="relative w-full sm:w-44">
+          <div className="relative w-full sm:w-38">
             <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-gray-400">
               <Calendar className="w-3.5 h-3.5 text-gray-400" />
             </div>
@@ -522,9 +684,9 @@ export default function TabPesertaPsikotes({
           </div>
         </div>
 
-        <div className="flex items-center gap-2.5 w-full lg:w-auto">
+        <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 w-full xl:w-auto shrink-0">
           {/* Kolom Pencarian Nama / No. WA */}
-          <div className="w-full sm:w-64">
+          <div className="w-full sm:flex-1 xl:w-52 xl:flex-none">
             <AdminSearchInput
               placeholder="Cari nama atau No. WA..."
               value={searchQuery}
@@ -532,6 +694,26 @@ export default function TabPesertaPsikotes({
               className="!w-full lg:!w-full"
             />
           </div>
+          <button
+            type="button"
+            onClick={() => handleExportCsv(filteredPeserta, "peserta-psikotes")}
+            disabled={filteredPeserta.length === 0}
+            title="Export data peserta sesuai filter aktif ke CSV"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl border border-gray-200 bg-white text-gray-700 hover:text-[#561269] hover:bg-purple-50 hover:border-purple-200 text-xs font-bold shadow-2xs transition-all active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer shrink-0"
+          >
+            <Download className="w-3.5 h-3.5" />
+            <span>Export CSV</span>
+          </button>
+          {!isBiroContext && paidPaketList.length > 0 && (
+            <button
+              type="button"
+              onClick={handleOpenAddModal}
+              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#EAB308] hover:bg-[#CA8A04] text-gray-950 text-xs font-bold transition shadow-xs cursor-pointer shrink-0"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              <span>Tambah Peserta</span>
+            </button>
+          )}
           {onRefresh && (
             <button
               type="button"
@@ -542,16 +724,6 @@ export default function TabPesertaPsikotes({
               className="p-2.5 rounded-full border border-gray-200 bg-white text-gray-600 hover:text-[#561269] hover:bg-purple-50 hover:border-purple-200 shadow-2xs transition-all active:scale-95 disabled:opacity-50 cursor-pointer shrink-0"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? "animate-spin text-[#561269]" : ""}`} />
-            </button>
-          )}
-          {!isBiroContext && paidPaketList.length > 0 && (
-            <button
-              type="button"
-              onClick={handleOpenAddModal}
-              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#EAB308] hover:bg-[#CA8A04] text-gray-950 text-xs font-bold transition shadow-xs cursor-pointer shrink-0"
-            >
-              <Plus className="w-3.5 h-3.5" />
-              <span>Tambah Peserta</span>
             </button>
           )}
         </div>
@@ -585,13 +757,49 @@ export default function TabPesertaPsikotes({
           onClick={() => setStatusTab("SELESAI")}
           className={`px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
             statusTab === "SELESAI"
-              ? "bg-emerald-600 text-white shadow-sm"
+              ? "bg-gray-600 text-white shadow-sm"
               : "text-gray-700 hover:bg-gray-200/70"
           }`}
         >
           Selesai
         </button>
       </div>
+
+      {graceArchiveInfo && !archiveBannerDismissed && expiringSoonPeserta.length > 0 && (
+        <div className="mb-4 p-3.5 rounded-xl bg-amber-50 border border-amber-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-start sm:items-center gap-2.5 text-amber-900">
+            <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5 sm:mt-0" />
+            <p className="text-xs font-medium">
+              Ada <span className="font-bold">{expiringSoonPeserta.length}</span> data peserta periode <span className="font-bold">{graceArchiveInfo.periodLabel}</span> yang akan dihapus otomatis mulai <span className="font-bold">{graceArchiveInfo.purgeDateLabel}</span>.
+            </p>
+          </div>
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => {
+                handleExportCsv(expiringSoonPeserta, `arsip-peserta-psikotes-${graceArchiveInfo.periodKey}`);
+                if (typeof window !== "undefined") {
+                  localStorage.setItem(`empathika_psikotes_archive_exported_${graceArchiveInfo.periodKey}`, "1");
+                }
+                setArchiveBannerDismissed(true);
+              }}
+              className="inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold transition shadow-2xs cursor-pointer"
+            >
+              <Download className="w-3.5 h-3.5" />
+              <span>Download CSV Arsip</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setArchiveBannerDismissed(true)}
+              aria-label="Tutup peringatan"
+              title="Tutup sementara"
+              className="p-1.5 rounded-lg text-amber-700 hover:bg-amber-100 transition cursor-pointer"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        </div>
+      )}
 
       <AdminDataTable
         columns={columns}

@@ -126,8 +126,8 @@ export class PsikotesRepository {
     return this.pesertaRepo.cleanupOldAnonymousGuests(daysOld)
   }
 
-  async purgeExpiredPsikotesData(daysOld: number = 90) {
-    return this.pesertaRepo.purgeExpiredPsikotesData(daysOld)
+  async purgeExpiredPsikotesData() {
+    return this.pesertaRepo.purgeExpiredPsikotesData()
   }
 
   async toggleWaSentStatus(bookingId: string, forcedSent?: boolean) {

@@ -1,7 +1,7 @@
 /** Komponen utama dashboard admin untuk mengelola paket tes dan data peserta psikotes. */
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { CheckCircle, AlertCircle, X } from "lucide-react";
 import { psikotesService } from "@/services/psikotes.service";
 import { psikologService } from "@/services/psikolog.service";
@@ -39,7 +39,14 @@ export default function AdminPsikotesClient({ isBiroContext = false }: AdminPsik
 
   // Modals
   const [selectedPeserta, setSelectedPeserta] = useState<AdminPsikotesPeserta | null>(null);
-  const [selesaiOverrides, setSelesaiOverrides] = useState<Record<string, boolean>>({});
+  const [statusOverrides, setStatusOverrides] = useState<Record<string, "BELUM_MULAI" | "MENUNGGU_REVIEW" | "SELESAI">>({});
+  const selesaiOverrides = useMemo(() => {
+    const map: Record<string, boolean> = {};
+    Object.entries(statusOverrides).forEach(([k, v]) => {
+      map[k] = v === "SELESAI";
+    });
+    return map;
+  }, [statusOverrides]);
   const [selectedJudul, setSelectedJudul] = useState<JudulPsikotesItem | null>(null);
 
   // Notifications
@@ -123,10 +130,7 @@ export default function AdminPsikotesClient({ isBiroContext = false }: AdminPsik
   const loadPesertaFromBackend = async () => {
     setIsLoadingPeserta(true);
     try {
-      const [psikotesRes, asesmenRes] = await Promise.all([
-        psikotesService.getPeserta({ is_asesmen_online: false }),
-        psikotesService.getPeserta({ jenis_akses: "BERBAYAR", is_asesmen_online: true }),
-      ]);
+      const psikotesRes = await psikotesService.getPeserta({ is_asesmen_online: false });
 
       if (psikotesRes && psikotesRes.success && psikotesRes.data) {
         setPesertaSummary(psikotesRes.data.summary);
@@ -137,16 +141,9 @@ export default function AdminPsikotesClient({ isBiroContext = false }: AdminPsik
           window.dispatchEvent(new Event("empathika_psikotes_updated"));
         }
       }
-
-      if (asesmenRes && asesmenRes.success && asesmenRes.data) {
-        const rawAsesmen = Array.isArray(asesmenRes.data.items) ? asesmenRes.data.items : [];
-        const asesmenOnly = rawAsesmen.filter((it: any) => Boolean(it.is_asesmen_online));
-        setAsesmenPesertaList(mapRawPesertaItems(asesmenOnly));
-      }
     } catch (err) {
       console.error("Gagal membaca data peserta dari server:", err);
       setPesertaList([]);
-      setAsesmenPesertaList([]);
     } finally {
       setIsLoadingPeserta(false);
     }
@@ -546,6 +543,7 @@ export default function AdminPsikotesClient({ isBiroContext = false }: AdminPsik
             onRefresh={loadPesertaFromBackend}
             isBiroContext={isBiroContext}
             selesaiOverrides={selesaiOverrides}
+            statusOverrides={statusOverrides}
             psikologOptions={psikologOptions}
             paidPaketList={judulList
               .flatMap((j) =>
@@ -562,6 +560,7 @@ export default function AdminPsikotesClient({ isBiroContext = false }: AdminPsik
           <JadwalMingguanPsikotes
             pesertaList={pesertaList}
             selesaiOverrides={selesaiOverrides}
+            statusOverrides={statusOverrides}
             onSelectPeserta={setSelectedPeserta}
             isLoading={isLoadingPeserta}
           />
@@ -615,21 +614,76 @@ export default function AdminPsikotesClient({ isBiroContext = false }: AdminPsik
         isBiroContext={isBiroContext}
         isSelesai={
           selectedPeserta
-            ? selesaiOverrides[String(selectedPeserta.id)] ??
-              (selectedPeserta.status === "Selesai" ||
-                selectedPeserta.status_pengerjaan === "SELESAI" ||
-                Boolean(selectedPeserta.hasil))
+            ? (statusOverrides[String(selectedPeserta.id)]
+                ? statusOverrides[String(selectedPeserta.id)] === "SELESAI"
+                : selectedPeserta.status === "Selesai" ||
+                  selectedPeserta.status_pengerjaan === "SELESAI" ||
+                  Boolean(selectedPeserta.hasil))
             : false
         }
-        onToggleSelesai={() => {
+        currentStatus={
+          selectedPeserta
+            ? statusOverrides[String(selectedPeserta.id)] ??
+              (selectedPeserta.status === "Selesai" ||
+              selectedPeserta.status_pengerjaan === "SELESAI" ||
+              Boolean(selectedPeserta.hasil)
+                ? "SELESAI"
+                : selectedPeserta.status === "Menunggu Review" ||
+                  selectedPeserta.status_pengerjaan === "MENUNGGU_REVIEW"
+                ? "MENUNGGU_REVIEW"
+                : "BELUM_MULAI")
+            : "BELUM_MULAI"
+        }
+        onSetStatus={async (nextStatus) => {
+          if (!selectedPeserta) return;
+          const idKey = String(selectedPeserta.id);
+          const prevStatus =
+            statusOverrides[idKey] ??
+            (selectedPeserta.status === "Selesai" ||
+            selectedPeserta.status_pengerjaan === "SELESAI" ||
+            Boolean(selectedPeserta.hasil)
+              ? "SELESAI"
+              : selectedPeserta.status === "Menunggu Review" ||
+                selectedPeserta.status_pengerjaan === "MENUNGGU_REVIEW"
+              ? "MENUNGGU_REVIEW"
+              : "BELUM_MULAI");
+          setStatusOverrides((prev) => ({ ...prev, [idKey]: nextStatus }));
+          try {
+            await psikotesService.updateBooking(idKey, {
+              status_pengerjaan: nextStatus,
+            });
+            await loadPesertaFromBackend();
+          } catch (err: any) {
+            setStatusOverrides((prev) => ({ ...prev, [idKey]: prevStatus }));
+            alert(err?.response?.data?.message || "Gagal memperbarui status pengerjaan tes.");
+          }
+        }}
+        onToggleSelesai={async () => {
           if (!selectedPeserta) return;
           const idKey = String(selectedPeserta.id);
           const current =
-            selesaiOverrides[idKey] ??
-            (selectedPeserta.status === "Selesai" ||
-              selectedPeserta.status_pengerjaan === "SELESAI" ||
-              Boolean(selectedPeserta.hasil));
-          setSelesaiOverrides((prev) => ({ ...prev, [idKey]: !current }));
+            statusOverrides[idKey] !== undefined
+              ? statusOverrides[idKey] === "SELESAI"
+              : selectedPeserta.status === "Selesai" ||
+                selectedPeserta.status_pengerjaan === "SELESAI" ||
+                Boolean(selectedPeserta.hasil);
+          const nextStatus = !current ? "SELESAI" : "BELUM_MULAI";
+          const prevStatus = statusOverrides[idKey];
+          setStatusOverrides((prev) => ({ ...prev, [idKey]: nextStatus }));
+          try {
+            await psikotesService.updateBooking(idKey, {
+              status_pengerjaan: nextStatus,
+            });
+            await loadPesertaFromBackend();
+          } catch (err: any) {
+            setStatusOverrides((prev) => {
+              const copy = { ...prev };
+              if (prevStatus) copy[idKey] = prevStatus;
+              else delete copy[idKey];
+              return copy;
+            });
+            alert(err?.response?.data?.message || "Gagal memperbarui status pengerjaan tes.");
+          }
         }}
       />
 

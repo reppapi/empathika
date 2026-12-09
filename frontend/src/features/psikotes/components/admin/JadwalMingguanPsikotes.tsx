@@ -8,6 +8,7 @@ import type { AdminPsikotesPeserta } from "../../types/adminPsikotes";
 export interface JadwalMingguanPsikotesProps {
   pesertaList: AdminPsikotesPeserta[];
   selesaiOverrides?: Record<string, boolean>;
+  statusOverrides?: Record<string, "BELUM_MULAI" | "MENUNGGU_REVIEW" | "SELESAI">;
   onSelectPeserta: (peserta: AdminPsikotesPeserta) => void;
   isLoading?: boolean;
 }
@@ -52,6 +53,7 @@ function parsePesertaDateTime(peserta: AdminPsikotesPeserta): {
 export default function JadwalMingguanPsikotes({
   pesertaList,
   selesaiOverrides = {},
+  statusOverrides = {},
   onSelectPeserta,
   isLoading = false,
 }: JadwalMingguanPsikotesProps) {
@@ -66,7 +68,7 @@ export default function JadwalMingguanPsikotes({
     return d;
   }, [currentMonday, weekOffset]);
 
-  const canGoPrevWeek = weekOffset > -12; // Maksimal 3 bulan ke belakang
+  const canGoPrevWeek = weekOffset > -26; // Maksimal 6 bulan ke belakang
   const isCurrentWeek = weekOffset === 0;
 
   const weekDays = useMemo(() => {
@@ -116,7 +118,7 @@ export default function JadwalMingguanPsikotes({
           onClick={() => canGoPrevWeek && setWeekOffset((w) => w - 1)}
           disabled={!canGoPrevWeek}
           aria-label="Minggu Sebelumnya"
-          title={canGoPrevWeek ? "Minggu Sebelumnya" : "Batas riwayat maksimal 3 bulan ke belakang"}
+          title={canGoPrevWeek ? "Minggu Sebelumnya" : "Batas riwayat maksimal 6 bulan ke belakang"}
           className={`p-1.5 rounded-full transition-colors border border-gray-200 ${
             canGoPrevWeek
               ? "hover:bg-gray-100 text-gray-600 cursor-pointer"
@@ -212,9 +214,17 @@ export default function JadwalMingguanPsikotes({
                         peserta.status_pengerjaan === "SELESAI" ||
                         Boolean(peserta.hasil);
                       const isSelesai =
-                        selesaiOverrides[idKey] !== undefined
+                        statusOverrides[idKey] !== undefined
+                          ? statusOverrides[idKey] === "SELESAI"
+                          : selesaiOverrides[idKey] !== undefined
                           ? selesaiOverrides[idKey]
                           : defaultSelesai;
+                      const isDireview =
+                        !isSelesai &&
+                        (statusOverrides[idKey] !== undefined
+                          ? statusOverrides[idKey] === "MENUNGGU_REVIEW"
+                          : peserta.status === "Menunggu Review" ||
+                            peserta.status_pengerjaan === "MENUNGGU_REVIEW");
 
                       const namaPsikolog =
                         peserta.psikolog?.nama_gelar || peserta.psikolog?.nama || "";
@@ -226,6 +236,8 @@ export default function JadwalMingguanPsikotes({
                           className={`rounded-xl p-2.5 flex flex-col gap-1.5 shadow-xs transition-all cursor-pointer hover:shadow-md hover:scale-[1.01] overflow-hidden ${
                             isSelesai
                               ? "bg-gray-100/85 border border-gray-200/90 text-gray-500"
+                              : isDireview
+                              ? "bg-purple-50/80 border border-purple-200"
                               : "bg-[#E8F3ED] border border-[#b4d6be]"
                           }`}
                         >
@@ -233,12 +245,20 @@ export default function JadwalMingguanPsikotes({
                             <div className="flex items-center gap-1.5 min-w-0">
                               <span
                                 className={`w-2 h-2 rounded-full shrink-0 ${
-                                  isSelesai ? "bg-gray-400" : "bg-green-600"
+                                  isSelesai
+                                    ? "bg-gray-400"
+                                    : isDireview
+                                    ? "bg-[#561269]"
+                                    : "bg-green-600"
                                 }`}
                               />
                               <span
                                 className={`text-[11px] sm:text-xs font-bold whitespace-nowrap ${
-                                  isSelesai ? "text-gray-600" : "text-[#185e26]"
+                                  isSelesai
+                                    ? "text-gray-600"
+                                    : isDireview
+                                    ? "text-[#561269]"
+                                    : "text-[#185e26]"
                                 }`}
                               >
                                 {dt?.timeStr || "—"}
@@ -247,6 +267,10 @@ export default function JadwalMingguanPsikotes({
                             {isSelesai ? (
                               <span className="text-[9px] font-semibold px-1.5 py-0.5 rounded bg-gray-200 text-gray-600 shrink-0">
                                 Selesai
+                              </span>
+                            ) : isDireview ? (
+                              <span className="text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-white text-[#561269] border border-purple-200 shadow-2xs shrink-0">
+                                Direview
                               </span>
                             ) : (
                               <span className="text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-white text-[#185e26] border border-[#b4d6be] shadow-2xs shrink-0">
@@ -302,8 +326,12 @@ export default function JadwalMingguanPsikotes({
           <span className="text-xs font-bold text-gray-700">Jadwal Aktif / Terjadwal</span>
         </div>
         <div className="flex items-center gap-2">
+          <span className="w-2.5 h-2.5 rounded-full bg-[#561269]"></span>
+          <span className="text-xs font-bold text-[#561269]">Sedang Direview</span>
+        </div>
+        <div className="flex items-center gap-2">
           <span className="w-2.5 h-2.5 rounded-full bg-gray-400"></span>
-          <span className="text-xs font-bold text-gray-500">Tes Selesai</span>
+          <span className="text-xs font-bold text-gray-500">Selesai</span>
         </div>
         <span className="text-[11px] text-gray-400">
           * Klik kartu jadwal untuk melihat detail peserta dan menandai status selesai.

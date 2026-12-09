@@ -9,6 +9,7 @@ import { addLayanan } from "../../data/adminLayananData"
 import { processAndUploadImage } from "@/lib/imageCompressor"
 import { layananService } from "@/services/layanan.service"
 import { psikotesService } from "@/services/psikotes.service"
+import apiClient from "@/lib/axios"
 function parseRupiahNumber(val: any): number {
   if (typeof val === "number") return isNaN(val) ? 0 : val
   if (!val) return 0
@@ -72,11 +73,19 @@ function PriceInputField({
   )
 }
 
+const ASESMEN_KATEGORI_OPTIONS = [
+  "Kepribadian",
+  "Kesehatan Mental",
+  "Kognitif",
+  "Karier & Minat",
+  "Kerja & Kepemimpinan",
+] as const
+
 export default function TambahLayananView() {
   const router = useRouter()
   const searchParams = useSearchParams()
   const initialCategory = (() => {
-    const allowedTambah = ["01", "03", "04"]
+    const allowedTambah = ["01", "03", "04", "05"]
     const fromParam = searchParams ? searchParams.get("category") : null
     if (fromParam && allowedTambah.includes(fromParam)) return fromParam
     if (typeof window !== "undefined") {
@@ -98,6 +107,10 @@ export default function TambahLayananView() {
 
   // Tarif khusus kategori Asesmen (05): Online (Psikotes) tanpa weekday/weekend
   const [hargaAsesmenOnline, setHargaAsesmenOnline] = useState("")
+  const [asesmenJudul, setAsesmenJudul] = useState("")
+  const [asesmenKategori, setAsesmenKategori] = useState<string>(ASESMEN_KATEGORI_OPTIONS[0])
+  const [asesmenDeskripsi, setAsesmenDeskripsi] = useState("")
+  const [isSavingAsesmen, setIsSavingAsesmen] = useState(false)
   const [selectedPaketPsikotesId, setSelectedPaketPsikotesId] = useState("")
   const [paketPsikotesOptions, setPaketPsikotesOptions] = useState<
     Array<{ id: string; judul: string; status?: string }>
@@ -211,8 +224,35 @@ export default function TambahLayananView() {
     }
   }
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
+
+    if (selectedCategory === "05") {
+      if (!asesmenJudul.trim() || !asesmenDeskripsi.trim()) {
+        alert("Judul Modul dan Deskripsi Singkat wajib diisi.")
+        return
+      }
+      setIsSavingAsesmen(true)
+      try {
+        await apiClient.post("/asesmen", {
+          judul: asesmenJudul.trim(),
+          kategori: asesmenKategori,
+          deskripsi: asesmenDeskripsi.trim(),
+        })
+        if (typeof window !== "undefined") {
+          localStorage.setItem("empathika_admin_layanan_category", "05")
+        }
+        setSuccessMsg(true)
+        setTimeout(() => {
+          router.push("/admin/layanan?category=05")
+        }, 1200)
+      } catch (err: any) {
+        alert(err?.response?.data?.message || err?.message || "Gagal menyimpan modul asesmen.")
+      } finally {
+        setIsSavingAsesmen(false)
+      }
+      return
+    }
 
     if (!namaLayanan.trim()) {
       alert("Nama layanan wajib diisi.")
@@ -392,7 +432,7 @@ export default function TambahLayananView() {
             if (typeof window !== "undefined") {
               localStorage.setItem("empathika_admin_layanan_category", selectedCategory)
             }
-            router.push(selectedCategory === "05" ? "/admin/psikotes?tab=paket" : `/admin/layanan?category=${selectedCategory}`)
+            router.push(selectedCategory === "05" ? "/admin/layanan?category=05" : `/admin/layanan?category=${selectedCategory}`)
           }}
           className="flex h-9 w-9 items-center justify-center rounded-full text-gray-500 hover:bg-gray-100 hover:text-[#561269] transition-colors cursor-pointer"
           aria-label="Kembali"
@@ -450,7 +490,7 @@ export default function TambahLayananView() {
                 }}
                 className="w-full px-4 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-1 focus:ring-[#561269] focus:border-[#561269] bg-white cursor-pointer"
               >
-                {CATEGORIES.filter((cat) => ["01", "03", "04"].includes(cat.id)).map((cat) => (
+                {CATEGORIES.filter((cat) => ["01", "03", "04", "05"].includes(cat.id)).map((cat) => (
                   <option key={cat.id} value={cat.id}>
                     {cat.title}
                   </option>
@@ -458,6 +498,7 @@ export default function TambahLayananView() {
               </select>
             </div>
 
+            {selectedCategory !== "05" && (
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-2">
                 Status Layanan <span className="text-red-500">*</span>
@@ -471,8 +512,60 @@ export default function TambahLayananView() {
                 <option value="Nonaktif">Nonaktif</option>
               </select>
             </div>
+            )}
           </div>
 
+          {selectedCategory === "05" ? (
+            <div className="space-y-4">
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Judul Modul <span className="text-red-500">*</span>
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={asesmenJudul}
+                  onChange={(e) => setAsesmenJudul(e.target.value)}
+                  className="w-full px-4 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-1 focus:ring-[#561269] focus:border-[#561269]"
+                  placeholder="Contoh: OCEAN Big Five"
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Kategori <span className="text-red-500">*</span>
+                </label>
+                <select
+                  value={asesmenKategori}
+                  onChange={(e) => setAsesmenKategori(e.target.value)}
+                  className="w-full px-4 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-1 focus:ring-[#561269] focus:border-[#561269] bg-white cursor-pointer"
+                >
+                  {ASESMEN_KATEGORI_OPTIONS.map((k) => (
+                    <option key={k} value={k}>
+                      {k}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <div className="flex items-center justify-between mb-2">
+                  <label className="block text-sm font-medium text-gray-700">
+                    Deskripsi Singkat <span className="text-red-500">*</span>
+                  </label>
+                  <span className="text-xs text-gray-400">{asesmenDeskripsi.length}/75</span>
+                </div>
+                <textarea
+                  required
+                  rows={3}
+                  maxLength={75}
+                  value={asesmenDeskripsi}
+                  onChange={(e) => setAsesmenDeskripsi(e.target.value)}
+                  className="w-full px-4 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-1 focus:ring-[#561269] focus:border-[#561269]"
+                  placeholder="Deskripsi singkat modul asesmen (maks. 75 karakter)..."
+                />
+              </div>
+            </div>
+          ) : (
+          <>
           <div className={`grid grid-cols-1 ${!isPartnership ? "md:grid-cols-2" : ""} gap-6`}>
             {/* Nama Layanan */}
             <div>
@@ -1097,6 +1190,8 @@ export default function TambahLayananView() {
               </div>
             </div>
           )}
+          </>
+          )}
 
           {/* Buttons */}
           <div className="flex justify-end gap-3 pt-6 border-t border-gray-100">
@@ -1106,7 +1201,7 @@ export default function TambahLayananView() {
                 if (typeof window !== "undefined") {
                   localStorage.setItem("empathika_admin_layanan_category", selectedCategory)
                 }
-                router.push(selectedCategory === "05" ? "/admin/psikotes?tab=paket" : `/admin/layanan?category=${selectedCategory}`)
+                router.push(`/admin/layanan?category=${selectedCategory}`)
               }}
               className="px-6 py-2.5 border border-gray-300 rounded-full text-xs sm:text-sm font-bold text-gray-700 hover:bg-gray-50 transition-all cursor-pointer active:scale-95"
             >
@@ -1114,9 +1209,10 @@ export default function TambahLayananView() {
             </button>
             <button
               type="submit"
-              className="px-8 py-2.5 bg-[#EAB308] hover:bg-[#CA8A04] text-gray-950 rounded-full text-xs sm:text-sm font-bold shadow-sm hover:shadow-md transition-all active:scale-95 cursor-pointer"
+              disabled={isSavingAsesmen}
+              className="px-8 py-2.5 bg-[#EAB308] hover:bg-[#CA8A04] text-gray-950 rounded-full text-xs sm:text-sm font-bold shadow-sm hover:shadow-md transition-all active:scale-95 cursor-pointer disabled:opacity-60"
             >
-              Simpan Layanan
+              {isSavingAsesmen ? "Menyimpan..." : selectedCategory === "05" ? "Simpan Modul" : "Simpan Layanan"}
             </button>
           </div>
         </form>

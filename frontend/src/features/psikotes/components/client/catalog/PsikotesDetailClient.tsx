@@ -527,7 +527,9 @@ export default function PsikotesDetailClient({ params }: { params: { testId: str
                   <div className="border-t border-gray-100 pt-4">
                     <a
                       href={`https://wa.me/6287878785498?text=${encodeURIComponent(
-                        `Halo Admin Empathika, saya tertarik dengan "${data.title}". Mohon informasi jadwal dan pendaftarannya ya.`
+                        isBiro
+                          ? `Halo Admin Empathika, saya tertarik dengan "${data.title}" (Asal Biro: ${biroProfile?.nama_biro || slug}). Mohon informasi jadwal dan pendaftarannya ya.`
+                          : `Halo Admin Empathika, saya tertarik dengan "${data.title}" (Empathika Pusat). Mohon informasi jadwal dan pendaftarannya ya.`
                       )}`}
                       target="_blank"
                       rel="noopener noreferrer"

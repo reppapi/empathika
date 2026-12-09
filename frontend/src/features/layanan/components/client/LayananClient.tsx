@@ -363,6 +363,30 @@ export default function LayananClient({ initialCategory }: { initialCategory?: s
               <p className="mt-1 text-sm font-medium text-[#561269]">
                 pilih jenis {CATEGORIES.find(c => c.id === activeCategory)?.title.toLowerCase()} yang anda mau
               </p>
+
+              {/* Filter Tab Psikotes (Underline) - Tetap diam saat card di-scroll */}
+              {activeCategory === "02" && !loadingPsikotes && !isPsikotesError && publishedPsikotes.length > 0 && (
+                <div className="mt-5 flex flex-wrap items-center gap-6 border-b border-gray-200">
+                  {[
+                    { key: "ALL" as const, label: "Semua" },
+                    { key: "GRATIS" as const, label: "Psikotes Gratis" },
+                    { key: "BERBAYAR" as const, label: "Psikotes Premium" },
+                  ].map((tab) => (
+                    <button
+                      key={tab.key}
+                      type="button"
+                      onClick={() => setPsikotesFilter(tab.key)}
+                      className={`pb-2.5 text-sm font-semibold transition-all cursor-pointer border-b-2 -mb-px ${
+                        psikotesFilter === tab.key
+                          ? "border-[#561269] text-[#561269]"
+                          : "border-transparent text-gray-500 hover:text-gray-800 hover:border-gray-300"
+                      }`}
+                    >
+                      {tab.label}
+                    </button>
+                  ))}
+                </div>
+              )}
             </div>
 
             {/* Area Konten Scrollable */}
@@ -463,28 +487,6 @@ export default function LayananClient({ initialCategory }: { initialCategory?: s
 
                     return (
                       <div className="space-y-6">
-                        {/* Filter Tab Psikotes (Underline) */}
-                        <div className="flex flex-wrap items-center gap-6 border-b border-gray-200">
-                          {[
-                            { key: "ALL" as const, label: "Semua" },
-                            { key: "GRATIS" as const, label: "Psikotes Gratis" },
-                            { key: "BERBAYAR" as const, label: "Psikotes Premium" },
-                          ].map((tab) => (
-                            <button
-                              key={tab.key}
-                              type="button"
-                              onClick={() => setPsikotesFilter(tab.key)}
-                              className={`pb-2.5 text-sm font-semibold transition-all cursor-pointer border-b-2 -mb-px ${
-                                psikotesFilter === tab.key
-                                  ? "border-[#561269] text-[#561269]"
-                                  : "border-transparent text-gray-500 hover:text-gray-800 hover:border-gray-300"
-                              }`}
-                            >
-                              {tab.label}
-                            </button>
-                          ))}
-                        </div>
-
                         {filteredPsikotes.length > 0 && (
                           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-2 gap-6">
                             {filteredPsikotes.map((p, idx) => renderServiceCard(mapPsikotesCard(p, idx), idx))}

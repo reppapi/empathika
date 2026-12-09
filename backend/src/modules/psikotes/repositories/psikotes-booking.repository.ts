@@ -482,7 +482,7 @@ export class PsikotesBookingRepository {
   /**
    * Pembersihan berkala data pengerjaan psikotes tamu anonim (Retention Lifecycle).
    * Menghapus data tamu anonim gratis yang usianya lebih dari `daysOld` (default: 60 hari)
-   * serta memicu pembersihan data berbayar yang melewati retensi 90 hari.
+   * serta memicu pembersihan data berbayar per periode 6 bulanan.
    */
 
   async verifyTicket(input: VerifyTicketInput, context?: VerifyTicketRequestContext) {

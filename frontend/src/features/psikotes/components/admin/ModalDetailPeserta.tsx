@@ -47,10 +47,14 @@ export default function ModalDetailPeserta({
   onAssignPsikolog,
   isBiroContext = false,
   isSelesai: externalIsSelesai,
+  currentStatus: externalCurrentStatus,
   onToggleSelesai,
+  onSetStatus,
 }: ModalDetailPesertaProps & {
   isSelesai?: boolean;
+  currentStatus?: "BELUM_MULAI" | "MENUNGGU_REVIEW" | "SELESAI";
   onToggleSelesai?: () => void;
+  onSetStatus?: (status: "BELUM_MULAI" | "MENUNGGU_REVIEW" | "SELESAI") => void;
 }) {
   const [isDownloading, setIsDownloading] = useState(false);
   const [pdfError, setPdfError] = useState<string | null>(null);
@@ -92,9 +96,10 @@ export default function ModalDetailPeserta({
       peserta.status === "Menunggu Review" ||
       (peserta as any).status_pengerjaan === "MENUNGGU_REVIEW"
     );
+  const hasDigitalResult = Boolean(peserta.hasil);
   const isCompleted =
     !isMenungguReview &&
-    (peserta.status === "Selesai" || Boolean(peserta.hasil));
+    (peserta.status === "Selesai" || hasDigitalResult);
 
   const handleDownloadClick = async () => {
     if (isDownloading) return;
@@ -396,7 +401,7 @@ Mohon kesediaannya untuk menuntaskan review dan menerbitkan laporan resminya via
           {/* ───────────────────────────────────────────────────────────── */}
           {/* A. STATUS TELAAH & REVIEWER (HERO BANNER RINGKAS & KONSISTEN) */}
           {/* ───────────────────────────────────────────────────────────── */}
-          {!isBiroContext && isMenungguReview ? (
+          {!isBiroContext && isMenungguReview && hasDigitalResult ? (
             Boolean(peserta.id_psikolog || peserta.psikolog) ? (
               /* Sudah di-keep oleh psikolog */
               <div className="p-4 rounded-xl bg-purple-50/50 border border-purple-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -512,7 +517,7 @@ Mohon kesediaannya untuk menuntaskan review dan menerbitkan laporan resminya via
                 )}
               </div>
             )
-          ) : isCompleted && isNeedReview ? (
+          ) : isCompleted && isNeedReview && hasDigitalResult ? (
             /* Sudah Selesai (Hanya untuk Asesmen Klinis yang Ditelaah Psikolog) */
             <div className="p-4 rounded-xl bg-emerald-50/50 border border-emerald-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="space-y-0.5">
@@ -615,6 +620,64 @@ Mohon kesediaannya untuk menuntaskan review dan menerbitkan laporan resminya via
           </div>
 
           {/* ───────────────────────────────────────────────────────────── */}
+          {/* STATUS PENGERJAAN TES (SELESAI)                              */}
+          {/* ───────────────────────────────────────────────────────────── */}
+          {!isBiroContext && (
+            <div className="p-4 rounded-xl border border-gray-100 bg-gray-50/40 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <p className="text-xs font-bold text-gray-900">Status Pengerjaan Tes</p>
+                <p className="text-[11px] text-gray-500 mt-0.5">Tandai apakah tes sedang direview psikolog atau sudah selesai.</p>
+              </div>
+              <div className="flex items-center gap-2 shrink-0">
+                {(() => {
+                  const resolvedStatus =
+                    externalCurrentStatus ??
+                    (externalIsSelesai
+                      ? "SELESAI"
+                      : peserta.status === "Selesai" ||
+                        peserta.status_pengerjaan === "SELESAI" ||
+                        Boolean(peserta.hasil)
+                      ? "SELESAI"
+                      : peserta.status === "Menunggu Review" ||
+                        peserta.status_pengerjaan === "MENUNGGU_REVIEW"
+                      ? "MENUNGGU_REVIEW"
+                      : "BELUM_MULAI");
+                  const isReview = resolvedStatus === "MENUNGGU_REVIEW";
+                  const isDone = resolvedStatus === "SELESAI";
+                  return (
+                    <>
+                      <label className={`inline-flex items-center gap-2 cursor-pointer select-none px-3 py-1.5 rounded-lg border transition ${isReview ? "bg-purple-50 border-purple-300" : "bg-white border-gray-200 hover:border-purple-300"}`}>
+                        <input
+                          type="checkbox"
+                          checked={isReview}
+                          onChange={() => onSetStatus?.(isReview ? "BELUM_MULAI" : "MENUNGGU_REVIEW")}
+                          className="w-4 h-4 rounded border-gray-300 text-[#561269] focus:ring-[#561269] cursor-pointer"
+                        />
+                        <span className={`text-xs font-bold ${isReview ? "text-[#561269]" : "text-gray-800"}`}>Sedang Direview</span>
+                      </label>
+                      <label className={`inline-flex items-center gap-2 cursor-pointer select-none px-3 py-1.5 rounded-lg border transition ${isDone ? "bg-emerald-50 border-emerald-300" : "bg-white border-gray-200 hover:border-emerald-300"}`}>
+                        <input
+                          type="checkbox"
+                          checked={isDone}
+                          onChange={() => {
+                            if (onSetStatus) {
+                              onSetStatus(isDone ? "BELUM_MULAI" : "SELESAI");
+                            } else {
+                              onToggleSelesai?.();
+                            }
+                          }}
+                          className="w-4 h-4 rounded border-gray-300 text-emerald-600 focus:ring-emerald-500 cursor-pointer"
+                        />
+                        <span className={`text-xs font-bold ${isDone ? "text-emerald-700" : "text-gray-800"}`}>Selesai</span>
+                      </label>
+                    </>
+                  );
+                })()}
+              </div>
+            </div>
+          )}
+
+          {/* ───────────────────────────────────────────────────────────── */}
           {/* C. AKSI LAPORAN RESMI & DOKUMEN (KHUSUS ADMIN UTAMA)          */}
           {/* ───────────────────────────────────────────────────────────── */}
           {!isBiroContext && (
@@ -625,7 +688,9 @@ Mohon kesediaannya untuk menuntaskan review dan menerbitkan laporan resminya via
               </p>
               <p className="text-[11px] text-gray-500">
                 {isCompleted
-                  ? isBiroContext
+                  ? !hasDigitalResult
+                    ? "Tes telah selesai. Laporan hasil psikotes siap dikirimkan ke nomor WhatsApp peserta."
+                    : isBiroContext
                     ? "Laporan resmi hasil asesmen sudah diterbitkan oleh psikolog."
                     : isDass
                     ? "Laporan hasil tes DASS siap diunduh atau dikirimkan ke nomor WhatsApp peserta."
@@ -641,7 +706,7 @@ Mohon kesediaannya untuk menuntaskan review dan menerbitkan laporan resminya via
             <div className="flex flex-wrap items-center gap-2 shrink-0">
               {isCompleted ? (
                 <>
-                  {!isBiroContext && (
+                  {!isBiroContext && hasDigitalResult && (
                     <button
                       type="button"
                       onClick={handleDownloadClick}
@@ -721,7 +786,7 @@ Mohon kesediaannya untuk menuntaskan review dan menerbitkan laporan resminya via
           )}
 
           {/* Konfirmasi Status Pengiriman WhatsApp (Hanya Admin Pusat, disembunyikan di Admin Biro) */}
-          {!isBiroContext && isCompleted && (
+          {!isBiroContext && isCompleted && hasDigitalResult && (
             <div
               className={`p-3.5 sm:p-4 rounded-xl border transition-all ${
                 peserta.is_wa_sent || peserta.wa_sent_at
@@ -775,30 +840,6 @@ Mohon kesediaannya untuk menuntaskan review dan menerbitkan laporan resminya via
               >
                 ×
               </button>
-            </div>
-          )}
-
-          {!isBiroContext && (
-            <div className="p-4 rounded-xl border border-gray-100 bg-gray-50/40 flex items-center justify-between gap-4">
-              <div>
-                <p className="text-xs font-bold text-gray-900">Status Pengerjaan Tes</p>
-                <p className="text-[11px] text-gray-500 mt-0.5">Centang jika peserta telah menyelesaikan tes psikotes.</p>
-              </div>
-              <label className="inline-flex items-center gap-2 cursor-pointer select-none px-3 py-1.5 rounded-lg bg-white border border-gray-200 hover:border-emerald-300 transition">
-                <input
-                  type="checkbox"
-                  checked={Boolean(
-                    externalIsSelesai !== undefined
-                      ? externalIsSelesai
-                      : peserta.status === "Selesai" ||
-                        peserta.status_pengerjaan === "SELESAI" ||
-                        Boolean(peserta.hasil)
-                  )}
-                  onChange={() => onToggleSelesai?.()}
-                  className="w-4 h-4 rounded border-gray-300 text-emerald-600 focus:ring-emerald-500 cursor-pointer"
-                />
-                <span className="text-xs font-bold text-gray-800">Selesai</span>
-              </label>
             </div>
           )}
         </div>
