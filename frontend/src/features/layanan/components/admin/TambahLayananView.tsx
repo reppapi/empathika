@@ -81,15 +81,6 @@ const ASESMEN_KATEGORI_OPTIONS = [
   "Kerja & Kepemimpinan",
 ] as const
 
-function getAsesmenAuthHeaders(): Record<string, string> {
-  const headers: Record<string, string> = { "Content-Type": "application/json" }
-  if (typeof window !== "undefined") {
-    const token = localStorage.getItem("empathika_access_token")
-    if (token) headers["Authorization"] = `Bearer ${token}`
-  }
-  return headers
-}
-
 export default function TambahLayananView() {
   const router = useRouter()
   const searchParams = useSearchParams()

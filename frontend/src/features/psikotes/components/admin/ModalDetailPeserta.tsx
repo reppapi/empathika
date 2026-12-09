@@ -92,9 +92,10 @@ export default function ModalDetailPeserta({
       peserta.status === "Menunggu Review" ||
       (peserta as any).status_pengerjaan === "MENUNGGU_REVIEW"
     );
+  const hasDigitalResult = Boolean(peserta.hasil);
   const isCompleted =
     !isMenungguReview &&
-    (peserta.status === "Selesai" || Boolean(peserta.hasil));
+    (peserta.status === "Selesai" || hasDigitalResult);
 
   const handleDownloadClick = async () => {
     if (isDownloading) return;
@@ -512,7 +513,7 @@ Mohon kesediaannya untuk menuntaskan review dan menerbitkan laporan resminya via
                 )}
               </div>
             )
-          ) : isCompleted && isNeedReview ? (
+          ) : isCompleted && isNeedReview && hasDigitalResult ? (
             /* Sudah Selesai (Hanya untuk Asesmen Klinis yang Ditelaah Psikolog) */
             <div className="p-4 rounded-xl bg-emerald-50/50 border border-emerald-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="space-y-0.5">
@@ -652,7 +653,9 @@ Mohon kesediaannya untuk menuntaskan review dan menerbitkan laporan resminya via
               </p>
               <p className="text-[11px] text-gray-500">
                 {isCompleted
-                  ? isBiroContext
+                  ? !hasDigitalResult
+                    ? "Tes telah selesai. Laporan hasil psikotes siap dikirimkan ke nomor WhatsApp peserta."
+                    : isBiroContext
                     ? "Laporan resmi hasil asesmen sudah diterbitkan oleh psikolog."
                     : isDass
                     ? "Laporan hasil tes DASS siap diunduh atau dikirimkan ke nomor WhatsApp peserta."
@@ -668,7 +671,7 @@ Mohon kesediaannya untuk menuntaskan review dan menerbitkan laporan resminya via
             <div className="flex flex-wrap items-center gap-2 shrink-0">
               {isCompleted ? (
                 <>
-                  {!isBiroContext && (
+                  {!isBiroContext && hasDigitalResult && (
                     <button
                       type="button"
                       onClick={handleDownloadClick}
@@ -748,7 +751,7 @@ Mohon kesediaannya untuk menuntaskan review dan menerbitkan laporan resminya via
           )}
 
           {/* Konfirmasi Status Pengiriman WhatsApp (Hanya Admin Pusat, disembunyikan di Admin Biro) */}
-          {!isBiroContext && isCompleted && (
+          {!isBiroContext && isCompleted && hasDigitalResult && (
             <div
               className={`p-3.5 sm:p-4 rounded-xl border transition-all ${
                 peserta.is_wa_sent || peserta.wa_sent_at

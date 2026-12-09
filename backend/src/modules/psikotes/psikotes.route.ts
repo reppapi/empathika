@@ -360,6 +360,7 @@ export default async function psikotesRoutes(fastify: FastifyInstance) {
           data: {
             ...(body.id_paket ? { id_paket: String(body.id_paket) } : {}),
             ...(body.id_psikolog !== undefined ? { id_psikolog: body.id_psikolog || null } : {}),
+            ...(body.status_pengerjaan ? { status_pengerjaan: String(body.status_pengerjaan) as any } : {}),
             riwayat_kesehatan: {
               ...prevRiwayat,
               is_asesmen_online: false,

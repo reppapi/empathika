@@ -621,7 +621,7 @@ export default function AdminPsikotesClient({ isBiroContext = false }: AdminPsik
                 Boolean(selectedPeserta.hasil))
             : false
         }
-        onToggleSelesai={() => {
+        onToggleSelesai={async () => {
           if (!selectedPeserta) return;
           const idKey = String(selectedPeserta.id);
           const current =
@@ -629,7 +629,17 @@ export default function AdminPsikotesClient({ isBiroContext = false }: AdminPsik
             (selectedPeserta.status === "Selesai" ||
               selectedPeserta.status_pengerjaan === "SELESAI" ||
               Boolean(selectedPeserta.hasil));
-          setSelesaiOverrides((prev) => ({ ...prev, [idKey]: !current }));
+          const nextSelesai = !current;
+          setSelesaiOverrides((prev) => ({ ...prev, [idKey]: nextSelesai }));
+          try {
+            await psikotesService.updateBooking(idKey, {
+              status_pengerjaan: nextSelesai ? "SELESAI" : "BELUM_MULAI",
+            });
+            await loadPesertaFromBackend();
+          } catch (err: any) {
+            setSelesaiOverrides((prev) => ({ ...prev, [idKey]: current }));
+            alert(err?.response?.data?.message || "Gagal memperbarui status pengerjaan tes.");
+          }
         }}
       />
 
