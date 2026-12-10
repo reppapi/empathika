@@ -83,9 +83,7 @@ Tidak perlu menjawab semuanya sekaligus. Mengenali diri merupakan proses yang me
 Perubahan tidak harus dimulai dari langkah besar. Memahami kebutuhan diri, belajar mengelola emosi, membangun hubungan yang sehat, dan memberi ruang untuk beristirahat dapat menjadi bagian dari proses pertumbuhan.
 
 Jika ada bagian dari hasil asesmen yang membuatmu bertanya-tanya atau merasa kurang nyaman, kamu dapat membicarakannya bersama psikolog. Pendampingan profesional dapat membantumu memahami hasil dengan lebih tepat dan menemukan langkah yang sesuai dengan kebutuhanmu.`,
-    psikoedukasi: null,
     status: 'PUBLISHED',
-    perlu_review_psikolog: false,
   }
 
   if (paket) {

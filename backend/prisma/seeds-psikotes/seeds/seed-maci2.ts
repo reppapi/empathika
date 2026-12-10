@@ -68,7 +68,6 @@ Hasil asesmen ini bukan diagnosis akhir, melainkan peta awal yang perlu dibahas 
 
 Kamu tidak harus memahami semuanya sendirian. Dengan pendampingan psikolog, hasil asesmen dapat menjadi bekal untuk mengenali kekuatan dirimu, mengelola stres dengan lebih sehat, dan membangun relasi yang lebih nyaman dengan diri sendiri maupun orang lain.`,
     status: 'PUBLISHED',
-    perlu_review_psikolog: false,
   }
 
   if (paket) {

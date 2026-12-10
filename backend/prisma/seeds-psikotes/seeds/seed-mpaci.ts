@@ -68,7 +68,6 @@ Hasil asesmen ini bukanlah label permanen bagi anak, karena kepribadian di usia 
 
 Setiap anak memiliki ritme perkembangan yang berbeda. Hasil asesmen M-PACI dapat menjadi panduan bagi orang tua dan psikolog untuk memberikan dukungan emosional yang hangat, tepat sasaran, dan membantu anak melangkah ke masa remaja dengan lebih percaya diri.`,
     status: 'PUBLISHED',
-    perlu_review_psikolog: false,
   }
 
   if (paket) {
