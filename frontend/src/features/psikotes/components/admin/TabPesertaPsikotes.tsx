@@ -152,7 +152,15 @@ export default function TabPesertaPsikotes({
         ? new Date(peserta.rawTanggal).toISOString().slice(0, 10)
         : today
     );
-    setFormTglTransaksi(today);
+    setFormTglTransaksi(
+      (peserta as any).transaksi?.tanggal_bayar
+        ? new Date(
+            new Date((peserta as any).transaksi.tanggal_bayar).getTime() + 7 * 60 * 60 * 1000
+          )
+            .toISOString()
+            .slice(0, 10)
+        : today
+    );
     setFormJam("09:00");
     setFormPsikologId(peserta.id_psikolog || peserta.psikolog?.id || "");
     const matchedBiro = biroOptions.find((b) => b.nama === (peserta.namaBiro || (peserta as any).nama_biro));
@@ -190,8 +198,8 @@ export default function TabPesertaPsikotes({
           id_biro: formAsalBiro || null,
           id_psikolog: formPsikologId || null,
           catatan: formCatatan.trim() || null,
-          tanggal_tes: `${formJadwal}T${formJam}:00`,
-          ...(formTglTransaksi ? { tanggal_bayar: `${formTglTransaksi}T00:00:00` } : {}),
+          tanggal_tes: `${formJadwal}T${formJam}:00+07:00`,
+          ...(formTglTransaksi ? { tanggal_bayar: `${formTglTransaksi}T00:00:00+07:00` } : {}),
         });
       } else {
         await psikotesService.createBooking({
@@ -204,8 +212,8 @@ export default function TabPesertaPsikotes({
           id_biro: formAsalBiro || undefined,
           ...(formPsikologId ? { id_psikolog: formPsikologId } : {}),
           ...(formCatatan.trim() ? { catatan: formCatatan.trim() } : {}),
-          tanggal_tes: `${formJadwal}T${formJam}:00`,
-          ...(formTglTransaksi ? { tanggal_bayar: `${formTglTransaksi}T00:00:00` } : {}),
+          tanggal_tes: `${formJadwal}T${formJam}:00+07:00`,
+          ...(formTglTransaksi ? { tanggal_bayar: `${formTglTransaksi}T00:00:00+07:00` } : {}),
           klien: {
             nama: formNama.trim(),
             no_telepon: formattedPhone,
@@ -289,7 +297,10 @@ export default function TabPesertaPsikotes({
           )
         );
 
-  // Filter akhir & pengurutan: belum selesai di atas (terbaru dulu), yang sudah selesai di bawah
+  // Filter akhir & pengurutan:
+  // 1) Belum Mulai di atas (urut jadwal tes terdekat/paling awal dulu)
+  // 2) Sedang Direview di tengah (terbaru dulu)
+  // 3) Selesai di bawah (terbaru dulu)
   const filteredPeserta = useMemo(() => {
     const activeOverrides = externalSelesaiOverrides ?? selesaiOverrides;
     const getIsSelesai = (peserta: AdminPsikotesPeserta) => {
@@ -316,25 +327,42 @@ export default function TabPesertaPsikotes({
 
     return scopedPesertaList
       .filter((peserta) => {
-        const isDone = getIsSelesai(peserta);
-        if (statusTab === "SELESAI" && !isDone) return false;
-        if (statusTab === "BELUM" && isDone) return false;
-        if (!searchQuery) return true;
         const q = searchQuery.toLowerCase().trim();
+        if (!q) {
+          const isDone = getIsSelesai(peserta);
+          if (statusTab === "SELESAI" && !isDone) return false;
+          if (statusTab === "BELUM" && isDone) return false;
+          return true;
+        }
         return (
           peserta.nama.toLowerCase().includes(q) ||
           (peserta.paket || "").toLowerCase().includes(q) ||
-          (peserta.noHp || "").includes(q)
+          (peserta.noHp || "").toLowerCase().includes(q) ||
+          (peserta.namaBiro || "").toLowerCase().includes(q)
         );
       })
       .sort((a, b) => {
         const rank = (p: AdminPsikotesPeserta) =>
           getIsSelesai(p) ? 2 : getIsDireview(p) ? 1 : 0;
-        const rDiff = rank(a) - rank(b);
+        const rA = rank(a);
+        const rDiff = rA - rank(b);
         if (rDiff !== 0) return rDiff;
-        const timeA = new Date(a.rawTanggal || a.tanggal || 0).getTime() || 0;
-        const timeB = new Date(b.rawTanggal || b.tanggal || 0).getTime() || 0;
-        return timeB - timeA;
+
+        const parseTime = (p: AdminPsikotesPeserta) => {
+          const t = new Date(p.rawTanggal || p.tanggal || "").getTime();
+          return Number.isFinite(t) ? t : null;
+        };
+        const tA = parseTime(a);
+        const tB = parseTime(b);
+
+        // Khusus status Belum Mulai (rank 0): urutkan dari jadwal tes terdekat / paling awal
+        if (rA === 0) {
+          const ascA = tA ?? Number.MAX_SAFE_INTEGER;
+          const ascB = tB ?? Number.MAX_SAFE_INTEGER;
+          return ascA - ascB;
+        }
+
+        return (tB ?? 0) - (tA ?? 0);
       });
   }, [scopedPesertaList, searchQuery, statusTab, externalSelesaiOverrides, externalStatusOverrides, selesaiOverrides]);
 

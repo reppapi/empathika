@@ -100,7 +100,6 @@ export default function AdminDetailPaketClient({ paketId }: Props) {
   const [editForm, setEditForm] = useState<{
     judul: string;
     tentang_tes: string;
-    psikoedukasi: string;
     target_usia: string;
     harga: string;
     status: "PUBLISHED" | "DRAFT";
@@ -108,7 +107,6 @@ export default function AdminDetailPaketClient({ paketId }: Props) {
   }>({
     judul: "",
     tentang_tes: "",
-    psikoedukasi: "",
     target_usia: "",
     harga: "0",
     status: "PUBLISHED",
@@ -120,7 +118,6 @@ export default function AdminDetailPaketClient({ paketId }: Props) {
     setEditForm({
       judul: paket.judul || "",
       tentang_tes: paket.tentang_tes || "",
-      psikoedukasi: paket.psikoedukasi || "",
       target_usia: paket.target_usia || "",
       harga: String(Number(paket.harga) || 0),
       status: paket.status === "DRAFT" ? "DRAFT" : "PUBLISHED",
@@ -170,7 +167,6 @@ export default function AdminDetailPaketClient({ paketId }: Props) {
       const payload = {
         judul: cleanJudul,
         tentang_tes: editForm.tentang_tes.trim() || null,
-        psikoedukasi: editForm.psikoedukasi.trim() || null,
         target_usia: editForm.target_usia.trim() || null,
         harga: parsedHarga,
         status: editForm.status,

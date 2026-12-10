@@ -8,10 +8,8 @@ export interface PaketPsikotesApiResponse {
   harga: string | number
   banner_url?: string | null
   tentang_tes?: string | null
-  psikoedukasi?: string | null
   target_usia?: string | null
   status: "PUBLISHED" | "DRAFT"
-  perlu_review_psikolog?: boolean
   jumlah_soal?: number
   createdAt: string
   updatedAt: string
@@ -169,8 +167,7 @@ export interface ReviewPsikotesItem {
   jenis_kelamin: string | null
   tanggal_pengerjaan: string
   batas_review?: string | null
-  status_pengerjaan: "BELUM_MULAI" | "SEDANG_MENGERJAKAN" | "MENUNGGU_REVIEW" | "SELESAI"
-  perlu_review_psikolog: boolean
+  status_pengerjaan: "BELUM_MULAI" | "SEDANG_DIREVIEW" | "MENUNGGU_REVIEW" | "SELESAI"
   catatan_psikolog?: string | null
   rekomendasi_psikolog?: string | null
   file_laporan_url?: string | null

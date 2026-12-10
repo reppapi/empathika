@@ -48,12 +48,6 @@ export class PsikotesPaketRepository {
       where.status = { in: ['PUBLISHED', 'published', 'AKTIF', 'aktif'] }
     }
 
-    if (!includeDraft && params?.status !== 'ALL') {
-      where.NOT = {
-        judul: { contains: 'Skrining Awal Asesmen', mode: 'insensitive' },
-      }
-    }
-
     const rawList = await this.prisma.paketPsikotes.findMany({
       where,
       include: {
@@ -187,7 +181,6 @@ export class PsikotesPaketRepository {
       data: {
         judul: data.judul,
         tentang_tes: data.tentang_tes || null,
-        psikoedukasi: data.psikoedukasi || null,
         target_usia: data.target_usia || null,
         banner_url: data.banner_url || null,
         jenis_akses: data.jenis_akses || 'GRATIS',
@@ -249,7 +242,6 @@ export class PsikotesPaketRepository {
         data: {
           ...(data.judul !== undefined ? { judul: data.judul } : {}),
           ...(data.tentang_tes !== undefined ? { tentang_tes: data.tentang_tes } : {}),
-          ...(data.psikoedukasi !== undefined ? { psikoedukasi: data.psikoedukasi } : {}),
           ...(data.target_usia !== undefined ? { target_usia: data.target_usia } : {}),
           ...(data.banner_url !== undefined ? { banner_url: data.banner_url } : {}),
           ...(data.jenis_akses !== undefined ? { jenis_akses: data.jenis_akses } : {}),

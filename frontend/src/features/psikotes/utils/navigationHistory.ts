@@ -31,27 +31,15 @@ export function hasPsikotesDetailOrigin(testId: string): boolean {
 }
 
 /**
- * Arahkan dari halaman pengerjaan tes ke halaman hasil sambil memastikan
- * entri riwayat tepat di bawah halaman hasil adalah halaman detail tes (`/psikotes/[testId]`).
+ * Arahkan dari halaman pengerjaan tes ke halaman hasil dengan `router.replace`
+ * agar entri `/mulai` digantikan oleh `/hasil` dan riwayat back-swipe tetap bersih:
+ * Home/Layanan -> Detail -> Hasil.
  */
 export function navigateToPsikotesHasil(
   router: AppRouterLike,
-  testId: string,
+  _testId: string,
   hasilUrl: string
 ): void {
-  if (hasPsikotesDetailOrigin(testId)) {
-    router.replace(hasilUrl as any);
-    return;
-  }
-
-  // Jika masuk langsung ke /mulai (misal dari /psikotes/success atau tautan langsung),
-  // ganti entri /mulai di history dengan /psikotes/[testId] lalu push /hasil di atasnya.
-  if (typeof window !== "undefined") {
-    try {
-      window.history.replaceState({ _N: true }, "", `/psikotes/${testId}`);
-    } catch {}
-  }
-  markPsikotesDetailOrigin(testId);
-  router.push(hasilUrl as any);
+  router.replace(hasilUrl as any);
 }
 

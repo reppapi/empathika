@@ -2,16 +2,14 @@ import type { AdminPsikotesPeserta } from "../types/adminPsikotes";
 
 /**
  * Menentukan apakah paket psikotes/asesmen memerlukan review manual psikolog
- * (MCIM/MCMI, DASS-42, CHOCI-R/OCD, atau ditandai perlu_review_psikolog).
+ * (MCIM/MCMI, DASS-42, CHOCI-R/OCD).
  */
 export function isReviewRequiredPaket(
-  paketName?: string | null,
-  perluReviewFlag?: boolean
+  paketName?: string | null
 ): boolean {
   const lower = (paketName || "").toLowerCase();
   return Boolean(
-    perluReviewFlag ||
-      lower.includes("mcmi") ||
+    lower.includes("mcmi") ||
       lower.includes("pola klinis") ||
       lower.includes("multiaxial") ||
       lower.includes("dass") ||
@@ -44,7 +42,7 @@ export function buildPesertaReviewSummary(
   for (const p of items) {
     const isNeedReview = isAsesmen
       ? true
-      : isReviewRequiredPaket(p.paket, p.perlu_review_psikolog);
+      : isReviewRequiredPaket(p.paket);
     const isMenungguReview =
       isNeedReview &&
       (p.status === "Menunggu Review" || p.status_pengerjaan === "MENUNGGU_REVIEW");

@@ -72,7 +72,6 @@ Hasil asesmen ini bukanlah label atau vonis. Interpretasinya selalu dipadukan de
 
 Mengenal diri sendiri sejak remaja membantumu membangun cara menghadapi masalah yang lebih sehat. Jika ada hal yang terasa berat atau membingungkan dari hasil asesmen, kamu bisa mendiskusikannya secara terbuka bersama psikolog Empathika untuk menemukan langkah pendampingan yang sesuai.`,
     status: 'PUBLISHED',
-    perlu_review_psikolog: false,
   }
 
   if (paket) {

@@ -118,8 +118,4 @@ export class PsikotesRepository {
   async purgeExpiredPsikotesData() {
     return this.pesertaRepo.purgeExpiredPsikotesData()
   }
-
-  async toggleWaSentStatus(bookingId: string, forcedSent?: boolean) {
-    return this.pesertaRepo.toggleWaSentStatus(bookingId, forcedSent)
-  }
 }

@@ -230,18 +230,7 @@ export default async function psikotesRoutes(fastify: FastifyInstance) {
     handler: controller.assignPsikolog,
   })
 
-  // 11. Admin: Tandai / batalkan status pengiriman laporan hasil via WhatsApp
-  fastify.patch('/booking/:bookingId/toggle-wa', {
-    preHandler: [adminGuard],
-    schema: {
-      tags: ['Psikotes'],
-      summary: 'Tandai atau batalkan tanda pengiriman hasil laporan psikotes via WhatsApp ke peserta',
-      security: [{ bearerAuth: [] }],
-    },
-    handler: controller.toggleWaStatus,
-  })
-
-  // 12. Admin: Hapus data peserta / booking psikotes beserta transaksi terkait
+  // 11. Admin: Hapus data peserta / booking psikotes beserta transaksi terkait
   fastify.delete('/booking/:bookingId', {
     preHandler: [adminGuard],
     schema: {
@@ -261,7 +250,6 @@ export default async function psikotesRoutes(fastify: FastifyInstance) {
       await fastify.prisma.$transaction(async (tx) => {
         await tx.hasilTes.deleteMany({ where: { id_booking: bookingId } })
         await tx.jawabanPsikotes.deleteMany({ where: { id_booking: bookingId } })
-        await tx.pesertaPsikotes.deleteMany({ where: { id_booking: bookingId } })
         await tx.bookingPsikotes.delete({ where: { id: bookingId } })
         if (booking.id_transaksi) {
           await tx.invoice.deleteMany({ where: { id_transaksi: booking.id_transaksi } })
@@ -294,17 +282,31 @@ export default async function psikotesRoutes(fastify: FastifyInstance) {
         return reply.code(404).send({ success: false, message: 'Data peserta tidak ditemukan.' })
       }
 
-      const ALLOWED_STATUS_PENGERJAAN = new Set(['BELUM_MULAI', 'MENUNGGU_REVIEW', 'SELESAI'])
-      let validStatusPengerjaan: 'BELUM_MULAI' | 'MENUNGGU_REVIEW' | 'SELESAI' | undefined
+      const ALLOWED_STATUS_PENGERJAAN = new Set([
+        'BELUM_MULAI',
+        'MENUNGGU_REVIEW',
+        'SEDANG_DIREVIEW',
+        'SELESAI',
+      ])
+      let validStatusPengerjaan:
+        | 'BELUM_MULAI'
+        | 'MENUNGGU_REVIEW'
+        | 'SEDANG_DIREVIEW'
+        | 'SELESAI'
+        | undefined
       if (body.status_pengerjaan !== undefined) {
         const rawStatus = String(body.status_pengerjaan)
         if (!ALLOWED_STATUS_PENGERJAAN.has(rawStatus)) {
           return reply.code(400).send({
             success: false,
-            message: 'Status pengerjaan harus BELUM_MULAI, MENUNGGU_REVIEW, atau SELESAI.',
+            message: 'Status pengerjaan harus BELUM_MULAI, SEDANG_DIREVIEW, atau SELESAI.',
           })
         }
-        validStatusPengerjaan = rawStatus as 'BELUM_MULAI' | 'MENUNGGU_REVIEW' | 'SELESAI'
+        validStatusPengerjaan = rawStatus as
+          | 'BELUM_MULAI'
+          | 'MENUNGGU_REVIEW'
+          | 'SEDANG_DIREVIEW'
+          | 'SELESAI'
       }
 
       let validIdBiro: string | null | undefined = undefined
@@ -352,10 +354,11 @@ export default async function psikotesRoutes(fastify: FastifyInstance) {
         }
         const prevRiwayat = (booking.riwayat_kesehatan as Record<string, any>) || {}
         const prismaStatus =
-          validStatusPengerjaan === 'MENUNGGU_REVIEW'
-            ? 'SEDANG_MENGERJAKAN'
+          validStatusPengerjaan === 'MENUNGGU_REVIEW' ||
+          validStatusPengerjaan === 'SEDANG_DIREVIEW'
+            ? 'SEDANG_DIREVIEW'
             : validStatusPengerjaan
-        await tx.bookingPsikotes.update({
+        const updatedBooking = await tx.bookingPsikotes.update({
           where: { id: bookingId },
           data: {
             ...(body.id_paket ? { id_paket: String(body.id_paket) } : {}),
@@ -363,15 +366,52 @@ export default async function psikotesRoutes(fastify: FastifyInstance) {
             ...(prismaStatus ? { status_pengerjaan: prismaStatus as any } : {}),
             riwayat_kesehatan: {
               ...prevRiwayat,
-              is_asesmen_online: false,
-              ...(validStatusPengerjaan !== undefined
-                ? { is_review: validStatusPengerjaan === 'MENUNGGU_REVIEW' }
-                : {}),
               catatan: body.catatan ?? prevRiwayat.catatan ?? null,
               tanggal_tes: body.tanggal_tes ?? prevRiwayat.tanggal_tes ?? null,
             },
           },
+          include: {
+            client: true,
+            paket: true,
+            psikolog: { include: { account: true } },
+            transaksi: true,
+          },
         })
+
+        // Sinkronkan snapshot invoice jika invoice untuk transaksi ini sudah pernah diterbitkan
+        if (booking.id_transaksi && updatedBooking.transaksi) {
+          const existingInv = await tx.invoice.findUnique({
+            where: { id_transaksi: booking.id_transaksi },
+            select: { id: true },
+          })
+          if (existingInv) {
+            const riw = (updatedBooking.riwayat_kesehatan as Record<string, any>) || {}
+            const parsedSesi = riw.tanggal_tes ? new Date(String(riw.tanggal_tes)) : null
+            const tanggalSesi =
+              parsedSesi && !Number.isNaN(parsedSesi.getTime())
+                ? parsedSesi
+                : updatedBooking.transaksi.createdAt
+            const namaPsikolog =
+              updatedBooking.psikolog?.nama_gelar ??
+              updatedBooking.psikolog?.account?.nama ??
+              'Belum Ditentukan'
+
+            await tx.invoice.update({
+              where: { id: existingInv.id },
+              data: {
+                nama_client: updatedBooking.client?.nama ?? 'Peserta',
+                no_wa_client: updatedBooking.client?.no_telepon ?? null,
+                nama_psikolog: namaPsikolog,
+                judul_layanan: updatedBooking.paket?.judul ?? 'Layanan Empathika',
+                tanggal_sesi: tanggalSesi,
+                jenis_sesi: 'OFFLINE',
+                harga: updatedBooking.transaksi.total,
+                metode_bayar: updatedBooking.transaksi.metode_pembayaran,
+                tanggal_bayar: updatedBooking.transaksi.tanggal_bayar ?? null,
+              },
+            })
+          }
+        }
       })
 
       return reply.code(200).send({

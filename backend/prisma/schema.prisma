@@ -85,7 +85,7 @@ enum JenisAksesPsikotes {
 
 enum StatusPengerjaan {
   BELUM_MULAI
-  SEDANG_MENGERJAKAN
+  SEDANG_DIREVIEW
   SELESAI
 }
 
@@ -252,7 +252,6 @@ model Layanan {
   updatedAt     DateTime        @updatedAt
 
   booking_konsultasi BookingKonsultasi[]
-  booking_psikotes   BookingPsikotes[]
 
   @@map("layanans")
 }
@@ -542,10 +541,8 @@ model PaketPsikotes {
   harga       Decimal            @db.Decimal(12, 2)
   banner_url  String?
   tentang_tes           String?            @db.Text
-  psikoedukasi          String?            @db.Text
   target_usia           String?
   status                String             @default("PUBLISHED")
-  perlu_review_psikolog Boolean            @default(false)
   createdAt             DateTime           @default(now())
   updatedAt   DateTime           @updatedAt
 
@@ -636,63 +633,23 @@ model HasilTes {
 model BookingPsikotes {
   id                String            @id @default(uuid())
   id_paket          String
-  id_layanan        String?
-  is_asesmen_online Boolean           @default(false)
   id_transaksi      String?           @unique // Nullable untuk paket psikotes gratis
-  kode_akses        String?           @unique // Kode unik akses tiket pengerjaan psikotes
   status_pengerjaan StatusPengerjaan  @default(BELUM_MULAI)
   riwayat_kesehatan Json?
   id_client         String
   id_psikolog       String?
-  claimed_at        DateTime?         // Waktu tiket mulai diklaim / di-keep psikolog
-  wa_sent_at        DateTime?         // Waktu konfirmasi pengiriman laporan hasil via WhatsApp oleh admin
   createdAt         DateTime          @default(now())
   updatedAt         DateTime          @updatedAt
 
   paket     PaketPsikotes @relation(fields: [id_paket], references: [id], onDelete: Restrict)
-  layanan   Layanan?      @relation(fields: [id_layanan], references: [id], onDelete: SetNull)
   transaksi Transaksi?    @relation(fields: [id_transaksi], references: [id], onDelete: SetNull)
   client    Client        @relation(fields: [id_client], references: [id], onDelete: Restrict)
   psikolog  Psikolog?     @relation(fields: [id_psikolog], references: [id], onDelete: SetNull)
 
   jawaban_psikotes JawabanPsikotes[]
   hasil_tes        HasilTes?
-  peserta_psikotes PesertaPsikotes?
 
-  @@index([is_asesmen_online])
-  @@index([id_layanan])
   @@map("booking_psikotes")
-}
-
-model PesertaPsikotes {
-  id                   String    @id @default(uuid())
-  id_booking           String    @unique // Relasi 1-to-1 ke booking_psikotes
-  
-  // Identitas Utama Peserta
-  nama_lengkap         String
-  no_telepon           String?   // Kontak operasional / WhatsApp peserta
-  jenis_kelamin        String    // "Laki-laki" / "Perempuan"
-  tempat_lahir         String?
-  tanggal_lahir        DateTime?
-  usia                 Int?      // Usia saat tes dilakukan
-  kategori_peserta     String?   // "ANAK", "REMAJA", "DEWASA"
-  
-  // Identitas Orang Tua / Wali (Untuk Anak & Remaja)
-  nama_orang_tua       String?
-  no_telepon_orang_tua String?
-  
-  // Latar Belakang (Untuk Remaja & Dewasa)
-  pendidikan           String?   // Misal: TK, SD, SMP, SMA, S1
-  pekerjaan            String?   // Diisi jika dewasa
-  status_pernikahan    String?   // Diisi jika dewasa ("Belum Menikah", "Menikah", dll)
-  
-  createdAt            DateTime  @default(now())
-  updatedAt            DateTime  @updatedAt
-
-  // Relasi ke BookingPsikotes
-  booking              BookingPsikotes @relation(fields: [id_booking], references: [id], onDelete: Cascade)
-
-  @@map("peserta_psikotes")
 }
 
 // ==========================================

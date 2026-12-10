@@ -174,7 +174,6 @@ export default function PsikotesDetailClient({ params }: { params: { testId: str
     title: apiData.judul || "Paket Psikotes Empathika",
     image: bannerImage,
     description: deskripsiText,
-    psikoedukasi: apiData.psikoedukasi || "",
     questions: `${apiData.jumlah_soal ?? apiData.soal_psikotes?.length ?? 0} Pertanyaan`,
     targetUsia,
     price: effectivePrice,
@@ -226,7 +225,7 @@ export default function PsikotesDetailClient({ params }: { params: { testId: str
               {/* Guidelines (Gratis Online) atau Tentang Tes / Psikoedukasi (Berbayar Offline) */}
               {isPaidPackage ? (
                 (() => {
-                  const rawText = (data.description || data.psikoedukasi || "").trim();
+                  const rawText = (data.description || "").trim();
                   const hasMarkdown = /^#{1,2}\s/m.test(rawText);
                   if (rawText && hasMarkdown) {
                     const lines = rawText.split(/\r?\n/);

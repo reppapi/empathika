@@ -16,9 +16,6 @@ describe('Psikotes Purge & 3-Month Retention Lifecycle', () => {
       hasilTes: {
         deleteMany: vi.fn().mockResolvedValue({ count: 2 }),
       },
-      pesertaPsikotes: {
-        deleteMany: vi.fn().mockResolvedValue({ count: 2 }),
-      },
       jawabanPsikotes: {
         deleteMany: vi.fn().mockResolvedValue({ count: 50 }),
       },
@@ -28,14 +25,11 @@ describe('Psikotes Purge & 3-Month Retention Lifecycle', () => {
     }
 
     const repo = new PsikotesRepository(mockPrisma)
-    const result = await repo.purgeExpiredPsikotesData(90)
+    const result = await repo.purgeExpiredPsikotesData()
 
     expect(result.deletedCount).toBe(2)
     expect(mockPrisma.bookingPsikotes.findMany).toHaveBeenCalledTimes(1)
     expect(mockPrisma.hasilTes.deleteMany).toHaveBeenCalledWith({
-      where: { id_booking: { in: deletedBookingIds } },
-    })
-    expect(mockPrisma.pesertaPsikotes.deleteMany).toHaveBeenCalledWith({
       where: { id_booking: { in: deletedBookingIds } },
     })
     expect(mockPrisma.jawabanPsikotes.deleteMany).toHaveBeenCalledWith({

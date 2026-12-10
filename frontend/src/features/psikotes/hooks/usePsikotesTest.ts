@@ -36,7 +36,7 @@ export function usePsikotesTest(
       const score = calculateScore ? calculateScore(answers) : 0;
       const query = new URLSearchParams(searchParams.toString());
       query.set("skor", String(score));
-      router.push(`/psikotes/${testId}/hasil?${query.toString()}` as any);
+      router.replace(`/psikotes/${testId}/hasil?${query.toString()}` as any);
     }
   };
 

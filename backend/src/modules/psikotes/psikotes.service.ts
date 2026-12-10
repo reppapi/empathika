@@ -90,10 +90,6 @@ export class PsikotesService {
   async assignPsikolog(bookingId: string, idPsikolog: string) {
     return this.repo.assignPsikolog(bookingId, idPsikolog)
   }
-
-  async toggleWaSentStatus(bookingId: string, forcedSent?: boolean) {
-    return this.repo.toggleWaSentStatus(bookingId, forcedSent)
-  }
 }
 
 

@@ -367,7 +367,7 @@ export class AdminRepository {
     const today = new Date()
     today.setUTCHours(0, 0, 0, 0)
 
-    const [upcomingEvents, upcomingSessions, pendingPayments] = await Promise.all([
+    const [upcomingEvents, upcomingSessions, pendingPayments, upcomingPsikotes] = await Promise.all([
       biroId
         ? Promise.resolve([])
         : this.prisma.event.findMany({
@@ -427,9 +427,31 @@ export class AdminRepository {
         orderBy: { createdAt: 'desc' },
         take: 2,
       }),
+      this.prisma.bookingPsikotes.findMany({
+        where: {
+          paket: { jenis_akses: 'BERBAYAR' },
+          status_pengerjaan: 'BELUM_MULAI',
+          ...(biroId
+            ? {
+                OR: [
+                  { transaksi: { id_biro_tenant: biroId } },
+                  { client: { id_biro: biroId } },
+                ],
+              }
+            : {}),
+        },
+        include: {
+          client: true,
+          paket: {
+            select: { id: true, judul: true },
+          },
+        },
+        orderBy: { createdAt: 'desc' },
+        take: 20,
+      }),
     ])
 
-    return { upcomingEvents, upcomingSessions, pendingPayments }
+    return { upcomingEvents, upcomingSessions, pendingPayments, upcomingPsikotes }
   }
 
   // ── Site Settings (Pengaturan Sistem Dinamis) ────────────────────

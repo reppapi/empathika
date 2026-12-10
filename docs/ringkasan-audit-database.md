@@ -46,9 +46,11 @@ Dokumen ini berisi hasil audit menyeluruh dan spesifikasi final desain database 
 11. **Kelengkapan Profil Admin Utama (`Account`) untuk Footer, Google Maps, & Profil**
    - Kolom `alamat String?`, `link_maps String?`, dan `bio String? @db.Text` ditambahkan pada model `Account` (khusus akun `ADMIN` utama). Hal ini karena Admin Utama yang mengelola identitas platform Empathika, kontak footer (`email`, `no_telepon`, `alamat`), tautan navigasi Google Maps pada halaman beranda klien (*Kunjungi Kami*), serta deskripsi bio singkat peran operasional pada halaman `/admin/profile`.
 
-12. **Penyesuaian `BookingPsikotes` (Free Assessment & Nullable Transaksi)**
-   - Kolom `status` pada tabel `BookingPsikotes` **dihapus**, karena status kelulusan/hasil tes dipusatkan pada `HasilTes`.
-   - Kolom `id_transaksi` pada tabel `BookingPsikotes` dijadikan **nullable (`String?`)**, untuk memfasilitasi paket psikotes gratis yang tidak memerlukan proses pembayaran.
+12. **Penyesuaian `BookingPsikotes` (Free Assessment, Offline Premium, & Enum `StatusPengerjaan`)**
+   - Kolom `id_transaksi` pada tabel `BookingPsikotes` dijadikan **nullable (`String? @unique`)**, untuk memfasilitasi paket psikotes gratis yang tidak memerlukan proses pembayaran.
+   - Status operasional psikotes menggunakan enum `StatusPengerjaan` (`BELUM_MULAI`, `SEDANG_DIREVIEW`, `SELESAI`) yang disimpan pada kolom `status_pengerjaan`, serta mendukung relasi opsional `id_psikolog String?` untuk menugaskan psikolog pemeriksa pada tes premium offline.
+   - Tabel `PesertaPsikotes` dan kolom legacy (`id_layanan`, `is_asesmen_online`, `kode_akses`, `claimed_at`, `wa_sent_at`) dihapus karena psikotes premium dikerjakan offline dan identitas peserta dipusatkan di tabel `Client`.
+   - Pembersihan retensi data psikotes (`hasil_tes`, `jawaban_psikotes`, `booking_psikotes`) untuk `GRATIS` dan `BERBAYAR` berjalan otomatis per periode 6 bulanan (semester Jan–Jun & Jul–Des setelah masa tenggang 1–3 Jan / 1–3 Jul WIB) tanpa menghapus data `Transaksi` maupun `Invoice`.
 
 13. **Penyimpanan Total Pembayaran Transaksi (`total`)**
    - Kolom `total Decimal @db.Decimal(12, 2)` **resmi ditambahkan** ke tabel `Transaksi` untuk mencatat nominal final pembayaran (`subtotal + biaya_admin`). Hal ini penting untuk integritas snapshot finansial, sinkronisasi webhook Payment Gateway (Xendit `amount`), serta mempercepat agregasi pelaporan pendapatan admin tanpa kalkulasi runtime.
@@ -153,6 +155,9 @@ Dokumen ini berisi hasil audit menyeluruh dan spesifikasi final desain database 
 37. **Format Pelaksanaan Konsultasi pada Slot Jadwal (`JadwalSlot.metode`)**
    - Penambahan kolom **`metode String @default("ONLINE")`** (`"ONLINE"` | `"OFFLINE"`) pada tabel `JadwalSlot`. Hal ini memberikan fleksibilitas bagi tenaga ahli psikolog dan admin untuk mengalokasikan jam praktik tertentu khusus daring (Online) atau luring di klinik (Offline).
 
+38. **Model Tabel `SiteSetting` untuk Konten Home, Tentang Kami, & Galeri Tenant**
+   - Dibuatkan tabel **`SiteSetting`** (`site_settings`: `id`, `key @unique`, `value Json`, `createdAt`, `updatedAt`) untuk menyimpan konfigurasi konten dinamis halaman **Home** (`hero_banners`), **Tentang Kami** pusat (`tentang_kami`), dan **Tentang Kami / Galeri Tenant** (`galeri_biro:<id_biro>`).
+
 ---
 
 ## 2. Diagram UML Database (Mermaid Class Diagram)
@@ -222,24 +227,6 @@ classDiagram
         +lihatRiwayatBooking()
     }
 
-    class PesertaPsikotes {
-        +string id_PK
-        +string id_booking_FK
-        +string nama_lengkap
-        +string jenis_kelamin
-        +string tempat_lahir
-        +dateTime tanggal_lahir
-        +int usia
-        +string kategori_peserta
-        +string nama_orang_tua
-        +string no_telepon_orang_tua
-        +string pendidikan
-        +string pekerjaan
-        +string status_pernikahan
-        +dateTime createdAt
-        +dateTime updatedAt
-    }
-
     class Biro {
         +string id_PK
         +string nama_biro
@@ -269,6 +256,7 @@ classDiagram
         +string deskripsi
         +float harga_weekday
         +float harga_weekend
+        +json tarif_tenaga_ahli
         +string banner_url
         +boolean aktif
         +dateTime createdAt
@@ -449,7 +437,8 @@ classDiagram
         +string jenis_akses
         +float harga
         +string banner_url
-        +string deskripsi
+        +string tentang_tes
+        +string target_usia
         +string status
         +dateTime createdAt
         +dateTime updatedAt
@@ -498,8 +487,6 @@ classDiagram
         +string grade
         +string judul
         +string deskripsi
-        +string makna
-        +json tips
         +cocokanSkor()
     }
 
@@ -522,12 +509,21 @@ classDiagram
         +string id_paket_FK
         +string id_transaksi_FK_nullable
         +string id_client_FK
+        +string id_psikolog_FK_nullable
+        +StatusPengerjaan status_pengerjaan
         +json riwayat_kesehatan
         +dateTime createdAt
         +dateTime updatedAt
         +buatBooking()
         +mulaiTes()
         +selesaiTes()
+    }
+
+    class StatusPengerjaan {
+        <<enumeration>>
+        BELUM_MULAI
+        SEDANG_DIREVIEW
+        SELESAI
     }
 
     %% ========================================================
@@ -624,6 +620,19 @@ classDiagram
     }
 
     %% ========================================================
+    %% 8. SITE SETTINGS (HOME & TENTANG KAMI)
+    %% ========================================================
+    class Site_Setting {
+        +string id_PK
+        +string key
+        +json value
+        +dateTime createdAt
+        +dateTime updatedAt
+        +getByKey()
+        +upsertSetting()
+    }
+
+    %% ========================================================
     %% RELASI & KARDINALITAS
     %% ========================================================
     Account "1" -- "1" Psikolog : profil
@@ -661,6 +670,8 @@ classDiagram
 
     Booking_Psikotes "1" -- "*" Jawaban_Psikotes : lembar_jawaban
     Booking_Psikotes "1" -- "0..1" Hasil_Tes : hasil
+    Booking_Psikotes ..> StatusPengerjaan : status_pengerjaan
+    Psikolog "0..1" -- "*" Booking_Psikotes : pemeriksa
     Interpretasi_Psikotes "0..1" -- "*" Hasil_Tes : kategori_skor
 ```
 
@@ -698,8 +709,7 @@ classDiagram
    - `PaketPsikotes`: Menambahkan relasi `id_alat_ukur String? (nullable)` ke master `AlatUkur`.
    - `BookingPsikotes`: Menambahkan kolom `riwayat_kesehatan Json?` untuk menampung isian skrining medis/psikologis pra-tes klien.
    - `HasilTes`: Mengubah kolom `id_interpretasi` menjadi **nullable (`String?`)** dan menambahkan kolom `snapshot_jawaban Json?` untuk membekukan jawaban peserta secara permanen (immutable audit).
-   - `Client`: Menyimpan data pembeli/kontak klien: `nama`, `no_telepon`, `usia`, `jenis_kelamin`, `createdAt`, `updatedAt`.
-   - `PesertaPsikotes`: Dibuatkan tabel khusus `peserta_psikotes` untuk memisahkan peran pembeli (`Client`) dengan peserta tes psikotes (Anak, Remaja, Dewasa) dengan atribut: `id`, `id_booking @unique`, `nama_lengkap`, `jenis_kelamin`, `tempat_lahir`, `tanggal_lahir`, `usia`, `kategori_peserta`, `nama_orang_tua`, `no_telepon_orang_tua`, `pendidikan`, `pekerjaan`, `status_pernikahan`, `createdAt`, `updatedAt`.
+   - `Client`: Menyimpan data pembeli/kontak klien & peserta psikotes: `nama`, `no_telepon`, `usia`, `jenis_kelamin`, `id_biro`, `createdAt`, `updatedAt` (tabel terpisah `PesertaPsikotes` telah dihapus).
 12. **Enum `TipeTransaksi` (Discriminator / Label Struk)**:
     - Mendefinisikan enum baru `enum TipeTransaksi { KONSULTASI, EVENT, PSIKOTES }` sebagai label penanda transaksi pada struk pembayaran dan pembeda relasi polimorfik tanpa perlu query join bertingkat.
 13. **Enum `StatusPengirimanInvoice`**:
@@ -710,8 +720,9 @@ classDiagram
     - Menambahkan kolom `metode String @default("ONLINE")` (`"ONLINE"` | `"OFFLINE"`) untuk menentukan apakah slot jam praktik yang dibuka ditujukan khusus untuk sesi daring atau tatap muka di klinik.
 
 ### KATEGORI 2: PERLU DITAMBAHKAN
-1. **Tabel Baru `AlatUkur`, `PengajuanKerjaSama`, `ProgramKerjaSama`, `FormulirKerjaSama`, `Invoice`, & `EmailChangeRequest`**:
+1. **Tabel Baru `AlatUkur`, `PengajuanKerjaSama`, `ProgramKerjaSama`, `FormulirKerjaSama`, `Invoice`, `SiteSetting`, & `EmailChangeRequest`**:
    - `AlatUkur`: `id`, `kode @unique`, `nama`, `kategori`, `createdAt`, `updatedAt` (master data kode instrumen psikotes terstandar).
+   - `SiteSetting`: `id`, `key @unique`, `value Json`, `createdAt`, `updatedAt` (konfigurasi dinamis Home `hero_banners`, Tentang Kami `tentang_kami`, dan galeri tenant `galeri_biro:<id_biro>`).
    - `PengajuanKerjaSama`: `id`, `nama_instansi`, `nama_pic`, `email`, `no_telepon`, `kategori`, `tipe_formulir`, `pesan`, `jawaban_detail Json?`, `status StatusPengajuanKerjaSama @default(MENUNGGU)`, `createdAt`, `updatedAt`.
    - `ProgramKerjaSama`: `id`, `slug @unique`, `title`, `short_name`, `deskripsi`, `pelatihan_title`, `pelatihan_deskripsi`, `pelatihan_image`, `mitra_title`, `mitra_deskripsi`, `mitra_image`, `warna_tema`, `status` ("AKTIF" | "NONAKTIF"), `urutan`, `createdAt`, `updatedAt`.
    - `FormulirKerjaSama`: `id`, `slug @unique`, `title`, `kategori_default`, `deskripsi String? @db.Text`, `pertanyaan_khusus Json`, `createdAt`, `updatedAt` (master template pertanyaan dinamis per jenis formulir agar tersinkronisasi lintas perangkat).
@@ -721,8 +732,8 @@ classDiagram
    - `Account`: `alamat String?`, `link_maps String?`, `bio String? @db.Text` (khusus profil Admin Utama pengelola platform), `passwordChangedAt DateTime?`, `tokenVersion Int @default(1)`.
    - `Transaksi`: `kode_transaksi String? @unique`, `tipe_transaksi TipeTransaksi`, `total Decimal @db.Decimal(12, 2)`, `channel_pembayaran String?`, `refund_at DateTime?`, `refund_reason String? @db.Text`, `refund_amount Decimal? @db.Decimal(12, 2)`, `createdAt`, `updatedAt`.
    - `Event`: `createdAt`, `updatedAt`.
-   - `PaketPsikotes`: `id_alat_ukur String? (relasi ke AlatUkur)`, `banner_url String?`, `createdAt`, `updatedAt`.
-   - `Layanan`: `metode String @default("Online/Offline")`, `createdAt`, `updatedAt`.
+   - `PaketPsikotes`: `id_alat_ukur String? (relasi ke AlatUkur)`, `banner_url String?`, `tentang_tes String? @db.Text`, `target_usia String?`, `createdAt`, `updatedAt`.
+   - `Layanan`: `metode String @default("Online/Offline")`, `tarif_tenaga_ahli Json?`, `createdAt`, `updatedAt`.
    - `BookingKonsultasi`: `id_transaksi String? (nullable untuk sesi mandiri admin / walk-in)`, `metode String ("ONLINE" | "OFFLINE")`, `deskripsi_trauma String?` (menampung keluhan awal konsultasi maupun catatan pengajuan asesmen terstandar tanpa pemilihan psikolog oleh klien), `createdAt`, `updatedAt`.
    - `ArtikelBlog`: `banner_url String?`, `createdAt`, `updatedAt`.
    - `BookingEvent`: `kode_tiket String @unique`, `status StatusBooking @default(PENDING)`, `createdAt`, `updatedAt`.
@@ -730,9 +741,9 @@ classDiagram
    - `Psikolog`: `kategori String`, `no_sipp String?`, `quote String?`, `instagram String?`, `jenis_kelamin String?`, `pendidikan String?`, `pengalaman_tahun String?`, `video_intro_url String?`, `video_thumbnail String?`, `video_duration String?`, `profil_lengkap String? @db.Text`, `createdAt`, `updatedAt`.
    - `JadwalSlot`: `tipe_jadwal String ("KONSULTASI" | "ASESMEN")`, `metode String @default("ONLINE")` ("ONLINE" | "OFFLINE"), `createdAt`, `updatedAt`.
    - `Biro`: `deskripsi String? @db.Text`, `no_telepon String?`, `website_url String?`, `status StatusBiro @default(PENDING)`, `createdAt`, `updatedAt`.
-   - `InterpretasiPsikotes`: `makna String? @db.Text`.
+   - `InterpretasiPsikotes`: `min_skor`, `max_skor`, `grade`, `judul`, `deskripsi`.
    - `HasilTes`: `id_interpretasi String? (nullable)`, `detail_skor Json?`, `snapshot_jawaban Json?`, `createdAt`.
-   - `BookingPsikotes`: `id_transaksi String? (nullable untuk tes gratis)`, `riwayat_kesehatan Json?`, `createdAt`, `updatedAt`.
+   - `BookingPsikotes`: `id_transaksi String? (nullable untuk tes gratis)`, `status_pengerjaan StatusPengerjaan @default(BELUM_MULAI)` (`BELUM_MULAI`, `SEDANG_DIREVIEW`, `SELESAI`), `id_psikolog String?`, `riwayat_kesehatan Json?`, `createdAt`, `updatedAt`.
    - `JawabanPsikotes`: `skor Int` (snapshot nilai bobot opsi jawaban yang dipilih klien pada butir soal).
 
 ### KATEGORI 3: PERLU DIHAPUS / DIBERSIHKAN
@@ -740,8 +751,8 @@ classDiagram
 2. **Kolom `deskripsi_trauma` pada `Client`**: Dihapus dari tabel `Client`, disimpan seutuhnya per sesi di tabel `BookingKonsultasi`.
 3. **Kolom `slug`, `likes`, `jumlah_dilihat`, `penulis`, `kategori`, dan `waktu_baca_menit` pada `ArtikelBlog`**: Ditiadakan / tidak disimpan di database. Halaman dan manajemen artikel blog menggunakan `id`.
 4. **Kolom `durasi_menit` pada `PaketPsikotes`**: Ditiadakan dari database, pengerjaan psikotes bersifat fleksibel tanpa batasan waktu.
-5. **Kolom `status` pada `BookingPsikotes`**: Dihapus dari tabel `BookingPsikotes`, status hasil dipusatkan pada tabel `HasilTes`.
-6. **Kolom `kategori` pada `PaketPsikotes`**: Dihapus dari tabel `PaketPsikotes`.
+5. **Tabel `PesertaPsikotes` & Kolom Legacy `BookingPsikotes` (`id_layanan`, `is_asesmen_online`, `kode_akses`, `claimed_at`, `wa_sent_at`)**: Dihapus dari schema karena psikotes berbayar dilaksanakan secara offline dan data peserta dipusatkan di `Client`. Kolom operasional `status_pengerjaan StatusPengerjaan` (`BELUM_MULAI`, `SEDANG_DIREVIEW`, `SELESAI`) dipertahankan.
+6. **Kolom `kategori`, `psikoedukasi`, dan `perlu_review_psikolog` pada `PaketPsikotes`**: Dihapus dari tabel `PaketPsikotes` (konten psikoedukasi disatukan pada `tentang_tes`).
 7. **Kolom `lokasi_ruangan` pada `JadwalSlot`**: Ditiadakan dari database karena sesi offline langsung datang ke kantor fisik Empathika tanpa pembagian ruangan dinamis. (Adapun kolom `metode` "ONLINE" | "OFFLINE" dipertahankan pada `JadwalSlot` untuk menentukan format ketersediaan slot).
 8. **Kolom `link_meet` pada `BookingKonsultasi`**: Ditiadakan dari database, karena tautan meeting Zoom / Google Meet dibuat mandiri oleh admin secara eksternal di luar aplikasi web dan dikirimkan langsung ke klien via WhatsApp.
 9. **Kolom `nama_lengkap` dan `no_hp` pada `BookingEvent`**: Dihapus dari tabel `BookingEvent` karena redundan dengan data kontak yang tersimpan terpusat di tabel `Client`.

@@ -258,14 +258,12 @@ export class PsikotesBookingRepository {
           where: { id: booking.id },
           data: {
             id_transaksi: transaksi.id,
-            kode_akses: asesmenOnlineMeta ? kodeTransaksi : (booking.kode_akses || kodeTransaksi),
             status_pengerjaan: 'BELUM_MULAI',
             ...((input as any).id_psikolog ? { id_psikolog: (input as any).id_psikolog } : {}),
             ...((input as any).catatan || (input as any).tanggal_tes
               ? {
                   riwayat_kesehatan: {
                     ...((booking.riwayat_kesehatan as Record<string, any>) || {}),
-                    is_asesmen_online: Boolean(asesmenOnlineMeta),
                     ...((input as any).catatan ? { catatan: (input as any).catatan } : {}),
                     ...((input as any).tanggal_tes ? { tanggal_tes: (input as any).tanggal_tes } : {}),
                   },
@@ -273,11 +271,8 @@ export class PsikotesBookingRepository {
               : {}),
             ...(asesmenOnlineMeta
               ? {
-                  id_layanan: asesmenOnlineMeta.id_layanan_asesmen,
-                  is_asesmen_online: true,
                   riwayat_kesehatan: {
                     ...((booking.riwayat_kesehatan as Record<string, any>) || {}),
-                    is_asesmen_online: true,
                     id_layanan_asesmen: asesmenOnlineMeta.id_layanan_asesmen,
                     nama_layanan_asesmen: asesmenOnlineMeta.nama_layanan_asesmen,
                   },
@@ -305,13 +300,11 @@ export class PsikotesBookingRepository {
             id_paket: paket.id,
             id_client: client.id,
             id_transaksi: transaksi.id,
-            kode_akses: kodeTransaksi,
             status_pengerjaan: 'BELUM_MULAI',
             ...((input as any).id_psikolog ? { id_psikolog: (input as any).id_psikolog } : {}),
             ...((input as any).catatan || (input as any).tanggal_tes
               ? {
                   riwayat_kesehatan: {
-                    is_asesmen_online: Boolean(asesmenOnlineMeta),
                     ...((input as any).catatan ? { catatan: (input as any).catatan } : {}),
                     ...((input as any).tanggal_tes ? { tanggal_tes: (input as any).tanggal_tes } : {}),
                   },
@@ -319,10 +312,7 @@ export class PsikotesBookingRepository {
               : {}),
             ...(asesmenOnlineMeta
               ? {
-                  id_layanan: asesmenOnlineMeta.id_layanan_asesmen,
-                  is_asesmen_online: true,
                   riwayat_kesehatan: {
-                    is_asesmen_online: true,
                     id_layanan_asesmen: asesmenOnlineMeta.id_layanan_asesmen,
                     nama_layanan_asesmen: asesmenOnlineMeta.nama_layanan_asesmen,
                   },
@@ -343,81 +333,6 @@ export class PsikotesBookingRepository {
             client: true,
           },
         })
-      }
-
-      // Simpan data peserta tes ke tabel peserta_psikotes HANYA jika input.peserta dikirim secara eksplisit
-      // (Jangan mengisi peserta_psikotes memakai nama/kontak pembeli transaksi)
-      const explicitPeserta = (input as any).peserta
-      const pesertaSource = explicitPeserta || {}
-      const namaPeserta = explicitPeserta?.nama_lengkap?.trim() || ''
-      const usiaPeserta = pesertaSource.usia ?? inputUsia ?? null
-      const isUnderAge = usiaPeserta !== null && Number(usiaPeserta) < 18
-      const kategoriOtomatis =
-        pesertaSource.kategori_peserta ||
-        determineKategoriPeserta(usiaPeserta)
-
-      // Pemisahan data Anak/Remaja (<18) vs Dewasa (>=18) sesuai standar etika klinis:
-      let namaOrangTua: string | null = null
-      let noTeleponOrangTua: string | null = null
-      let pekerjaan: string | null = null
-      let statusPernikahan: string | null = null
-      let noHpPeserta: string | null = null
-
-      if (isUnderAge) {
-        namaOrangTua = pesertaSource.nama_orang_tua || null
-        noTeleponOrangTua =
-          pesertaSource.no_telepon_orang_tua ||
-          pesertaSource.whatsapp ||
-          pesertaSource.no_telepon ||
-          null
-        noHpPeserta = pesertaSource.no_telepon || null
-        pekerjaan = null
-        statusPernikahan = null
-      } else {
-        namaOrangTua = null
-        noTeleponOrangTua = null
-        pekerjaan = pesertaSource.pekerjaan || null
-        statusPernikahan = pesertaSource.status_pernikahan || null
-        noHpPeserta =
-          pesertaSource.no_telepon ||
-          pesertaSource.whatsapp ||
-          (input as any).no_telepon ||
-          null
-      }
-
-      if (namaPeserta) {
-        await (tx as any).pesertaPsikotes.upsert({
-          where: { id_booking: booking.id },
-          create: {
-            id_booking: booking.id,
-            nama_lengkap: namaPeserta,
-            no_telepon: noHpPeserta,
-            jenis_kelamin: pesertaSource.jenis_kelamin || inputGender || 'Laki-laki',
-            tempat_lahir: pesertaSource.tempat_lahir || null,
-            tanggal_lahir: pesertaSource.tanggal_lahir ? new Date(pesertaSource.tanggal_lahir) : null,
-            usia: usiaPeserta,
-            kategori_peserta: kategoriOtomatis,
-            nama_orang_tua: namaOrangTua,
-            no_telepon_orang_tua: noTeleponOrangTua,
-            pendidikan: pesertaSource.pendidikan || null,
-            pekerjaan: pekerjaan,
-            status_pernikahan: statusPernikahan,
-          },
-          update: {
-            nama_lengkap: namaPeserta,
-            no_telepon: noHpPeserta ?? undefined,
-            jenis_kelamin: pesertaSource.jenis_kelamin || inputGender || undefined,
-            tempat_lahir: pesertaSource.tempat_lahir || undefined,
-            tanggal_lahir: pesertaSource.tanggal_lahir ? new Date(pesertaSource.tanggal_lahir) : undefined,
-            usia: usiaPeserta ?? undefined,
-            kategori_peserta: kategoriOtomatis || undefined,
-            nama_orang_tua: namaOrangTua,
-            no_telepon_orang_tua: noTeleponOrangTua,
-            pendidikan: pesertaSource.pendidikan || undefined,
-            pekerjaan: pekerjaan,
-            status_pernikahan: statusPernikahan,
-          },
-        }).catch(() => { })
       }
 
       return {
@@ -485,7 +400,6 @@ export class PsikotesBookingRepository {
         : {
           OR: [
             { id: cleanId },
-            { kode_akses: { equals: cleanId, mode: 'insensitive' as const } },
             { transaksi: { kode_transaksi: { equals: cleanId, mode: 'insensitive' as const } } },
           ],
         },
@@ -498,7 +412,6 @@ export class PsikotesBookingRepository {
             harga: true,
             banner_url: true,
             tentang_tes: true,
-            perlu_review_psikolog: true,
             alat_ukur: {
               select: {
                 id: true,
@@ -519,7 +432,6 @@ export class PsikotesBookingRepository {
             jenis_kelamin: true,
           },
         },
-        peserta_psikotes: true,
         transaksi: {
           select: {
             id: true,
@@ -709,7 +621,7 @@ export class PsikotesBookingRepository {
     return {
       id_booking: booking.id,
       id_paket: booking.id_paket,
-      kode_akses: booking.kode_akses || booking.transaksi?.kode_transaksi || null,
+      kode_akses: booking.transaksi?.kode_transaksi || null,
       status_pengerjaan: booking.status_pengerjaan,
       catatan_psikolog: (booking.hasil_tes as any)?.catatan_psikolog || null,
       rekomendasi_psikolog: (booking.hasil_tes as any)?.rekomendasi_psikolog || null,
@@ -719,20 +631,18 @@ export class PsikotesBookingRepository {
       paket: booking.paket,
       client: booking.client,
       peserta: {
-        nama_lengkap: booking.peserta_psikotes?.nama_lengkap || booking.client?.nama || 'Peserta Asesmen Empathika',
-        no_telepon: (booking.peserta_psikotes as any)?.no_telepon || booking.peserta_psikotes?.no_telepon_orang_tua || booking.client?.no_telepon || null,
-        usia: booking.peserta_psikotes?.usia ?? booking.client?.usia ?? null,
-        kategori_peserta:
-          booking.peserta_psikotes?.kategori_peserta ||
-          determineKategoriPeserta(booking.peserta_psikotes?.usia ?? booking.client?.usia),
-        jenis_kelamin: booking.peserta_psikotes?.jenis_kelamin || booking.client?.jenis_kelamin || null,
-        tempat_lahir: booking.peserta_psikotes?.tempat_lahir || null,
-        tanggal_lahir: booking.peserta_psikotes?.tanggal_lahir || null,
-        pendidikan: booking.peserta_psikotes?.pendidikan || null,
-        pekerjaan: booking.peserta_psikotes?.pekerjaan || null,
-        status_pernikahan: booking.peserta_psikotes?.status_pernikahan || null,
-        nama_orang_tua: booking.peserta_psikotes?.nama_orang_tua || null,
-        no_telepon_orang_tua: booking.peserta_psikotes?.no_telepon_orang_tua || null,
+        nama_lengkap: booking.client?.nama || 'Peserta Asesmen Empathika',
+        no_telepon: booking.client?.no_telepon || null,
+        usia: booking.client?.usia ?? null,
+        kategori_peserta: determineKategoriPeserta(booking.client?.usia),
+        jenis_kelamin: booking.client?.jenis_kelamin || null,
+        tempat_lahir: null,
+        tanggal_lahir: null,
+        pendidikan: null,
+        pekerjaan: null,
+        status_pernikahan: null,
+        nama_orang_tua: null,
+        no_telepon_orang_tua: null,
       },
       hasil: {
         id: booking.hasil_tes.id,

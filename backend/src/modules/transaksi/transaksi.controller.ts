@@ -15,6 +15,15 @@ export class TransaksiController {
     this.service = new TransaksiService(fastify)
   }
 
+  private async resolveBiroIdForUser(userId?: string): Promise<string | undefined> {
+    if (!userId) return undefined
+    const account = await (this.fastify as any).prisma.account.findUnique({
+      where: { id: userId },
+      select: { id_biro: true, owned_biro: { select: { id: true } } },
+    })
+    return account?.owned_biro?.[0]?.id || account?.id_biro || undefined
+  }
+
   getAll = async (
     request: FastifyRequest<{ Querystring: AdminTransaksiQueryInput }>,
     reply: FastifyReply
@@ -23,11 +32,16 @@ export class TransaksiController {
       const user = (request as any).user
       let biroId = request.query?.biroId
       if (user?.role === 'BIRO') {
-        const account = await (this.fastify as any).prisma.account.findUnique({
-          where: { id: user.id },
-          select: { id_biro: true, owned_biro: { select: { id: true } } },
-        })
-        biroId = account?.owned_biro?.[0]?.id || account?.id_biro || undefined
+        biroId = await this.resolveBiroIdForUser(user.id)
+        if (!biroId) {
+          const page = Number(request.query?.page) || 1
+          const limit = Number(request.query?.limit) || 10
+          return reply.send({
+            success: true,
+            data: [],
+            pagination: { page, limit, total: 0, totalPages: 0 },
+          })
+        }
       }
 
       const result = await this.service.getAll({
@@ -52,11 +66,7 @@ export class TransaksiController {
       const user = (request as any).user
       let biroId: string | undefined
       if (user?.role === 'BIRO') {
-        const account = await (this.fastify as any).prisma.account.findUnique({
-          where: { id: user.id },
-          select: { id_biro: true, owned_biro: { select: { id: true } } },
-        })
-        biroId = account?.owned_biro?.[0]?.id || account?.id_biro || undefined
+        biroId = (await this.resolveBiroIdForUser(user.id)) ?? '__UNLINKED_BIRO__'
       }
 
       const q = request.query

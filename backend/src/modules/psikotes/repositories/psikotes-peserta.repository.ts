@@ -6,7 +6,6 @@ import {
 } from './retensi-psikotes.helper'
 import type { PesertaQueryInput } from '../psikotes.schema'
 import { formatIndonesianPhone } from '../../../utils'
-import { determineKategoriPeserta } from './peserta-kategori.helper'
 
 export class PsikotesPesertaRepository {
   constructor(private prisma: PrismaClient) {}
@@ -39,25 +38,7 @@ export class PsikotesPesertaRepository {
         ]
       : []
 
-    const asesmenFilter =
-      params?.is_asesmen_online === true
-        ? [
-            {
-              OR: [
-                { is_asesmen_online: true },
-                { riwayat_kesehatan: { path: ['is_asesmen_online'], equals: true } },
-              ],
-            },
-          ]
-        : params?.is_asesmen_online === false
-          ? [
-              {
-                is_asesmen_online: false,
-              },
-            ]
-          : []
-
-    // 1. Filter: HANYA peserta berbayar resmi (memiliki transaksi atau hasil tes/peserta & bukan tamu anonim)
+    // 1. Filter: HANYA peserta berbayar resmi (memiliki transaksi atau hasil tes & bukan tamu anonim)
     const where: any = {
       paket: {
         jenis_akses: 'BERBAYAR',
@@ -68,9 +49,8 @@ export class PsikotesPesertaRepository {
       OR: [
         { id_transaksi: { not: null } },
         { hasil_tes: { isNot: null } },
-        { peserta_psikotes: { isNot: null } },
       ],
-      AND: [nonExpiredFilter, ...biroFilter, ...asesmenFilter],
+      AND: [nonExpiredFilter, ...biroFilter],
     }
 
     if (params?.search) {
@@ -87,9 +67,6 @@ export class PsikotesPesertaRepository {
       where.id_paket = params.id_paket
     }
 
-
-
-
     const baseCountWhere: any = {
       paket: { is: { jenis_akses: 'BERBAYAR' } },
       client: {
@@ -100,9 +77,8 @@ export class PsikotesPesertaRepository {
       OR: [
         { id_transaksi: { not: null } },
         { hasil_tes: { isNot: null } },
-        { peserta_psikotes: { isNot: null } },
       ],
-      AND: [nonExpiredFilter, ...biroFilter, ...asesmenFilter],
+      AND: [nonExpiredFilter, ...biroFilter],
     }
 
     const [totalBerbayar, totalSelesai, totalMenungguReview, totalGratis, items] = await Promise.all([
@@ -120,11 +96,6 @@ export class PsikotesPesertaRepository {
         where: {
           paket: { is: { jenis_akses: 'GRATIS' } },
           hasil_tes: { isNot: null },
-          client: {
-            is: {
-              nama: { not: 'Tamu Anonim' },
-            },
-          },
           ...(biroFilter.length > 0 ? { AND: biroFilter } : {}),
         },
       }),
@@ -147,13 +118,6 @@ export class PsikotesPesertaRepository {
               judul: true,
               jenis_akses: true,
               harga: true,
-              perlu_review_psikolog: true,
-            },
-          },
-          layanan: {
-            select: {
-              id: true,
-              nama: true,
             },
           },
           transaksi: {
@@ -166,7 +130,6 @@ export class PsikotesPesertaRepository {
               },
             },
           },
-          peserta_psikotes: true,
           psikolog: {
             select: {
               id: true,
@@ -207,32 +170,6 @@ export class PsikotesPesertaRepository {
       }
     }
 
-    // 2. Ambil data claimed_at dan wa_sent_at secara aman
-    let claimedRows: Array<{ id: string; claimed_at: Date | null; wa_sent_at?: Date | null }> = []
-    if (filteredItems.length > 0) {
-      try {
-        claimedRows = await this.prisma.$queryRawUnsafe<Array<{ id: string; claimed_at: Date | null; wa_sent_at?: Date | null }>>(
-          `SELECT id, claimed_at, wa_sent_at FROM "booking_psikotes" WHERE id = ANY($1::text[])`,
-          filteredItems.map((b) => b.id)
-        )
-      } catch {
-        try {
-          await this.prisma.$executeRawUnsafe(`ALTER TABLE "booking_psikotes" ADD COLUMN IF NOT EXISTS "wa_sent_at" TIMESTAMP(3)`)
-          claimedRows = await this.prisma.$queryRawUnsafe<Array<{ id: string; claimed_at: Date | null; wa_sent_at?: Date | null }>>(
-            `SELECT id, claimed_at, wa_sent_at FROM "booking_psikotes" WHERE id = ANY($1::text[])`,
-            filteredItems.map((b) => b.id)
-          )
-        } catch {
-          claimedRows = await this.prisma.$queryRawUnsafe<Array<{ id: string; claimed_at: Date | null }>>(
-            `SELECT id, claimed_at FROM "booking_psikotes" WHERE id = ANY($1::text[])`,
-            filteredItems.map((b) => b.id)
-          )
-        }
-      }
-    }
-    const claimedMap = new Map(claimedRows.map((r) => [r.id, r.claimed_at]))
-    const waSentMap = new Map(claimedRows.map((r) => [r.id, r.wa_sent_at || null]))
-
     const addWorkingDays = (startDate: Date, workingDays: number): Date => {
       const result = new Date(startDate.getTime())
       let added = 0
@@ -264,30 +201,18 @@ export class PsikotesPesertaRepository {
         return {
           id: b.id,
           id_paket: b.id_paket,
-          nama_paket: b.layanan?.nama || riwayatMeta?.nama_layanan_asesmen || b.paket.judul,
-          is_asesmen_online: Boolean(b.is_asesmen_online || riwayatMeta?.is_asesmen_online),
-          id_layanan_asesmen: b.id_layanan || riwayatMeta?.id_layanan_asesmen || null,
-          nama_layanan_asesmen: b.layanan?.nama || riwayatMeta?.nama_layanan_asesmen || null,
-          kode_akses: b.kode_akses || (b.transaksi as any)?.kode_transaksi || null,
+          nama_paket: riwayatMeta?.nama_layanan_asesmen || b.paket.judul,
+          is_asesmen_online: Boolean(riwayatMeta?.is_asesmen_online),
+          id_layanan_asesmen: riwayatMeta?.id_layanan_asesmen || null,
+          nama_layanan_asesmen: riwayatMeta?.nama_layanan_asesmen || null,
+          kode_akses: (b.transaksi as any)?.kode_transaksi || null,
           jenis_akses: b.paket.jenis_akses === 'GRATIS' ? 'Gratis' : 'Berbayar',
           harga: b.paket.harga,
-          nama_peserta: (b as any).peserta_psikotes?.nama_lengkap || b.client.nama,
-          no_hp: formatIndonesianPhone(
-            (b as any).peserta_psikotes?.no_telepon ||
-            (b as any).peserta_psikotes?.no_telepon_orang_tua ||
-            b.client.no_telepon ||
-            '—'
-          ),
-          usia: (b as any).peserta_psikotes?.usia ?? b.client.usia,
-          jenis_kelamin: (b as any).peserta_psikotes?.jenis_kelamin || b.client.jenis_kelamin,
-          peserta: (b as any).peserta_psikotes
-            ? {
-              ...(b as any).peserta_psikotes,
-              kategori_peserta:
-                (b as any).peserta_psikotes.kategori_peserta ||
-                determineKategoriPeserta((b as any).peserta_psikotes.usia ?? b.client.usia),
-            }
-            : null,
+          nama_peserta: b.client.nama,
+          no_hp: formatIndonesianPhone(b.client.no_telepon || '—'),
+          usia: b.client.usia,
+          jenis_kelamin: b.client.jenis_kelamin,
+          peserta: null,
           tanggal: tglPengerjaan,
           tanggal_pengerjaan: tglPengerjaan,
           batas_review: batasReview,
@@ -295,7 +220,10 @@ export class PsikotesPesertaRepository {
           if (b.status_pengerjaan === 'SELESAI' || b.hasil_tes) {
             return 'Selesai'
           }
-          if ((b.riwayat_kesehatan as any)?.is_review === true) {
+          if (
+            (b.status_pengerjaan as string) === 'SEDANG_DIREVIEW' ||
+            (b.riwayat_kesehatan as any)?.is_review === true
+          ) {
             return 'Menunggu Review'
           }
           return 'Menunggu Pengerjaan'
@@ -303,14 +231,10 @@ export class PsikotesPesertaRepository {
         status_pengerjaan:
           b.status_pengerjaan !== 'SELESAI' &&
           !b.hasil_tes &&
-          (b.riwayat_kesehatan as any)?.is_review === true
+          ((b.status_pengerjaan as string) === 'SEDANG_DIREVIEW' ||
+            (b.riwayat_kesehatan as any)?.is_review === true)
             ? 'MENUNGGU_REVIEW'
             : b.status_pengerjaan,
-        perlu_review_psikolog: Boolean(
-          (b.paket as any).perlu_review_psikolog ||
-          b.paket?.judul?.toLowerCase().includes('dass') ||
-          b.paket?.judul?.toLowerCase().includes('depresi, kecemasan, dan stres')
-        ),
         id_biro: (b.client as any)?.id_biro || (b.transaksi as any)?.id_biro_tenant || null,
         nama_biro: (b.client as any)?.biro?.nama_biro || (b.transaksi as any)?.biro_tenant?.nama_biro || 'Empathika (Pusat)',
         is_biro: Boolean((b.client as any)?.biro?.nama_biro || (b.transaksi as any)?.biro_tenant?.nama_biro),
@@ -324,11 +248,7 @@ export class PsikotesPesertaRepository {
             }
           : null,
         no_hp_pemesan: b.client?.no_telepon ? formatIndonesianPhone(b.client.no_telepon) : null,
-        is_pembeli_berbeda: Boolean(
-          (b as any).peserta_psikotes?.nama_lengkap &&
-          b.client?.nama &&
-          (b as any).peserta_psikotes.nama_lengkap.trim().toLowerCase() !== b.client.nama.trim().toLowerCase()
-        ),
+        is_pembeli_berbeda: false,
         skor:
           b.hasil_tes?.interpretasi?.grade ||
           (b.hasil_tes
@@ -368,9 +288,9 @@ export class PsikotesPesertaRepository {
             })()
           : null,
         id_psikolog: b.id_psikolog,
-        claimed_at: b.id_psikolog ? (claimedMap.get(b.id) || b.updatedAt) : null,
-        wa_sent_at: waSentMap.get(b.id) || (b as any).wa_sent_at || null,
-        is_wa_sent: Boolean(waSentMap.get(b.id) || (b as any).wa_sent_at),
+        claimed_at: null,
+        wa_sent_at: null,
+        is_wa_sent: false,
         psikolog: (b as any).psikolog
           ? {
               id: (b as any).psikolog.id,
@@ -438,49 +358,5 @@ export class PsikotesPesertaRepository {
 
   async purgeExpiredPsikotesData() {
     return runSemesterPurge(this.prisma)
-  }
-
-  /**
-   * Menandai atau membatalkan tanda pengiriman hasil laporan psikotes via WhatsApp oleh admin.
-   */
-  async toggleWaSentStatus(
-    bookingId: string,
-    forcedSent?: boolean
-  ): Promise<{ id: string; wa_sent_at: Date | null; is_wa_sent: boolean }> {
-    // Pastikan kolom wa_sent_at tersedia
-    try {
-      await this.prisma.$executeRawUnsafe(
-        `ALTER TABLE "booking_psikotes" ADD COLUMN IF NOT EXISTS "wa_sent_at" TIMESTAMP(3)`
-      )
-    } catch {}
-
-    const rows = await this.prisma.$queryRawUnsafe<Array<{ id: string; wa_sent_at: Date | null }>>(
-      `SELECT id, wa_sent_at FROM "booking_psikotes" WHERE id = $1`,
-      bookingId
-    )
-    if (!rows || rows.length === 0) {
-      throw new Error('Data pengerjaan tiket psikotes tidak ditemukan')
-    }
-
-    const currentWaSentAt = rows[0].wa_sent_at
-    let nextWaSentAt: Date | null = null
-
-    if (forcedSent !== undefined) {
-      nextWaSentAt = forcedSent ? new Date() : null
-    } else {
-      nextWaSentAt = currentWaSentAt ? null : new Date()
-    }
-
-    await this.prisma.$executeRawUnsafe(
-      `UPDATE "booking_psikotes" SET "wa_sent_at" = $1, "updatedAt" = NOW() WHERE id = $2`,
-      nextWaSentAt,
-      bookingId
-    )
-
-    return {
-      id: bookingId,
-      wa_sent_at: nextWaSentAt,
-      is_wa_sent: Boolean(nextWaSentAt),
-    }
   }
 }

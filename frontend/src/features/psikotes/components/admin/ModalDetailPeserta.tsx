@@ -84,7 +84,6 @@ export default function ModalDetailPeserta({
     peserta.paket?.toLowerCase().includes("depresi, kecemasan, dan stres")
   );
   const isNeedReview = Boolean(
-    peserta.perlu_review_psikolog ||
     isDass ||
     peserta.paket?.toLowerCase().includes("mcmi") ||
     peserta.paket?.toLowerCase().includes("pola klinis") ||

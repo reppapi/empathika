@@ -93,7 +93,6 @@ export default function AdminPsikotesClient({ isBiroContext = false }: AdminPsik
       rawTanggal: it.tanggal_tes || it.tanggal_pengerjaan || it.tanggal,
       status: it.status as "Selesai" | "Menunggu Pengerjaan",
       status_pengerjaan: it.status_pengerjaan || null,
-      perlu_review_psikolog: Boolean(it.perlu_review_psikolog),
       transaksi: it.transaksi || null,
       catatan: it.catatan || null,
       namaBiro: it.nama_biro || "Empathika (Pusat)",
@@ -160,10 +159,7 @@ export default function AdminPsikotesClient({ isBiroContext = false }: AdminPsik
           : Promise.resolve(null),
       ]);
       if (res && res.success && Array.isArray(res.data)) {
-        const psikotesOnlyPakets = res.data.filter(
-          (p: any) => !String(p.judul || "").toLowerCase().includes("skrining awal asesmen")
-        );
-        const mapped = mapApiResponseToJudul(psikotesOnlyPakets);
+        const mapped = mapApiResponseToJudul(res.data);
         setJudulList(mapped);
       }
       if (asesmenRes && Array.isArray(asesmenRes.data)) {
@@ -515,6 +511,51 @@ export default function AdminPsikotesClient({ isBiroContext = false }: AdminPsik
       {/* ── 2. Content Tabs ── */}
       {isBiroContext || activeTab === "peserta" ? (
         <div className="flex flex-col gap-6">
+          {/* 2 Kartu Statistik Ringkas Psikotes (Premium & Gratis, Clean) */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="bg-white rounded-2xl border border-gray-200 px-5 py-4 flex items-center justify-between gap-4 shadow-2xs">
+              <div>
+                <p className="text-sm font-bold text-gray-900">
+                  Peserta Psikotes Premium
+                </p>
+                <p className="text-xs text-gray-500 mt-0.5">
+                  {isBiroContext
+                    ? "Total peserta psikotes berbayar melalui tenant Anda."
+                    : "Total keseluruhan peserta psikotes berbayar (Pusat & Tenant)."}
+                </p>
+              </div>
+              <div className="text-right shrink-0">
+                <span className="text-2xl font-extrabold text-[#561269] tabular-nums">
+                  {isLoadingPeserta ? "—" : pesertaSummary.total_berbayar}
+                </span>
+                <span className="block text-[11px] font-medium text-gray-400">
+                  peserta
+                </span>
+              </div>
+            </div>
+
+            <div className="bg-white rounded-2xl border border-gray-200 px-5 py-4 flex items-center justify-between gap-4 shadow-2xs">
+              <div>
+                <p className="text-sm font-bold text-gray-900">
+                  Pengguna Psikotes Gratis
+                </p>
+                <p className="text-xs text-gray-500 mt-0.5">
+                  {isBiroContext
+                    ? "Total pengerjaan psikotes gratis melalui portal tenant Anda."
+                    : "Total keseluruhan pengerjaan psikotes gratis (Pusat & Tenant)."}
+                </p>
+              </div>
+              <div className="text-right shrink-0">
+                <span className="text-2xl font-extrabold text-[#561269] tabular-nums">
+                  {isLoadingPeserta ? "—" : pesertaSummary.total_gratis}
+                </span>
+                <span className="block text-[11px] font-medium text-gray-400">
+                  kali dikerjakan
+                </span>
+              </div>
+            </div>
+          </div>
+
           <TabPesertaPsikotes
             pesertaList={pesertaList}
             searchQuery={searchPeserta}
