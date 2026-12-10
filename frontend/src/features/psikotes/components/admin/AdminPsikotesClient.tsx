@@ -18,8 +18,8 @@ import {
   isReviewRequiredPaket,
 } from "../../utils/adminPsikotesHelpers";
 import { printLaporanPsikotes } from "../../utils/printLaporanPsikotes";
-import PsikotesSummaryCards from "./PsikotesSummaryCards";
 import TabPesertaPsikotes from "./TabPesertaPsikotes";
+import JadwalMingguanPsikotes from "./JadwalMingguanPsikotes";
 import TabPaketPsikotes from "./TabPaketPsikotes";
 import TabPaketAsesmen from "./TabPaketAsesmen";
 import ModalDetailPeserta from "./ModalDetailPeserta";
@@ -32,7 +32,7 @@ export interface AdminPsikotesClientProps {
 }
 
 export default function AdminPsikotesClient({ isBiroContext = false }: AdminPsikotesClientProps = {}) {
-  const [activeTab, setActiveTab] = useState<"peserta" | "paket" | "asesmen">("paket");
+  const [activeTab, setActiveTab] = useState<"peserta" | "paket" | "asesmen">("peserta");
   const [searchPaket, setSearchPaket] = useState("");
   const [searchPeserta, setSearchPeserta] = useState("");
   const [selectedPaketPeserta, setSelectedPaketPeserta] = useState<string>("ALL");
@@ -40,6 +40,7 @@ export default function AdminPsikotesClient({ isBiroContext = false }: AdminPsik
 
   // Modals
   const [selectedPeserta, setSelectedPeserta] = useState<AdminPsikotesPeserta | null>(null);
+  const [selesaiOverrides, setSelesaiOverrides] = useState<Record<string, boolean>>({});
   const [selectedJudul, setSelectedJudul] = useState<JudulPsikotesItem | null>(null);
 
   // Notifications
@@ -84,10 +85,12 @@ export default function AdminPsikotesClient({ isBiroContext = false }: AdminPsik
         month: "short",
         year: "numeric",
       }),
-      rawTanggal: it.tanggal_pengerjaan || it.tanggal,
+      rawTanggal: it.tanggal_tes || it.tanggal_pengerjaan || it.tanggal,
       status: it.status as "Selesai" | "Menunggu Pengerjaan",
       status_pengerjaan: it.status_pengerjaan || null,
       perlu_review_psikolog: Boolean(it.perlu_review_psikolog),
+      transaksi: it.transaksi || null,
+      catatan: it.catatan || null,
       namaBiro: it.nama_biro || "Empathika (Pusat)",
       nama_biro: it.nama_biro || "Empathika (Pusat)",
       is_biro: Boolean(it.is_biro),
@@ -479,16 +482,6 @@ export default function AdminPsikotesClient({ isBiroContext = false }: AdminPsik
 
       {/* ── 1. Top Bar: Tab Switcher ── */}
       {(() => {
-        const countReviewPsikotes = pesertaList.filter(
-          (p) =>
-            isReviewRequiredPaket(p.paket, p.perlu_review_psikolog) &&
-            (p.status === "Menunggu Review" || p.status_pengerjaan === "MENUNGGU_REVIEW")
-        ).length;
-
-        const countReviewAsesmen = asesmenPesertaList.filter(
-          (p) => p.status === "Menunggu Review" || p.status_pengerjaan === "MENUNGGU_REVIEW"
-        ).length;
-
         if (isBiroContext) {
           return null;
         }
@@ -553,6 +546,8 @@ export default function AdminPsikotesClient({ isBiroContext = false }: AdminPsik
             onToggleWaStatus={isBiroContext ? undefined : handleToggleWaStatus}
             onRefresh={loadPesertaFromBackend}
             isBiroContext={isBiroContext}
+            selesaiOverrides={selesaiOverrides}
+            psikologOptions={psikologOptions}
             paidPaketList={judulList
               .flatMap((j) =>
                 (j.paketList || [])
@@ -563,6 +558,13 @@ export default function AdminPsikotesClient({ isBiroContext = false }: AdminPsik
                     harga: p.numericHarga || 0,
                   }))
               )}
+          />
+
+          <JadwalMingguanPsikotes
+            pesertaList={pesertaList}
+            selesaiOverrides={selesaiOverrides}
+            onSelectPeserta={setSelectedPeserta}
+            isLoading={isLoadingPeserta}
           />
         </div>
       ) : (
@@ -631,6 +633,24 @@ export default function AdminPsikotesClient({ isBiroContext = false }: AdminPsik
         onReleaseTicket={isBiroContext ? undefined : handleReleaseTicket}
         onAssignPsikolog={isBiroContext ? undefined : handleAssignPsikolog}
         isBiroContext={isBiroContext}
+        isSelesai={
+          selectedPeserta
+            ? selesaiOverrides[String(selectedPeserta.id)] ??
+              (selectedPeserta.status === "Selesai" ||
+                selectedPeserta.status_pengerjaan === "SELESAI" ||
+                Boolean(selectedPeserta.hasil))
+            : false
+        }
+        onToggleSelesai={() => {
+          if (!selectedPeserta) return;
+          const idKey = String(selectedPeserta.id);
+          const current =
+            selesaiOverrides[idKey] ??
+            (selectedPeserta.status === "Selesai" ||
+              selectedPeserta.status_pengerjaan === "SELESAI" ||
+              Boolean(selectedPeserta.hasil));
+          setSelesaiOverrides((prev) => ({ ...prev, [idKey]: !current }));
+        }}
       />
 
       {/* ── 5. Modal Konfirmasi Hapus Paket Psikotes (Khusus Admin Utama) ── */}

@@ -126,4 +126,35 @@ export class AuthController {
       })
     }
   }
+
+  forgotPassword = async (
+    request: FastifyRequest<{ Body: { email: string } }>,
+    reply: FastifyReply
+  ) => {
+    try {
+      const result = await this.service.forgotPassword(request.body.email)
+      return reply.code(200).send(result)
+    } catch (err: any) {
+      return reply.code(err.statusCode || 400).send({
+        error: err.name || "Bad Request",
+        message: err.message,
+      })
+    }
+  }
+
+  resetPassword = async (
+    request: FastifyRequest<{ Body: { token: string; password: string } }>,
+    reply: FastifyReply
+  ) => {
+    try {
+      const { token, password } = request.body
+      const result = await this.service.resetPassword(token, password)
+      return reply.code(200).send(result)
+    } catch (err: any) {
+      return reply.code(err.statusCode || 400).send({
+        error: err.name || "Bad Request",
+        message: err.message,
+      })
+    }
+  }
 }

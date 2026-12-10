@@ -677,6 +677,7 @@ export function LoginForm({
                 <label className="text-sm font-bold text-gray-800">Kata Sandi</label>
                 <button
                   type="button"
+                  onClick={() => router.push("/lupa-sandi")}
                   className="text-xs font-bold transition-colors hover:opacity-80"
                   style={{ color: effectiveThemeColor || "#561269" }}
                 >

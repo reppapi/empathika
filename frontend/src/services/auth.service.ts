@@ -48,5 +48,18 @@ export const authService = {
         params: { identifier },
       })
       .then((r) => r.data),
+
+  forgotPassword: (email: string) =>
+    apiClient
+      .post<{ success: boolean; message: string }>("/auth/forgot-password", { email })
+      .then((r) => r.data),
+
+  resetPassword: (token: string, password: string) =>
+    apiClient
+      .post<{ success: boolean; message: string }>("/auth/reset-password", {
+        token,
+        password,
+      })
+      .then((r) => r.data),
 }
 

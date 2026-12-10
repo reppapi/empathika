@@ -2,6 +2,7 @@ import type { FastifyInstance } from "fastify"
 import bcrypt from "bcrypt"
 import { OAuth2Client } from "google-auth-library"
 import { env } from "../../config/env"
+import { mailer } from "../../lib/mailer"
 import { AuthRepository } from "./auth.repository"
 import type { LoginInput } from "./auth.schema"
 import {
@@ -395,6 +396,82 @@ export class AuthService {
         id_biro: user.id_biro || biroData?.id || null,
         biro: biroData,
       },
+    }
+  }
+
+  async forgotPassword(email: string) {
+    const cleanEmail = email.trim().toLowerCase()
+    const account = await this.repo.findByEmail(cleanEmail)
+
+    if (account) {
+      const token = this.fastify.jwt.sign(
+        {
+          sub: account.id,
+          purpose: "reset-password",
+          tv: account.tokenVersion ?? 1,
+        },
+        { expiresIn: "30m" }
+      )
+
+      const baseUrl = env.FRONTEND_URL.replace(/\/+$/, "")
+      const resetUrl = `${baseUrl}/reset-password?token=${encodeURIComponent(token)}`
+
+      await mailer.send({
+        to: account.email,
+        subject: "Atur Ulang Kata Sandi - Empathika",
+        html: `
+          <div style="font-family: Arial, sans-serif; color: #1f2937; max-width: 520px; margin: 0 auto; line-height: 1.6;">
+            <h2 style="color: #111827; font-size: 20px; margin-bottom: 12px;">Permintaan Atur Ulang Kata Sandi</h2>
+            <p>Halo ${account.nama || "Pengguna"},</p>
+            <p>Kami menerima permintaan untuk mengatur ulang kata sandi akun Empathika Anda. Silakan klik tombol di bawah ini untuk membuat kata sandi baru:</p>
+            <p style="margin: 24px 0;">
+              <a href="${resetUrl}" style="display: inline-block; background-color: #2563eb; color: #ffffff; text-decoration: none; padding: 12px 24px; border-radius: 6px; font-weight: 600;">
+                Atur Ulang Kata Sandi
+              </a>
+            </p>
+            <p style="font-size: 13px; color: #6b7280;">Tautan ini hanya berlaku selama 30 menit dan hanya dapat digunakan satu kali. Jika Anda tidak merasa mengajukan permintaan ini, abaikan email ini.</p>
+          </div>
+        `,
+      })
+    }
+
+    return {
+      success: true,
+      message: "Jika email terdaftar, tautan atur ulang kata sandi telah dikirim ke email Anda.",
+    }
+  }
+
+  async resetPassword(token: string, newPassword: string) {
+    let payload: { sub?: string; purpose?: string; tv?: number }
+    try {
+      payload = this.fastify.jwt.verify<{ sub?: string; purpose?: string; tv?: number }>(token)
+    } catch {
+      throw Object.assign(
+        new Error("Tautan atur ulang kata sandi tidak valid atau telah kedaluwarsa."),
+        { statusCode: 400 }
+      )
+    }
+
+    if (payload.purpose !== "reset-password" || !payload.sub) {
+      throw Object.assign(new Error("Token atur ulang kata sandi tidak valid."), {
+        statusCode: 400,
+      })
+    }
+
+    const account = await this.repo.findById(payload.sub)
+    if (!account || (account.tokenVersion ?? 1) !== payload.tv) {
+      throw Object.assign(
+        new Error("Tautan atur ulang kata sandi sudah tidak berlaku atau telah digunakan."),
+        { statusCode: 400 }
+      )
+    }
+
+    const hashedPassword = await bcrypt.hash(newPassword, 10)
+    await this.repo.updatePasswordByReset(account.id, hashedPassword)
+
+    return {
+      success: true,
+      message: "Kata sandi berhasil diperbarui. Silakan masuk menggunakan kata sandi baru Anda.",
     }
   }
 }

@@ -77,4 +77,15 @@ export class AuthRepository {
       },
     })
   }
+
+  async updatePasswordByReset(accountId: string, hashedPassword: string) {
+    return this.prisma.account.update({
+      where: { id: accountId },
+      data: {
+        password: hashedPassword,
+        passwordChangedAt: new Date(),
+        tokenVersion: { increment: 1 },
+      },
+    })
+  }
 }

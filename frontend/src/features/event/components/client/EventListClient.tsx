@@ -401,23 +401,32 @@ export function EventListClient() {
               return !nonWorkshop
             })
 
-            // 2. Jika di tab WORKSHOP dan memilih pill topik tertentu
+            // 2. Jika di tab WORKSHOP dan memilih pill topik tertentu (filter murni berdasarkan judul)
             const filteredDokumentasi = listByKategoriUtama.filter((dok) => {
               if (selectedCategoryTab !== "WORKSHOP" || selectedWorkshopPill === "Semua") {
                 return true
               }
               const pillNorm = selectedWorkshopPill.toLowerCase().replace(/\s+/g, "")
-              const katNorm = (dok.kategori || "").toLowerCase().replace(/\s+/g, "")
-              const judulNorm = (dok.judul || "").toLowerCase().replace(/\s+/g, "")
-              const deskNorm = (dok.deskripsi || "").toLowerCase().replace(/\s+/g, "")
-              const cleanPill = pillNorm.replace(/^(workshop|pelatihan)/, "")
+              const judulLower = (dok.judul || "").toLowerCase()
+              const judulNorm = judulLower.replace(/\s+/g, "")
+              const cleanPill = pillNorm.replace(/^(workshop|pelatihan|webinar)/, "")
+              const basePill = selectedWorkshopPill.split("(")[0].toLowerCase().replace(/^(workshop|pelatihan|webinar)\s*/i, "").replace(/\s+/g, "")
+
+              const stopWords = new Set(["workshop", "pelatihan", "webinar", "dan", "untuk", "yang", "dari", "pada", "dengan"])
+              const topicWords = selectedWorkshopPill
+                .toLowerCase()
+                .split(/[^a-z0-9]+/)
+                .filter((w) => w.length >= 3 && !stopWords.has(w))
+              const judulWords = judulLower
+                .split(/[^a-z0-9]+/)
+                .filter((w) => w.length >= 4 && !stopWords.has(w))
 
               return (
-                katNorm === pillNorm ||
-                katNorm.includes(pillNorm) ||
                 judulNorm.includes(pillNorm) ||
-                deskNorm.includes(pillNorm) ||
-                (cleanPill.length >= 3 && (judulNorm.includes(cleanPill) || deskNorm.includes(cleanPill)))
+                (cleanPill.length >= 3 && judulNorm.includes(cleanPill)) ||
+                (basePill.length >= 3 && judulNorm.includes(basePill)) ||
+                topicWords.some((word) => judulLower.includes(word)) ||
+                judulWords.some((jw) => topicWords.some((tw) => tw.includes(jw) || jw.includes(tw)))
               )
             })
 

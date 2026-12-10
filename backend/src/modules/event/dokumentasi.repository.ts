@@ -36,7 +36,11 @@ export class DokumentasiRepository {
             orderBy: { urutan: 'asc' },
           },
         },
-        orderBy: { tanggal: 'desc' },
+        orderBy: [
+          { tanggal: 'desc' },
+          { createdAt: 'desc' },
+          { id: 'asc' },
+        ],
         skip,
         take: limit,
       }),

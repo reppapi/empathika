@@ -259,5 +259,120 @@ export default async function psikotesRoutes(fastify: FastifyInstance) {
     },
     handler: controller.toggleWaStatus,
   })
+
+  // 12. Admin: Hapus data peserta / booking psikotes beserta transaksi terkait
+  fastify.delete('/booking/:bookingId', {
+    preHandler: [adminGuard],
+    schema: {
+      tags: ['Psikotes'],
+      summary: 'Menghapus data peserta psikotes beserta transaksi terkait (Admin)',
+      security: [{ bearerAuth: [] }],
+    },
+    handler: async (request: any, reply: any) => {
+      const bookingId = String(request.params.bookingId)
+      const booking = await fastify.prisma.bookingPsikotes.findUnique({
+        where: { id: bookingId },
+        select: { id: true, id_transaksi: true },
+      })
+      if (!booking) {
+        return reply.code(404).send({ success: false, message: 'Data peserta tidak ditemukan.' })
+      }
+      await fastify.prisma.$transaction(async (tx) => {
+        await tx.hasilTes.deleteMany({ where: { id_booking: bookingId } })
+        await tx.pesertaPsikotes.deleteMany({ where: { id_booking: bookingId } })
+        await tx.bookingPsikotes.delete({ where: { id: bookingId } })
+        if (booking.id_transaksi) {
+          await tx.transaksi.deleteMany({ where: { id: booking.id_transaksi } })
+        }
+      })
+      return reply.code(200).send({
+        success: true,
+        message: 'Data peserta dan transaksi terkait berhasil dihapus.',
+      })
+    },
+  })
+
+  // 13. Admin: Perbarui data peserta / booking psikotes beserta transaksi terkait
+  fastify.patch('/booking/:bookingId', {
+    preHandler: [adminGuard],
+    schema: {
+      tags: ['Psikotes'],
+      summary: 'Memperbarui data peserta psikotes beserta transaksi terkait (Admin)',
+      security: [{ bearerAuth: [] }],
+    },
+    handler: async (request: any, reply: any) => {
+      const bookingId = String(request.params.bookingId)
+      const body = (request.body || {}) as Record<string, any>
+      const booking = await fastify.prisma.bookingPsikotes.findUnique({
+        where: { id: bookingId },
+        select: { id: true, id_client: true, id_transaksi: true, riwayat_kesehatan: true },
+      })
+      if (!booking) {
+        return reply.code(404).send({ success: false, message: 'Data peserta tidak ditemukan.' })
+      }
+
+      let validIdBiro: string | null | undefined = undefined
+      if (body.id_biro !== undefined) {
+        if (!body.id_biro) {
+          validIdBiro = null
+        } else {
+          const biroExists = await fastify.prisma.biro.findUnique({
+            where: { id: String(body.id_biro) },
+            select: { id: true },
+          })
+          validIdBiro = biroExists ? String(body.id_biro) : null
+        }
+      }
+
+      await fastify.prisma.$transaction(async (tx) => {
+        if (booking.id_client) {
+          await tx.client.update({
+            where: { id: booking.id_client },
+            data: {
+              ...(body.nama ? { nama: String(body.nama).trim() } : {}),
+              ...(body.no_telepon ? { no_telepon: String(body.no_telepon).trim() } : {}),
+              ...(validIdBiro !== undefined ? { id_biro: validIdBiro } : {}),
+            },
+          })
+        }
+        if (booking.id_transaksi) {
+          await tx.transaksi.update({
+            where: { id: booking.id_transaksi },
+            data: {
+              ...(body.harga !== undefined ? { total: Number(body.harga) || 0 } : {}),
+              ...(body.metode_pembayaran ? { metode_pembayaran: String(body.metode_pembayaran) as any } : {}),
+              ...(body.tanggal_bayar ? { tanggal_bayar: new Date(String(body.tanggal_bayar)) } : {}),
+              ...(validIdBiro !== undefined
+                ? {
+                    biro_tenant: validIdBiro
+                      ? { connect: { id: validIdBiro } }
+                      : { disconnect: true },
+                  }
+                : {}),
+            },
+          })
+        }
+        const prevRiwayat = (booking.riwayat_kesehatan as Record<string, any>) || {}
+        await tx.bookingPsikotes.update({
+          where: { id: bookingId },
+          data: {
+            ...(body.id_paket ? { id_paket: String(body.id_paket) } : {}),
+            ...(body.id_psikolog !== undefined ? { id_psikolog: body.id_psikolog || null } : {}),
+            riwayat_kesehatan: {
+              ...prevRiwayat,
+              is_asesmen_online: false,
+              catatan: body.catatan ?? prevRiwayat.catatan ?? null,
+              tanggal_tes: body.tanggal_tes ?? prevRiwayat.tanggal_tes ?? null,
+            },
+          },
+        })
+      })
+
+      return reply.code(200).send({
+        success: true,
+        message: 'Data peserta psikotes berhasil diperbarui.',
+      })
+    },
+  })
 }
 

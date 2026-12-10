@@ -9,6 +9,8 @@ import {
   resendActivationSchema,
   checkActivationQuerySchema,
   googleLoginSchema,
+  forgotPasswordSchema,
+  resetPasswordSchema,
 } from "./auth.schema"
 
 export default async function authRoutes(fastify: FastifyInstance) {
@@ -91,5 +93,25 @@ export default async function authRoutes(fastify: FastifyInstance) {
       body: resendActivationSchema,
     },
     handler: controller.resendActivation,
+  })
+
+  // POST /auth/forgot-password - Kirim tautan atur ulang kata sandi ke email
+  fastify.post("/forgot-password", {
+    schema: {
+      tags: ["Auth"],
+      summary: "Mengirim tautan atur ulang kata sandi ke email terdaftar",
+      body: forgotPasswordSchema,
+    },
+    handler: controller.forgotPassword,
+  })
+
+  // POST /auth/reset-password - Atur ulang kata sandi menggunakan token
+  fastify.post("/reset-password", {
+    schema: {
+      tags: ["Auth"],
+      summary: "Mengatur ulang kata sandi menggunakan token dari email",
+      body: resetPasswordSchema,
+    },
+    handler: controller.resetPassword,
   })
 }

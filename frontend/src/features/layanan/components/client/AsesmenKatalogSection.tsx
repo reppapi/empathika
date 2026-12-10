@@ -119,12 +119,9 @@ export default function AsesmenKatalogSection() {
               `Halo Admin Empathika, saya tertarik dengan asesmen "${modul.judul}". Mohon informasi jadwal dan detail pelaksanaannya ya.`
             )}`
             return (
-              <a
+              <div
                 key={modul.id}
-                href={modulWaUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="group bg-white rounded-2xl p-5 border border-gray-200/80 hover:border-gray-400 transition-all flex flex-col justify-between gap-3 overflow-hidden"
+                className="bg-white rounded-2xl p-5 border border-gray-200/80 flex flex-col justify-between gap-3 overflow-hidden"
               >
                 <div className="space-y-2.5">
                   <div className="flex items-center justify-between gap-2 text-[11px]">
@@ -133,12 +130,12 @@ export default function AsesmenKatalogSection() {
                     </span>
                     <span className="text-gray-400 font-mono shrink-0">{num}</span>
                   </div>
-                  <h3 className="text-sm font-bold text-gray-900 group-hover:text-[#561269] transition-colors leading-snug break-words">
+                  <h3 className="text-sm font-bold text-gray-900 leading-snug break-words">
                     {modul.judul}
                   </h3>
                   <p className="text-xs text-gray-500 leading-relaxed break-words line-clamp-3">{modul.deskripsi}</p>
                 </div>
-              </a>
+              </div>
             )
           })}
         </div>
@@ -149,7 +146,7 @@ export default function AsesmenKatalogSection() {
       )}
 
       {/* Banner Konsultasi Asesmen Khusus */}
-      <div className="rounded-3xl border border-purple-100 bg-gradient-to-r from-purple-50/80 via-white to-purple-50/30 p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-6 shadow-2xs">
+      <div className="rounded-3xl border border-purple-100 bg-purple-50/70 p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-6 shadow-2xs">
         <div className="space-y-1.5 max-w-2xl">
           <h3 className="text-base sm:text-lg font-bold text-gray-900">
             Ingin menyesuaikan alat ukur sesuai kebutuhanmu?
