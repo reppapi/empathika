@@ -85,7 +85,7 @@ enum JenisAksesPsikotes {
 
 enum StatusPengerjaan {
   BELUM_MULAI
-  SEDANG_MENGERJAKAN
+  SEDANG_DIREVIEW
   SELESAI
 }
 

@@ -220,7 +220,10 @@ export class PsikotesPesertaRepository {
           if (b.status_pengerjaan === 'SELESAI' || b.hasil_tes) {
             return 'Selesai'
           }
-          if ((b.riwayat_kesehatan as any)?.is_review === true) {
+          if (
+            (b.status_pengerjaan as string) === 'SEDANG_DIREVIEW' ||
+            (b.riwayat_kesehatan as any)?.is_review === true
+          ) {
             return 'Menunggu Review'
           }
           return 'Menunggu Pengerjaan'
@@ -228,7 +231,8 @@ export class PsikotesPesertaRepository {
         status_pengerjaan:
           b.status_pengerjaan !== 'SELESAI' &&
           !b.hasil_tes &&
-          (b.riwayat_kesehatan as any)?.is_review === true
+          ((b.status_pengerjaan as string) === 'SEDANG_DIREVIEW' ||
+            (b.riwayat_kesehatan as any)?.is_review === true)
             ? 'MENUNGGU_REVIEW'
             : b.status_pengerjaan,
         id_biro: (b.client as any)?.id_biro || (b.transaksi as any)?.id_biro_tenant || null,

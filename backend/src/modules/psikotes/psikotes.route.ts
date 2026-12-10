@@ -282,17 +282,31 @@ export default async function psikotesRoutes(fastify: FastifyInstance) {
         return reply.code(404).send({ success: false, message: 'Data peserta tidak ditemukan.' })
       }
 
-      const ALLOWED_STATUS_PENGERJAAN = new Set(['BELUM_MULAI', 'MENUNGGU_REVIEW', 'SELESAI'])
-      let validStatusPengerjaan: 'BELUM_MULAI' | 'MENUNGGU_REVIEW' | 'SELESAI' | undefined
+      const ALLOWED_STATUS_PENGERJAAN = new Set([
+        'BELUM_MULAI',
+        'MENUNGGU_REVIEW',
+        'SEDANG_DIREVIEW',
+        'SELESAI',
+      ])
+      let validStatusPengerjaan:
+        | 'BELUM_MULAI'
+        | 'MENUNGGU_REVIEW'
+        | 'SEDANG_DIREVIEW'
+        | 'SELESAI'
+        | undefined
       if (body.status_pengerjaan !== undefined) {
         const rawStatus = String(body.status_pengerjaan)
         if (!ALLOWED_STATUS_PENGERJAAN.has(rawStatus)) {
           return reply.code(400).send({
             success: false,
-            message: 'Status pengerjaan harus BELUM_MULAI, MENUNGGU_REVIEW, atau SELESAI.',
+            message: 'Status pengerjaan harus BELUM_MULAI, SEDANG_DIREVIEW, atau SELESAI.',
           })
         }
-        validStatusPengerjaan = rawStatus as 'BELUM_MULAI' | 'MENUNGGU_REVIEW' | 'SELESAI'
+        validStatusPengerjaan = rawStatus as
+          | 'BELUM_MULAI'
+          | 'MENUNGGU_REVIEW'
+          | 'SEDANG_DIREVIEW'
+          | 'SELESAI'
       }
 
       let validIdBiro: string | null | undefined = undefined
@@ -340,8 +354,9 @@ export default async function psikotesRoutes(fastify: FastifyInstance) {
         }
         const prevRiwayat = (booking.riwayat_kesehatan as Record<string, any>) || {}
         const prismaStatus =
-          validStatusPengerjaan === 'MENUNGGU_REVIEW'
-            ? 'SEDANG_MENGERJAKAN'
+          validStatusPengerjaan === 'MENUNGGU_REVIEW' ||
+          validStatusPengerjaan === 'SEDANG_DIREVIEW'
+            ? 'SEDANG_DIREVIEW'
             : validStatusPengerjaan
         const updatedBooking = await tx.bookingPsikotes.update({
           where: { id: bookingId },
@@ -351,9 +366,6 @@ export default async function psikotesRoutes(fastify: FastifyInstance) {
             ...(prismaStatus ? { status_pengerjaan: prismaStatus as any } : {}),
             riwayat_kesehatan: {
               ...prevRiwayat,
-              ...(validStatusPengerjaan !== undefined
-                ? { is_review: validStatusPengerjaan === 'MENUNGGU_REVIEW' }
-                : {}),
               catatan: body.catatan ?? prevRiwayat.catatan ?? null,
               tanggal_tes: body.tanggal_tes ?? prevRiwayat.tanggal_tes ?? null,
             },

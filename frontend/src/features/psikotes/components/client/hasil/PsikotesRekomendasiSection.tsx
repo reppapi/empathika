@@ -5,7 +5,24 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { psikotesService, type PaketPsikotesApiResponse } from "@/services/psikotes.service";
+import { getInstrumentCode, type InstrumentCode } from "@/features/psikotes/utils/instrumentDetector";
 import { ArrowRight } from "lucide-react";
+
+const RELEVANT_INSTRUMENT_MAP: Partial<Record<InstrumentCode, InstrumentCode[]>> = {
+  CDI: ["RCMAS", "CATS", "CHOCI", "MACI"],
+  RCMAS: ["CDI", "CATS", "CHOCI", "MACI"],
+  CATS: ["RCMAS", "CDI", "CHOCI", "MACI2"],
+  IGDS: ["DASS", "GAD", "PHQ", "RCMAS"],
+  PHQ: ["GAD", "DASS", "MCMI", "PBQ"],
+  GAD: ["PHQ", "DASS", "MCMI", "PBQ"],
+  DASS: ["PHQ", "GAD", "MCMI", "IGDS"],
+  CHOCI: ["RCMAS", "CDI", "CATS", "MACI"],
+  MACI: ["CDI", "RCMAS", "CATS", "CHOCI"],
+  MACI2: ["CDI", "RCMAS", "CATS", "CHOCI"],
+  MPACI: ["CDI", "RCMAS", "CATS", "CHOCI"],
+  MCMI: ["DASS", "PHQ", "GAD", "PBQ"],
+  PBQ: ["MCMI", "DASS", "PHQ", "GAD"],
+};
 
 interface PsikotesRekomendasiSectionProps {
   currentTestId: string;
@@ -20,10 +37,34 @@ export default function PsikotesRekomendasiSection({ currentTestId }: PsikotesRe
       try {
         const res = await psikotesService.getList({ status: "PUBLISHED" });
         if (res && res.success && Array.isArray(res.data)) {
-          // Filter out current test
-          const filtered = res.data.filter((item) => String(item.id) !== String(currentTestId));
-          // Take top 2 items
-          setRecommendations(filtered.slice(0, 2));
+          const currentPkg = res.data.find((item) => String(item.id) === String(currentTestId));
+          const currentCode = getInstrumentCode(currentPkg, currentTestId);
+          const currentKategori = (currentPkg?.alat_ukur?.kategori || "").toLowerCase();
+          const preferredOrder = RELEVANT_INSTRUMENT_MAP[currentCode] || [];
+
+          const candidates = res.data.filter(
+            (item) => String(item.id) !== String(currentTestId)
+          );
+
+          const sorted = [...candidates].sort((a, b) => {
+            const codeA = getInstrumentCode(a, a.id);
+            const codeB = getInstrumentCode(b, b.id);
+            const idxA = preferredOrder.indexOf(codeA);
+            const idxB = preferredOrder.indexOf(codeB);
+            const rankA = idxA === -1 ? 999 : idxA;
+            const rankB = idxB === -1 ? 999 : idxB;
+            if (rankA !== rankB) return rankA - rankB;
+
+            if (currentKategori) {
+              const sameCatA = (a.alat_ukur?.kategori || "").toLowerCase() === currentKategori ? 0 : 1;
+              const sameCatB = (b.alat_ukur?.kategori || "").toLowerCase() === currentKategori ? 0 : 1;
+              if (sameCatA !== sameCatB) return sameCatA - sameCatB;
+            }
+
+            return 0;
+          });
+
+          setRecommendations(sorted.slice(0, 2));
         }
       } catch (err) {
         console.error("Gagal mengambil rekomendasi psikotes dari server:", err);

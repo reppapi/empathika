@@ -167,7 +167,7 @@ export interface ReviewPsikotesItem {
   jenis_kelamin: string | null
   tanggal_pengerjaan: string
   batas_review?: string | null
-  status_pengerjaan: "BELUM_MULAI" | "SEDANG_MENGERJAKAN" | "MENUNGGU_REVIEW" | "SELESAI"
+  status_pengerjaan: "BELUM_MULAI" | "SEDANG_DIREVIEW" | "MENUNGGU_REVIEW" | "SELESAI"
   catatan_psikolog?: string | null
   rekomendasi_psikolog?: string | null
   file_laporan_url?: string | null

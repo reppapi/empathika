@@ -327,15 +327,18 @@ export default function TabPesertaPsikotes({
 
     return scopedPesertaList
       .filter((peserta) => {
-        const isDone = getIsSelesai(peserta);
-        if (statusTab === "SELESAI" && !isDone) return false;
-        if (statusTab === "BELUM" && isDone) return false;
-        if (!searchQuery) return true;
         const q = searchQuery.toLowerCase().trim();
+        if (!q) {
+          const isDone = getIsSelesai(peserta);
+          if (statusTab === "SELESAI" && !isDone) return false;
+          if (statusTab === "BELUM" && isDone) return false;
+          return true;
+        }
         return (
           peserta.nama.toLowerCase().includes(q) ||
           (peserta.paket || "").toLowerCase().includes(q) ||
-          (peserta.noHp || "").includes(q)
+          (peserta.noHp || "").toLowerCase().includes(q) ||
+          (peserta.namaBiro || "").toLowerCase().includes(q)
         );
       })
       .sort((a, b) => {
