@@ -1,6 +1,6 @@
 import React from "react"
 import Link from "next/link"
-import { ArrowRight, AlertCircle, RefreshCw } from "lucide-react"
+import { AlertCircle, RefreshCw } from "lucide-react"
 import { AgendaItem } from "../../types"
 
 interface DashboardAgendaProps {
@@ -86,14 +86,6 @@ export default function DashboardAgenda({
           </div>
         )}
       </div>
-
-      <Link
-        href={"/admin/jadwal" as any}
-        className="flex items-center justify-center gap-1.5 mt-4 pt-3 border-t border-gray-100 text-xs font-bold text-[#5D205E] hover:underline"
-      >
-        Lihat Jadwal Selengkapnya
-        <ArrowRight className="w-3.5 h-3.5" />
-      </Link>
     </div>
   )
 }
