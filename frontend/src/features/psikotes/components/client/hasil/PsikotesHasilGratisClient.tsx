@@ -147,29 +147,49 @@ export default function PsikotesHasilGratisClient({ params }: { params: { testId
   const paramBookingId = searchParams.get("bookingId") || searchParams.get("orderId");
   const paramToken = searchParams.get("token");
 
-  // Fetch package data from backend to get interpretasi_psikotes (serta detail_skor jika tersedia)
+  // Fetch package data from backend (atau langsung dari cache sessionStorage hasil submit agar instan)
   const fetchPackage = async () => {
+    if (paramBookingId && typeof window !== "undefined") {
+      try {
+        const cachedRaw = sessionStorage.getItem(`empathika_hasil_instant_${paramBookingId}`);
+        if (cachedRaw) {
+          const cached = JSON.parse(cachedRaw);
+          if (cached?.dbPackage) {
+            setDbPackage(cached.dbPackage);
+            if (cached.detailSkor) {
+              const parsedDs =
+                typeof cached.detailSkor === "string"
+                  ? JSON.parse(cached.detailSkor)
+                  : cached.detailSkor;
+              setBookingDetailSkor(parsedDs);
+            }
+            setIsLoadingDb(false);
+            return;
+          }
+        }
+      } catch {}
+    }
+
     setIsLoadingDb(true);
     setErrorMessage(null);
     try {
-      const res = await psikotesService.getById(params.testId, { allowDraft: false });
+      const [res, bRes] = await Promise.all([
+        psikotesService.getById(params.testId, { allowDraft: false }),
+        paramBookingId
+          ? psikotesService.getHasilByBooking(paramBookingId, paramToken).catch(() => null)
+          : Promise.resolve(null),
+      ]);
+
       if (res && res.success && res.data) {
         setDbPackage(res.data);
       } else {
         setErrorMessage("Data paket psikotes tidak ditemukan.");
       }
 
-      if (paramBookingId) {
-        try {
-          const bRes = await psikotesService.getHasilByBooking(paramBookingId, paramToken);
-          const rawDs = bRes?.data?.hasil?.detail_skor;
-          if (rawDs) {
-            const parsedDs = typeof rawDs === "string" ? JSON.parse(rawDs) : rawDs;
-            setBookingDetailSkor(parsedDs);
-          }
-        } catch {
-          // Non-fatal: hasil booking opsional untuk instrumen gratis
-        }
+      const rawDs = bRes?.data?.hasil?.detail_skor;
+      if (rawDs) {
+        const parsedDs = typeof rawDs === "string" ? JSON.parse(rawDs) : rawDs;
+        setBookingDetailSkor(parsedDs);
       }
     } catch (err: any) {
       console.error("Gagal mengambil data interpretasi:", err);
@@ -208,9 +228,9 @@ export default function PsikotesHasilGratisClient({ params }: { params: { testId
         const conc = readSubScore(sub?.concentration, "conc");
         if (phys === null && worry === null && conc === null) return null;
         return [
-          { key: "physiological", label: "Physiological Anxiety", score: Number(phys ?? 0), max: 10 },
-          { key: "worry", label: "Worry / Oversensitivity", score: Number(worry ?? 0), max: 11 },
-          { key: "concentration", label: "Concentration Anxiety", score: Number(conc ?? 0), max: 7 },
+          { key: "physiological", label: "Kecemasan Fisiologis (Physiological Anxiety)", score: Number(phys ?? 0), max: 10 },
+          { key: "worry", label: "Kekhawatiran / Kepekaan Berlebih (Worry / Oversensitivity)", score: Number(worry ?? 0), max: 11 },
+          { key: "concentration", label: "Kecemasan Konsentrasi (Concentration Anxiety)", score: Number(conc ?? 0), max: 7 },
         ];
       })()
     : null;
@@ -257,10 +277,10 @@ export default function PsikotesHasilGratisClient({ params }: { params: { testId
         const arsl = readSubScore(sub?.arousal, "cats_e");
         if (intr === null && avoid === null && cog === null && arsl === null) return null;
         return [
-          { key: "intrusion", label: "Kriteria B: Intrusi / Gangguan (Intrusion)", score: Number(intr ?? 0), max: 15 },
-          { key: "avoidance", label: "Kriteria C: Penghindaran (Avoidance)", score: Number(avoid ?? 0), max: 6 },
-          { key: "cognitionMood", label: "Kriteria D: Kognisi & Suasana Hati Negatif", score: Number(cog ?? 0), max: 21 },
-          { key: "arousal", label: "Kriteria E: Hyperarousal & Reaktivitas", score: Number(arsl ?? 0), max: 18 },
+          { key: "intrusion", label: "Intrusi / Pikiran Mengganggu (Intrusion)", score: Number(intr ?? 0), max: 15 },
+          { key: "avoidance", label: "Penghindaran (Avoidance)", score: Number(avoid ?? 0), max: 6 },
+          { key: "cognitionMood", label: "Kognisi & Suasana Hati Negatif (Cognition & Mood)", score: Number(cog ?? 0), max: 21 },
+          { key: "arousal", label: "Kewaspadaan Berlebih & Reaktivitas (Hyperarousal & Reactivity)", score: Number(arsl ?? 0), max: 18 },
         ];
       })()
     : null;
@@ -469,144 +489,118 @@ export default function PsikotesHasilGratisClient({ params }: { params: { testId
           />
         )}
 
-        {/* 2a-2. Tiga Dimensi Kecemasan RCMAS (tanpa Lie Scale & tanpa cutoff buatan) */}
-        {rcmasSubscales && (
-          <div className="bg-white rounded-3xl border border-purple-100 p-6 shadow-sm space-y-4">
-            <div className="space-y-1">
-              <p className="text-[11px] font-bold uppercase tracking-wider text-[#561269]">
-                Profil Tiga Dimensi Kecemasan RCMAS
-              </p>
-              <p className="text-xs text-gray-600 leading-relaxed">
-                Skor mentah masing-masing dimensi kecemasan yang diukur (hanya bersifat deskriptif, bukan kategori keparahan terpisah).
-              </p>
-            </div>
-            <div className="space-y-3">
-              {rcmasSubscales.map((sub) => {
-                const pct = sub.max > 0 ? Math.round((sub.score / sub.max) * 100) : 0;
-                return (
-                  <div key={sub.key} className="p-3.5 rounded-2xl bg-[#FAF8FB] border border-purple-100/80 space-y-1.5">
-                    <div className="flex items-center justify-between text-xs sm:text-sm">
-                      <span className="font-bold text-gray-900">{sub.label}</span>
-                      <span className="font-extrabold text-[#561269]">
-                        {sub.score} <span className="text-xs font-medium text-gray-400">/ {sub.max}</span>
-                      </span>
-                    </div>
-                    <div className="w-full h-2 bg-purple-100 rounded-full overflow-hidden">
-                      <div
-                        className="h-full bg-[#561269] rounded-full transition-all duration-500"
-                        style={{ width: `${sub.score > 0 ? Math.max(4, pct) : 0}%` }}
-                      />
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        )}
-
-        {/* 2a-3. Lima Dimensi Depresi Anak & Remaja CDI */}
-        {cdiSubscales && (
-          <div className="bg-white rounded-3xl border border-purple-100 p-6 shadow-sm space-y-4">
-            <div className="space-y-1">
-              <p className="text-[11px] font-bold uppercase tracking-wider text-[#561269]">
-                Profil Lima Dimensi Depresi CDI
-              </p>
-              <p className="text-xs text-gray-600 leading-relaxed">
-                Skor mentah masing-masing dimensi depresi anak &amp; remaja yang diukur (menunjukkan kedalaman aspek sindrom depresi).
-              </p>
-            </div>
-            <div className="space-y-3">
-              {cdiSubscales.map((sub) => {
-                const pct = sub.max > 0 ? Math.round((sub.score / sub.max) * 100) : 0;
-                return (
-                  <div key={sub.key} className="p-3.5 rounded-2xl bg-[#FAF8FB] border border-purple-100/80 space-y-1.5">
-                    <div className="flex items-center justify-between text-xs sm:text-sm">
-                      <span className="font-bold text-gray-900">{sub.label}</span>
-                      <span className="font-extrabold text-[#561269]">
-                        {sub.score} <span className="text-xs font-medium text-gray-400">/ {sub.max}</span>
-                      </span>
-                    </div>
-                    <div className="w-full h-2 bg-purple-100 rounded-full overflow-hidden">
-                      <div
-                        className="h-full bg-[#561269] rounded-full transition-all duration-500"
-                        style={{ width: `${sub.score > 0 ? Math.max(4, pct) : 0}%` }}
-                      />
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        )}
-
-        {/* 2a-4. Hasil Skrining Trauma & PTSD Anak/Remaja (CATS) */}
-        {isCATS && (
-          <div className="space-y-5">
-            {/* Klaster Gejala PTSD DSM-5 */}
-            {catsSubscales && (
-              <div className="bg-white rounded-3xl border border-purple-100 p-6 shadow-sm space-y-4">
-                <div className="space-y-1">
-                  <p className="text-[11px] font-bold uppercase tracking-wider text-[#561269]">
-                    Profil Empat Klaster Gejala PTSD (DSM-5)
-                  </p>
-                  <p className="text-xs text-gray-600 leading-relaxed">
-                    Tingkat keparahan gejala yang dirasakan dalam 2 minggu terakhir berdasarkan kriteria diagnostik DSM-5.
-                  </p>
-                </div>
-                <div className="space-y-3">
-                  {catsSubscales.map((sub) => {
-                    const pct = sub.max > 0 ? Math.round((sub.score / sub.max) * 100) : 0;
-                    return (
-                      <div key={sub.key} className="p-3.5 rounded-2xl bg-[#FAF8FB] border border-purple-100/80 space-y-1.5">
-                        <div className="flex items-center justify-between text-xs sm:text-sm">
-                          <span className="font-bold text-gray-900">{sub.label}</span>
-                          <span className="font-extrabold text-[#561269]">
-                            {sub.score} <span className="text-xs font-medium text-gray-400">/ {sub.max}</span>
-                          </span>
-                        </div>
-                        <div className="w-full h-2 bg-purple-100 rounded-full overflow-hidden">
+        {/* 2a-2, 2a-3, 2a-4: Tabel Profil Dimensi Skala Formal (RCMAS, CDI, CATS) */}
+        {[
+          rcmasSubscales
+            ? {
+                title: "Profil Tiga Dimensi Kecemasan (RCMAS)",
+                subtitle:
+                  "Skor mentah masing-masing dimensi kecemasan yang diukur (bersifat deskriptif, bukan kategori keparahan terpisah).",
+                items: rcmasSubscales,
+              }
+            : null,
+          cdiSubscales
+            ? {
+                title: "Profil Lima Dimensi Depresi (CDI)",
+                subtitle:
+                  "Skor mentah masing-masing dimensi depresi anak & remaja yang diukur sebagai gambaran aspek sindrom.",
+                items: cdiSubscales,
+              }
+            : null,
+          isCATS && catsSubscales
+            ? {
+                title: "Profil Empat Klaster Gejala PTSD (CATS • DSM-5)",
+                subtitle:
+                  "Distribusi skor gejala dalam 2 minggu terakhir berdasarkan kriteria diagnostik DSM-5.",
+                items: catsSubscales,
+              }
+            : null,
+        ]
+          .filter((sec): sec is NonNullable<typeof sec> => Boolean(sec))
+          .map((section) => (
+            <div
+              key={section.title}
+              className="bg-white rounded-2xl border border-gray-200 p-5 sm:p-6 shadow-2xs space-y-4"
+            >
+              <div className="space-y-1">
+                <h3 className="text-xs font-bold uppercase tracking-wider text-gray-800">
+                  {section.title}
+                </h3>
+                <p className="text-xs text-gray-500 leading-relaxed">
+                  {section.subtitle}
+                </p>
+              </div>
+              <div className="divide-y divide-gray-100 border-t border-gray-100">
+                {section.items.map((sub) => {
+                  const pct = sub.max > 0 ? Math.min(100, Math.max(0, Math.round((sub.score / sub.max) * 100))) : 0;
+                  const barWidth = sub.score > 0 ? Math.max(3, pct) : 0;
+                  const showMiddleMarker = sub.score > 0 && sub.score < sub.max;
+                  return (
+                    <div key={sub.key} className="py-3.5 first:pt-3 last:pb-1 space-y-2">
+                      <div>
+                        <span className="text-xs sm:text-sm font-semibold text-gray-900">
+                          {sub.label}
+                        </span>
+                      </div>
+                      <div>
+                        <div className="relative w-full h-1.5 bg-gray-100 rounded-sm overflow-hidden">
                           <div
-                            className="h-full bg-[#561269] rounded-full transition-all duration-500"
-                            style={{ width: `${sub.score > 0 ? Math.max(4, pct) : 0}%` }}
+                            className="h-full bg-[#561269] transition-all duration-500"
+                            style={{ width: `${barWidth}%` }}
                           />
                         </div>
+                        <div className="relative flex justify-between items-center pt-1 text-[10px] tabular-nums min-h-[18px]">
+                          <span className={sub.score === 0 ? "font-bold text-[#561269]" : "text-gray-400"}>
+                            0
+                          </span>
+                          {showMiddleMarker && (
+                            <span
+                              className="absolute top-1 -translate-x-1/2 font-bold text-[10px] text-[#561269] leading-none"
+                              style={{ left: `${Math.min(92, Math.max(8, barWidth))}%` }}
+                            >
+                              {sub.score}
+                            </span>
+                          )}
+                          <span className={sub.score >= sub.max ? "font-bold text-[#561269]" : "text-gray-400"}>
+                            {sub.max}
+                          </span>
+                        </div>
                       </div>
-                    );
-                  })}
-                </div>
+                    </div>
+                  );
+                })}
               </div>
-            )}
+            </div>
+          ))}
 
+        {/* 2a-4b. Dampak terhadap Fungsi Psikososial (CATS) */}
+        {isCATS && (
+          <div className="space-y-5">
             {/* Dampak terhadap Fungsi Psikososial (Tidak dijumlahkan ke skor 0-60) */}
             {catsFungsi && (
-              <div className="bg-white rounded-3xl border border-purple-100 p-6 shadow-sm space-y-3">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-[11px] font-bold uppercase tracking-wider text-[#561269]">
-                      Dampak terhadap Fungsi Psikososial
-                    </p>
-                    <p className="text-xs text-gray-500 mt-0.5">
-                      Evaluasi sejauh mana masalah yang dihadapi memengaruhi 5 area kehidupan anak sehari-hari.
-                    </p>
-                  </div>
-                  <span className="px-3 py-1 rounded-full text-xs font-bold bg-amber-50 text-amber-800 border border-amber-200">
-                    {catsFungsi.totalTerganggu} dari 5 Area Terganggu
-                  </span>
+              <div className="bg-white rounded-2xl border border-gray-200 p-5 sm:p-6 shadow-2xs space-y-4">
+                <div className="space-y-1">
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-gray-800">
+                    Dampak terhadap Fungsi Psikososial
+                  </h3>
+                  <p className="text-xs text-gray-500 leading-relaxed">
+                    Evaluasi sejauh mana masalah yang dihadapi memengaruhi 5 area kehidupan anak sehari-hari.
+                  </p>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
+                <div className="divide-y divide-gray-100 border-t border-gray-100">
                   {catsFungsi.rincian?.map((r: any, idx: number) => (
                     <div
                       key={idx}
-                      className={`p-3 rounded-xl border flex items-center justify-between text-xs font-medium ${
-                        r.terganggu
-                          ? "bg-rose-50/70 border-rose-200 text-rose-900"
-                          : "bg-emerald-50/50 border-emerald-200 text-emerald-800"
-                      }`}
+                      className="py-3 first:pt-3 last:pb-1 flex items-center justify-between gap-4 text-xs sm:text-sm"
                     >
-                      <span>{r.nama}</span>
-                      <span className="font-bold px-2 py-0.5 rounded text-[11px]">
-                        {r.terganggu ? "Terganggu (Ya)" : "Tidak"}
+                      <span className="font-medium text-gray-900">{r.nama}</span>
+                      <span
+                        className={`shrink-0 text-xs font-semibold ${
+                          r.terganggu ? "text-rose-700" : "text-gray-500"
+                        }`}
+                      >
+                        {r.terganggu ? "Terganggu" : "Tidak Terganggu"}
                       </span>
                     </div>
                   ))}

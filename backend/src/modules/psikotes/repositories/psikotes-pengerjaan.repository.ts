@@ -12,23 +12,43 @@ export class PsikotesPengerjaanRepository {
   constructor(private prisma: PrismaClient) {}
 
   async submit(idPaket: string, input: SubmitPsikotesInput) {
-    return this.prisma.$transaction(async (tx) => {
-      // 1. Validasi paket psikotes
-      const paket = await tx.paketPsikotes.findUnique({
-        where: { id: idPaket },
+    const paketInclude = {
+      soal_psikotes: {
         include: {
-          soal_psikotes: {
-            include: {
-              pilihan_jawaban: {
-                orderBy: { label: 'asc' },
-              },
-            },
-            orderBy: { urutan: 'asc' },
+          pilihan_jawaban: {
+            orderBy: { label: 'asc' as const },
           },
-          interpretasi_psikotes: true,
-          alat_ukur: true,
         },
+        orderBy: { urutan: 'asc' as const },
+      },
+      interpretasi_psikotes: true,
+      alat_ukur: true,
+    }
+
+    const canReadOutsideTx = typeof this.prisma?.paketPsikotes?.findUnique === 'function'
+    if (canReadOutsideTx) {
+      const preloadedPaket = await this.prisma.paketPsikotes.findUnique({
+        where: { id: idPaket },
+        include: paketInclude,
       })
+      return this.submitWithPaket(idPaket, input, preloadedPaket)
+    }
+
+    return this.prisma.$transaction(async (tx) => {
+      const txPaket = await tx.paketPsikotes.findUnique({
+        where: { id: idPaket },
+        include: paketInclude,
+      })
+      return this.submitWithPaket(idPaket, input, txPaket, tx)
+    }, { maxWait: 10000, timeout: 25000 })
+  }
+
+  private async submitWithPaket(
+    idPaket: string,
+    input: SubmitPsikotesInput,
+    paket: any,
+    existingTx?: any
+  ) {
 
       if (!paket) {
         throw Object.assign(new Error('Paket psikotes tidak ditemukan'), { statusCode: 404 })
@@ -43,7 +63,6 @@ export class PsikotesPengerjaanRepository {
 
       /* Deteksi review psikolog dinonaktifkan sementara (dikomentari)
       const isNeedReview = Boolean(
-        (paket as any).perlu_review_psikolog ||
         paket.alat_ukur?.kode === 'MCMI_4' ||
         paket.alat_ukur?.kode === 'DASS-42' ||
         paket.alat_ukur?.kode === 'DASS_42' ||
@@ -75,7 +94,7 @@ export class PsikotesPengerjaanRepository {
       }
 
       // Buat lookup map soal & pilihan jawaban untuk bobot dan verifikasi integritas
-      const validSoalIds = new Set(paket.soal_psikotes.map((s) => s.id))
+      const validSoalIds = new Set(paket.soal_psikotes.map((s: any) => s.id))
       const pilihanMap = new Map<string, { id: string; id_soal: string; bobot: number; label: string }>()
       for (const soal of paket.soal_psikotes) {
         for (const pil of soal.pilihan_jawaban) {
@@ -142,7 +161,7 @@ export class PsikotesPengerjaanRepository {
           const pil = pilihanMap.get(ans.id_pilihan)
           const skor = pil ? pil.bobot : 0
           // Ambil urutan nomor soal dari database jika ada, atau fallback ke indeks
-          const soalObj = paket.soal_psikotes.find((s) => s.id === ans.id_soal)
+          const soalObj = paket.soal_psikotes.find((s: any) => s.id === ans.id_soal)
           const qNumMatch = ans.id_soal.match(/q-(\d+)/i) || ans.id_soal.match(/(\d+)$/)
           const qNum = soalObj?.urutan ?? (qNumMatch ? parseInt(qNumMatch[1], 10) : idx + 1)
 
@@ -212,7 +231,7 @@ export class PsikotesPengerjaanRepository {
       if (calculationResult) {
         // Cari interpretasi yang cocok dari tabel DB jika ada
         const dbMatched = paket.interpretasi_psikotes.find(
-          (i) => totalSkor >= i.min_skor && totalSkor <= i.max_skor
+          (i: any) => totalSkor >= i.min_skor && totalSkor <= i.max_skor
         )
 
         matchedInterpretasi = {
@@ -227,7 +246,7 @@ export class PsikotesPengerjaanRepository {
         if (interpretasiList.length > 0) {
           // Cari rentang persis
           matchedInterpretasi = interpretasiList.find(
-            (i) => totalSkor >= i.min_skor && totalSkor <= i.max_skor
+            (i: any) => totalSkor >= i.min_skor && totalSkor <= i.max_skor
           )
 
           if (!matchedInterpretasi) {
@@ -240,7 +259,12 @@ export class PsikotesPengerjaanRepository {
             }
           }
         } else {
-          // Buat 1 interpretasi default jika paket belum memiliki data interpretasi
+          matchedInterpretasi = null
+        }
+      }
+
+      const runWrites = async (tx: any) => {
+        if (!matchedInterpretasi) {
           matchedInterpretasi = await tx.interpretasiPsikotes.create({
             data: {
               id_paket: paket.id,
@@ -252,7 +276,6 @@ export class PsikotesPengerjaanRepository {
             },
           })
         }
-      }
 
       // 4. Cari apakah sudah ada entri BookingPsikotes yang dibuat saat transaksi/checkout (hasil_tes masih null)
       let booking: any = null
@@ -260,7 +283,6 @@ export class PsikotesPengerjaanRepository {
         (input as any).id_booking ||
         (input as any).bookingId ||
         (input as any).orderId ||
-        (input as any).kode_akses ||
         ''
       ).trim()
 
@@ -272,13 +294,10 @@ export class PsikotesPengerjaanRepository {
               OR: [
                 { id: explicitBookingId },
                 { id_transaksi: explicitBookingId },
-                { kode_akses: { equals: explicitBookingId, mode: 'insensitive' } },
               ],
             }
             : {
               OR: [
-                { kode_akses: { equals: explicitBookingId, mode: 'insensitive' } },
-                { kode_akses: { equals: explicitBookingId.replace(/\s+/g, ''), mode: 'insensitive' } },
                 { transaksi: { kode_transaksi: { equals: explicitBookingId, mode: 'insensitive' } } },
                 { transaksi: { kode_transaksi: { equals: explicitBookingId.replace(/\s+/g, ''), mode: 'insensitive' } } },
               ],
@@ -522,7 +541,6 @@ export class PsikotesPengerjaanRepository {
         const kodeTrx =
           (input as any).orderId ||
           (input as any).kode_transaksi ||
-          booking.kode_akses ||
           `PSI-${generateOrderId()}`
         const effectiveBiroId = (input as any).id_biro || client.id_biro || null
         const newTrx = await tx.transaksi.create({
@@ -544,89 +562,14 @@ export class PsikotesPengerjaanRepository {
           where: { id: booking.id },
           data: {
             id_transaksi: newTrx.id,
-            kode_akses: booking.kode_akses || kodeTrx,
           },
         })
-      }
-
-      // 5b. Simpan/sinkronkan data peserta tes ke tabel peserta_psikotes jika bukan tamu anonim
-      const pesertaSource = (input as any).peserta || input.klien || {}
-      const namaPeserta = (input as any).peserta?.nama_lengkap || input.klien?.nama || inputName
-      const usiaPeserta = pesertaSource.usia ?? client.usia ?? null
-      const isUnderAge = usiaPeserta !== null && Number(usiaPeserta) < 18
-      const kategoriOtomatis =
-        pesertaSource.kategori_peserta ||
-        determineKategoriPeserta(usiaPeserta)
-
-      // Pemisahan data Anak/Remaja (<18) vs Dewasa (>=18) sesuai standar etika klinis:
-      let namaOrangTua: string | null = null
-      let noTeleponOrangTua: string | null = null
-      let pekerjaan: string | null = null
-      let statusPernikahan: string | null = null
-      let noHpPeserta: string | null = null
-
-      if (isUnderAge) {
-        namaOrangTua = pesertaSource.nama_orang_tua || null
-        noTeleponOrangTua =
-          pesertaSource.no_telepon_orang_tua ||
-          pesertaSource.whatsapp ||
-          pesertaSource.no_telepon ||
-          null
-        noHpPeserta = pesertaSource.no_telepon || null
-        pekerjaan = null
-        statusPernikahan = null
-      } else {
-        namaOrangTua = null
-        noTeleponOrangTua = null
-        pekerjaan = pesertaSource.pekerjaan || null
-        statusPernikahan = pesertaSource.status_pernikahan || null
-        noHpPeserta =
-          pesertaSource.no_telepon ||
-          pesertaSource.whatsapp ||
-          (input as any).no_telepon ||
-          null
-      }
-
-      // 5b. Simpan profil peserta tes ke tabel peserta_psikotes (khusus pengerjaan resmi dengan data identitas)
-      if (namaPeserta && (client.nama !== 'Tamu Anonim' || (input as any).peserta)) {
-        await (tx as any).pesertaPsikotes.upsert({
-          where: { id_booking: booking.id },
-          create: {
-            id_booking: booking.id,
-            nama_lengkap: namaPeserta,
-            no_telepon: noHpPeserta,
-            jenis_kelamin: pesertaSource.jenis_kelamin || client.jenis_kelamin || 'Laki-laki',
-            tempat_lahir: pesertaSource.tempat_lahir || null,
-            tanggal_lahir: pesertaSource.tanggal_lahir ? new Date(pesertaSource.tanggal_lahir) : null,
-            usia: usiaPeserta,
-            kategori_peserta: kategoriOtomatis,
-            nama_orang_tua: namaOrangTua,
-            no_telepon_orang_tua: noTeleponOrangTua,
-            pendidikan: pesertaSource.pendidikan || null,
-            pekerjaan: pekerjaan,
-            status_pernikahan: statusPernikahan,
-          },
-          update: {
-            nama_lengkap: namaPeserta,
-            no_telepon: noHpPeserta ?? undefined,
-            jenis_kelamin: pesertaSource.jenis_kelamin || client.jenis_kelamin || undefined,
-            tempat_lahir: pesertaSource.tempat_lahir || undefined,
-            tanggal_lahir: pesertaSource.tanggal_lahir ? new Date(pesertaSource.tanggal_lahir) : undefined,
-            usia: usiaPeserta ?? undefined,
-            kategori_peserta: kategoriOtomatis || undefined,
-            nama_orang_tua: namaOrangTua,
-            no_telepon_orang_tua: noTeleponOrangTua,
-            pendidikan: pesertaSource.pendidikan || undefined,
-            pekerjaan: pekerjaan,
-            status_pernikahan: statusPernikahan,
-          },
-        }).catch(() => { })
       }
 
       // 6. Simpan butir jawaban ke tabel jawaban_psikotes jika soal berasal dari database asli
       if (jawabanToInsert.length > 0) {
         const isRealDbQuestions = paket.soal_psikotes.some(
-          (s) => s.id === jawabanToInsert[0].id_soal_psikotes && !s.id.includes('-q-')
+          (s: any) => s.id === jawabanToInsert[0].id_soal_psikotes && !s.id.includes('-q-')
         )
 
         if (isRealDbQuestions) {
@@ -692,11 +635,11 @@ export class PsikotesPengerjaanRepository {
           no_telepon: client.no_telepon,
         },
         peserta: {
-          nama_lengkap: namaPeserta,
-          no_telepon: noHpPeserta,
-          usia: usiaPeserta,
-          jenis_kelamin: pesertaSource.jenis_kelamin || client.jenis_kelamin || null,
-          kategori_peserta: kategoriOtomatis,
+          nama_lengkap: client.nama,
+          no_telepon: client.no_telepon,
+          usia: client.usia,
+          jenis_kelamin: client.jenis_kelamin || null,
+          kategori_peserta: determineKategoriPeserta(client.usia),
         },
         total_skor: totalSkor,
         detail_skor: detailSkorPayload,
@@ -708,7 +651,12 @@ export class PsikotesPengerjaanRepository {
           tanggal_selesai: hasilTes.tanggal_selesai,
         },
       }
-    }, { maxWait: 10000, timeout: 25000 })
+      }
+
+      if (existingTx) {
+        return runWrites(existingTx)
+      }
+      return this.prisma.$transaction(runWrites, { maxWait: 10000, timeout: 25000 })
   }
 
 }

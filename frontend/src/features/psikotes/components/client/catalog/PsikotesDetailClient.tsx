@@ -4,7 +4,6 @@
 import { useState, useEffect } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
 import { UNIVERSAL_PAID_BENEFITS, UNIVERSAL_FREE_BENEFITS } from "@/features/psikotes/data/psikotesData";
 import { psikotesService, type PaketPsikotesApiResponse } from "@/services/psikotes.service";
 import {
@@ -24,11 +23,7 @@ import {
   AlertCircle,
   WifiOff,
   RefreshCw,
-  X,
-  CheckCircle2,
 } from "lucide-react";
-import PhoneInputField from "@/components/shared/PhoneInputField";
-import { useAdminContact } from "@/hooks/useAdminContact";
 import { useTenantContext } from "@/context/TenantContext";
 
 const DEFAULT_GUIDELINES = [
@@ -41,143 +36,15 @@ const DEFAULT_GUIDELINES = [
 const DEFAULT_BANNER = "https://images.unsplash.com/photo-1543269865-cbf427effbad?auto=format&fit=crop&w=1200&q=80";
 
 export default function PsikotesDetailClient({ params }: { params: { testId: string } }) {
-  const router = useRouter();
-  const searchParams = useSearchParams();
   const { isBiro, slug, biroProfile } = useTenantContext();
-  const { getWhatsAppUrl } = useAdminContact();
   const [apiData, setApiData] = useState<PaketPsikotesApiResponse | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-
-  // State untuk modal verifikasi tiket / kode akses
-  const [showTicketModal, setShowTicketModal] = useState(false);
-  const [ticketKode, setTicketKode] = useState("");
-  const [ticketWa, setTicketWa] = useState("");
-  const [ticketLoading, setTicketLoading] = useState(false);
-  const [ticketError, setTicketError] = useState<string | null>(null);
-  const [ticketSuccess, setTicketSuccess] = useState<string | null>(null);
 
   // Bersihkan penanda origin detail saat berada di halaman detail tes
   useEffect(() => {
     clearPsikotesDetailOrigin();
   }, [params.testId]);
-
-  // Otomatis buka modal jika query param ?kode=... ada di URL (misal dari share link WhatsApp)
-  useEffect(() => {
-    const kodeParam = searchParams.get("kode");
-    if (kodeParam) {
-      setTicketKode(kodeParam);
-      setShowTicketModal(true);
-    }
-  }, [searchParams]);
-
-  const handleVerifyTicket = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const cleanDigits = ticketWa.replace(/\D/g, "");
-    const local = cleanDigits.startsWith("62") ? cleanDigits.slice(2) : cleanDigits;
-
-    if (!ticketKode.trim()) {
-      setTicketError("Kode akses / nomor order wajib diisi.");
-      return;
-    }
-    if (!ticketWa.trim() || !local) {
-      setTicketError("Nomor WhatsApp pembeli wajib diisi.");
-      return;
-    }
-    if (!local.startsWith("8")) {
-      setTicketError("Nomor tidak valid. Nomor WhatsApp harus diawali angka 8 (contoh: +62 812-xxxx-xxxx).");
-      return;
-    }
-    if (local.length < 9) {
-      setTicketError("Nomor WhatsApp terlalu pendek (minimal 10 digit, contoh: +62 812-3456-7890).");
-      return;
-    }
-    if (local.length > 13) {
-      setTicketError("Nomor WhatsApp terlalu panjang (maksimal 14 digit angka).");
-      return;
-    }
-
-    setTicketLoading(true);
-    setTicketError(null);
-    setTicketSuccess(null);
-
-    try {
-      const res = await psikotesService.verifyTicket({
-        kode_akses: ticketKode.trim(),
-        no_telepon: ticketWa.trim(),
-        id_paket: apiData?.id || params.testId,
-        ...(isBiro && biroProfile?.id ? { id_biro: biroProfile.id } : {}),
-        ...(isBiro && slug ? { biro_slug: slug } : {}),
-      });
-
-      if (res && res.success && res.data) {
-        // Validasi kecocokan paket tiket dengan tes yang sedang dibuka
-        const currentId = (apiData?.id || "").toLowerCase();
-        const currentSlug = (params.testId || "").toLowerCase();
-        const ticketTestId = (res.data.test_id || "").toLowerCase();
-        const redirectUrl = (res.data.redirect_url || "").toLowerCase();
-
-        const isPaketMatched =
-          !currentId ||
-          ticketTestId === currentId ||
-          (currentSlug && redirectUrl.includes(`/psikotes/${currentSlug}/`));
-
-        if (!isPaketMatched) {
-          setTicketError(
-            `Kode tiket tidak valid untuk tes ini. Tiket Anda terdaftar untuk paket "${res.data.judul_paket || "lain"}".`
-          );
-          return;
-        }
-
-        // Simpan token akses ke localStorage agar navigasi laporan aman dan mulus
-        if (res.data.access_token) {
-          try {
-            localStorage.setItem(
-              `empathika_psikotes_token_${res.data.booking_id}`,
-              res.data.access_token
-            );
-            if (res.data.kode_akses) {
-              localStorage.setItem(
-                `empathika_psikotes_token_${res.data.kode_akses}`,
-                res.data.access_token
-              );
-            }
-          } catch {}
-        }
-
-        // Teks feedback sesuai status riil tiket
-        if (res.data.status_pengerjaan === "MENUNGGU_REVIEW") {
-          setTicketSuccess("Asesmen sedang ditelaah oleh psikolog. Mengalihkan ke halaman status hasil...");
-          setTimeout(() => {
-            markPsikotesDetailOrigin(params.testId);
-            router.push(res.data.redirect_url as any);
-          }, 1000);
-        } else if (res.data.status_pengerjaan === "SELESAI") {
-          setTicketSuccess("Laporan hasil asesmen resmi sudah terbit. Mengalihkan ke halaman hasil tes...");
-          setTimeout(() => {
-            markPsikotesDetailOrigin(params.testId);
-            router.push(res.data.redirect_url as any);
-          }, 1000);
-        } else {
-          setTicketSuccess("Kode tiket valid! Mengalihkan ke halaman pengerjaan tes...");
-          setTimeout(() => {
-            markPsikotesDetailOrigin(params.testId);
-            router.push(res.data.redirect_url as any);
-          }, 800);
-        }
-      } else {
-        setTicketError("Kode akses tidak valid atau tidak ditemukan.");
-      }
-    } catch (err: any) {
-      const msg =
-        err?.response?.data?.message ||
-        err?.message ||
-        "Kode akses atau nomor WhatsApp pembeli tidak sesuai. Mohon periksa kembali.";
-      setTicketError(msg);
-    } finally {
-      setTicketLoading(false);
-    }
-  };
 
   const fetchDetail = async () => {
     setIsLoading(true);
@@ -307,7 +174,6 @@ export default function PsikotesDetailClient({ params }: { params: { testId: str
     title: apiData.judul || "Paket Psikotes Empathika",
     image: bannerImage,
     description: deskripsiText,
-    psikoedukasi: apiData.psikoedukasi || "",
     questions: `${apiData.jumlah_soal ?? apiData.soal_psikotes?.length ?? 0} Pertanyaan`,
     targetUsia,
     price: effectivePrice,
@@ -317,9 +183,6 @@ export default function PsikotesDetailClient({ params }: { params: { testId: str
     paidBenefits: UNIVERSAL_PAID_BENEFITS,
     paidPackageName: "Laporan Hasil Psikotes Lengkap (PDF)",
   };
-
-  const biroParam = slug ? `&biro=${encodeURIComponent(slug)}` : "";
-  const checkoutUrl = `/psikotes/checkout?testId=${params.testId}&judul=${encodeURIComponent(data.title)}&harga=${encodeURIComponent(data.formattedPrice)}&kategori=Psikotes&bannerUrl=${encodeURIComponent(data.image)}${biroParam}`;
 
   return (
     <div className="w-full font-sans bg-[#f8f9fa] pt-24 sm:pt-28 pb-24">
@@ -362,7 +225,7 @@ export default function PsikotesDetailClient({ params }: { params: { testId: str
               {/* Guidelines (Gratis Online) atau Tentang Tes / Psikoedukasi (Berbayar Offline) */}
               {isPaidPackage ? (
                 (() => {
-                  const rawText = (data.description || data.psikoedukasi || "").trim();
+                  const rawText = (data.description || "").trim();
                   const hasMarkdown = /^#{1,2}\s/m.test(rawText);
                   if (rawText && hasMarkdown) {
                     const lines = rawText.split(/\r?\n/);
@@ -527,7 +390,9 @@ export default function PsikotesDetailClient({ params }: { params: { testId: str
                   <div className="border-t border-gray-100 pt-4">
                     <a
                       href={`https://wa.me/6287878785498?text=${encodeURIComponent(
-                        `Halo Admin Empathika, saya tertarik dengan "${data.title}". Mohon informasi jadwal dan pendaftarannya ya.`
+                        isBiro
+                          ? `Halo Admin Empathika, saya tertarik dengan "${data.title}" (Asal Biro: ${biroProfile?.nama_biro || slug}). Mohon informasi jadwal dan pendaftarannya ya.`
+                          : `Halo Admin Empathika, saya tertarik dengan "${data.title}" (Empathika Pusat). Mohon informasi jadwal dan pendaftarannya ya.`
                       )}`}
                       target="_blank"
                       rel="noopener noreferrer"
@@ -578,110 +443,6 @@ export default function PsikotesDetailClient({ params }: { params: { testId: str
 
         </div>
       </section>
-
-      {/* 3. MODAL VERIFIKASI TIKET */}
-      {showTicketModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs animate-in fade-in duration-200">
-          <div className="bg-white rounded-3xl max-w-md w-full p-6 sm:p-8 shadow-2xl border border-gray-100 relative">
-            {/* Close button */}
-            <button
-              type="button"
-              onClick={() => setShowTicketModal(false)}
-              className="absolute top-5 right-5 p-2 rounded-full text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition cursor-pointer"
-            >
-              <X className="w-5 h-5" />
-            </button>
-
-            {/* Header */}
-            <div className="mb-3 pr-8">
-              <h3 className="text-xl font-bold text-gray-900">Akses Tiket Tes</h3>
-            </div>
-
-            <p className="text-xs text-gray-600 mb-5 leading-relaxed">
-              Jika Anda sudah membeli paket ini, masukkan kode akses transaksi dan nomor WhatsApp pembeli untuk melanjutkan. Tiket pengerjaan dan akses hasil tes aktif selama 3 bulan.
-            </p>
-
-            {/* Status alerts */}
-            {ticketError && (
-              <div className="mb-4 p-3.5 rounded-2xl bg-red-50 border border-red-200 flex items-start gap-2.5 text-xs text-red-700">
-                <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-red-600" />
-                <span className="leading-snug">{ticketError}</span>
-              </div>
-            )}
-
-            {ticketSuccess && (
-              <div className="mb-4 p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 flex items-start gap-2.5 text-xs text-emerald-700">
-                <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5 text-emerald-600" />
-                <span className="leading-snug">{ticketSuccess}</span>
-              </div>
-            )}
-
-            {/* Form */}
-            <form onSubmit={handleVerifyTicket} className="space-y-4">
-              <div>
-                <label className="block text-xs font-bold text-gray-700 mb-1.5 uppercase tracking-wider">
-                  Kode Akses / Nomor Order <span className="text-red-500">*</span>
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={ticketKode}
-                  onChange={(e) => setTicketKode(e.target.value.toUpperCase())}
-                  placeholder="Contoh: PSI-20261107-1234"
-                  className="w-full px-4 py-3 rounded-xl border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#561269] focus:border-transparent font-mono uppercase"
-                />
-              </div>
-
-              <div>
-                <PhoneInputField
-                  label="No WhatsApp"
-                  required
-                  value={ticketWa}
-                  onChange={(val) => setTicketWa(val)}
-                  placeholder="+62 821-7373-9213"
-                  inputClassName="px-4 py-3 rounded-xl border-gray-200 text-sm focus:border-[#561269] focus:ring-1 focus:ring-[#561269]"
-                  helperText="Nomor kontak yang dimasukkan saat proses pembayaran."
-                />
-              </div>
-
-              <div className="pt-2">
-                <button
-                  type="submit"
-                  disabled={ticketLoading}
-                  className="w-full py-3.5 rounded-xl bg-[#561269] hover:bg-[#763E8B] text-white font-bold text-sm flex items-center justify-center gap-2 transition disabled:opacity-60 cursor-pointer shadow-md"
-                >
-                  {ticketLoading ? (
-                    <>
-                      <Loader2 className="w-4 h-4 animate-spin" />
-                      <span>Memverifikasi...</span>
-                    </>
-                  ) : (
-                    <>
-                      <span>Verifikasi & Masuk Tes</span>
-                      <ArrowRight className="w-4 h-4" />
-                    </>
-                  )}
-                </button>
-              </div>
-
-              {/* Bantuan Lupa Kode Akses */}
-              <div className="pt-3 border-t border-gray-100 text-center">
-                <p className="text-xs text-gray-500">
-                  Lupa kode akses atau nomor WhatsApp?{" "}
-                  <a
-                    href={getWhatsAppUrl(`Halo Admin Empathika, saya lupa kode akses tiket tes ${apiData?.judul || "psikotes"} saya. Mohon bantuannya.`)}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-[#561269] font-bold hover:underline inline-flex items-center gap-1 cursor-pointer"
-                  >
-                    <span>Hubungi Admin</span>
-                  </a>
-                </p>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
     </div>
   );
 }

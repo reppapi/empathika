@@ -758,32 +758,37 @@ export class AdminService {
    * Mengambil agenda dan peringatan operasional mendatang murni dari Database
    */
   async getDashboardAgenda(limit: number = 6, biroId?: string) {
-    const { upcomingEvents, upcomingSessions, pendingPayments } = await this.repo.findDashboardAgenda(limit, biroId)
+    const { upcomingEvents, upcomingSessions, pendingPayments, upcomingPsikotes } =
+      await this.repo.findDashboardAgenda(limit, biroId)
 
-    const agendaList: Array<{
+    type AgendaEntry = {
       title: string
       type: string
       time: string
       href: string
       badgeColor: string
       dotColor: string
-    }> = []
+      sortMs?: number
+    }
+
+    const warningList: AgendaEntry[] = []
+    const scheduledList: AgendaEntry[] = []
 
     // 1. Pending Payments (Paling prioritas sebagai peringatan)
     for (const trx of pendingPayments) {
       const clientName = trx.client?.nama || '-'
       const trxId = trx.kode_transaksi || trx.id
-      agendaList.push({
+      warningList.push({
         title: `Batas Pembayaran: ${clientName} (${trxId})`,
         type: 'Peringatan',
         time: 'Perlu Konfirmasi',
-        href: '/admin/transaksi?status=pending',
+        href: biroId ? '/admin-biro/transaksi?status=pending' : '/admin/transaksi?status=pending',
         badgeColor: 'bg-red-50 text-red-700',
         dotColor: 'bg-red-500',
       })
     }
 
-    // 2. Upcoming Sessions
+    // 2. Upcoming Sessions (Konseling)
     for (const s of upcomingSessions) {
       const jamMulaiStr = s.jadwal?.jam_mulai ? formatTimeToString(s.jadwal.jam_mulai) : ''
       const tglStr = s.jadwal?.tanggal
@@ -795,17 +800,60 @@ export class AdminService {
       const clientName = s.client?.nama || '-'
       const layananName = s.layanan?.nama || '-'
 
-      agendaList.push({
+      const sortMs = s.jadwal?.tanggal
+        ? new Date(s.jadwal.tanggal).getTime()
+        : Number.MAX_SAFE_INTEGER
+
+      scheduledList.push({
         title: `Konseling: ${clientName} (${layananName})`,
         type: 'Konseling',
         time: jamMulaiStr ? `${tglStr}, ${jamMulaiStr} WIB` : tglStr,
-        href: '/admin/jadwal',
+        href: biroId ? '/admin-biro/jadwal' : '/admin/jadwal',
         badgeColor: 'bg-[#F3E8F5] text-[#5D205E]',
         dotColor: 'bg-[#BFA3C5]',
+        sortMs,
       })
     }
 
-    // 3. Upcoming Events
+    // 3. Upcoming Psikotes (Jadwal psikotes berbayar terdekat)
+    const nowWibStr = new Date(Date.now() + 7 * 60 * 60 * 1000).toISOString().slice(0, 10)
+    const startOfTodayWibMs = new Date(`${nowWibStr}T00:00:00.000+07:00`).getTime()
+
+    for (const bp of upcomingPsikotes) {
+      const riwayat = (bp.riwayat_kesehatan as Record<string, any>) || {}
+      if (riwayat?.is_review === true) continue
+      const rawTgl = riwayat?.tanggal_tes
+      if (!rawTgl) continue
+      const parsed = new Date(String(rawTgl))
+      const ms = parsed.getTime()
+      if (Number.isNaN(ms) || ms < startOfTodayWibMs) continue
+
+      const tglStr = parsed.toLocaleDateString('id-ID', {
+        timeZone: 'Asia/Jakarta',
+        day: 'numeric',
+        month: 'short',
+      })
+      const jamStr = parsed.toLocaleTimeString('id-ID', {
+        timeZone: 'Asia/Jakarta',
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: false,
+      })
+      const clientName = bp.client?.nama || '-'
+      const paketName = bp.paket?.judul || 'Psikotes'
+
+      scheduledList.push({
+        title: `${clientName} (${paketName})`,
+        type: 'Psikotes',
+        time: `${tglStr}, ${jamStr.replace('.', ':')} WIB`,
+        href: biroId ? '/admin-biro/psikotes' : '/admin/psikotes',
+        badgeColor: 'bg-amber-50 text-amber-700',
+        dotColor: 'bg-amber-500',
+        sortMs: ms,
+      })
+    }
+
+    // 4. Upcoming Events
     for (const ev of upcomingEvents) {
       const jamStr = ev.jam_mulai ? formatTimeToString(ev.jam_mulai) : ''
       const tglStr = ev.tanggal
@@ -815,15 +863,22 @@ export class AdminService {
           })
         : 'Mendatang'
 
-      agendaList.push({
+      const sortMs = ev.tanggal ? new Date(ev.tanggal).getTime() : Number.MAX_SAFE_INTEGER
+
+      scheduledList.push({
         title: ev.judul,
         type: 'Event',
         time: jamStr ? `${tglStr}, ${jamStr} WIB` : tglStr,
         href: '/admin/event',
         badgeColor: 'bg-[#5D205E] text-white',
         dotColor: 'bg-[#5D205E]',
+        sortMs,
       })
     }
+
+    scheduledList.sort((a, b) => (a.sortMs ?? Number.MAX_SAFE_INTEGER) - (b.sortMs ?? Number.MAX_SAFE_INTEGER))
+
+    const agendaList = [...warningList, ...scheduledList].map(({ sortMs: _s, ...item }) => item)
 
     return {
       total: agendaList.length,

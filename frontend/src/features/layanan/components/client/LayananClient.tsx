@@ -13,7 +13,7 @@ import { psikotesService } from "@/services/psikotes.service"
 import { layananService } from "@/services/layanan.service"
 import { useTenantContext } from "@/context/TenantContext"
 import ClientErrorState from "@/components/shared/ClientErrorState"
-import AsesmenKatalogSection from "./AsesmenKatalogSection"
+import AsesmenKatalogSection from "@/features/asesmen/components/client/AsesmenKatalogSection"
 
 export default function LayananClient({ initialCategory }: { initialCategory?: string }) {
   const { isBiro, biroProfile, withBiro } = useTenantContext()
@@ -232,7 +232,7 @@ export default function LayananClient({ initialCategory }: { initialCategory?: s
   }
 
   return (
-    <div className="relative w-full overflow-hidden bg-[#FAF9FC] font-poppins pb-16 lg:pb-24">
+    <div className="relative w-full overflow-x-clip bg-[#FAF9FC] font-poppins pb-16 lg:pb-24">
       {/* ── Hiasan Latar Belakang Minimalis: Flowing Wave & Soft Dot Matrix (Clean Look) ── */}
       <div className="pointer-events-none absolute inset-0 overflow-hidden select-none" aria-hidden="true">
         {/* Pola titik halus (dot matrix) yang memudar lembut di sisi kanan atas */}
@@ -363,6 +363,30 @@ export default function LayananClient({ initialCategory }: { initialCategory?: s
               <p className="mt-1 text-sm font-medium text-[#561269]">
                 pilih jenis {CATEGORIES.find(c => c.id === activeCategory)?.title.toLowerCase()} yang anda mau
               </p>
+
+              {/* Filter Tab Psikotes (Underline) - Tetap diam saat card di-scroll */}
+              {activeCategory === "02" && !loadingPsikotes && !isPsikotesError && publishedPsikotes.length > 0 && (
+                <div className="mt-5 flex flex-wrap items-center gap-6 border-b border-gray-200">
+                  {[
+                    { key: "ALL" as const, label: "Semua" },
+                    { key: "GRATIS" as const, label: "Psikotes Gratis" },
+                    { key: "BERBAYAR" as const, label: "Psikotes Premium" },
+                  ].map((tab) => (
+                    <button
+                      key={tab.key}
+                      type="button"
+                      onClick={() => setPsikotesFilter(tab.key)}
+                      className={`pb-2.5 text-sm font-semibold transition-all cursor-pointer border-b-2 -mb-px ${
+                        psikotesFilter === tab.key
+                          ? "border-[#561269] text-[#561269]"
+                          : "border-transparent text-gray-500 hover:text-gray-800 hover:border-gray-300"
+                      }`}
+                    >
+                      {tab.label}
+                    </button>
+                  ))}
+                </div>
+              )}
             </div>
 
             {/* Area Konten Scrollable */}
@@ -455,39 +479,17 @@ export default function LayananClient({ initialCategory }: { initialCategory?: s
                       )
                     }
 
+                    const filteredPsikotes = publishedPsikotes.filter((p) => {
+                      if (psikotesFilter === "GRATIS") return p.jenis_akses !== "BERBAYAR"
+                      if (psikotesFilter === "BERBAYAR") return p.jenis_akses === "BERBAYAR"
+                      return true
+                    })
+
                     return (
-                      <div className="space-y-8">
-                        {/* Filter Tab Psikotes (Underline) */}
-                        <div className="flex flex-wrap items-center gap-6 border-b border-gray-200">
-                          {[
-                            { key: "ALL" as const, label: "Semua" },
-                            { key: "GRATIS" as const, label: "Psikotes Gratis" },
-                            { key: "BERBAYAR" as const, label: "Psikotes Premium" },
-                          ].map((tab) => (
-                            <button
-                              key={tab.key}
-                              type="button"
-                              onClick={() => setPsikotesFilter(tab.key)}
-                              className={`pb-2.5 text-sm font-semibold transition-all cursor-pointer border-b-2 -mb-px ${
-                                psikotesFilter === tab.key
-                                  ? "border-[#561269] text-[#561269]"
-                                  : "border-transparent text-gray-500 hover:text-gray-800 hover:border-gray-300"
-                              }`}
-                            >
-                              {tab.label}
-                            </button>
-                          ))}
-                        </div>
-
-                        {(psikotesFilter === "ALL" || psikotesFilter === "GRATIS") && gratisList.length > 0 && (
+                      <div className="space-y-6">
+                        {filteredPsikotes.length > 0 && (
                           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-2 gap-6">
-                            {gratisList.map((p, idx) => renderServiceCard(mapPsikotesCard(p, idx), idx))}
-                          </div>
-                        )}
-
-                        {(psikotesFilter === "ALL" || psikotesFilter === "BERBAYAR") && berbayarList.length > 0 && (
-                          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-2 gap-6">
-                            {berbayarList.map((p, idx) => renderServiceCard(mapPsikotesCard(p, idx), idx + 2))}
+                            {filteredPsikotes.map((p, idx) => renderServiceCard(mapPsikotesCard(p, idx), idx))}
                           </div>
                         )}
                       </div>

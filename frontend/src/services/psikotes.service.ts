@@ -8,10 +8,8 @@ export interface PaketPsikotesApiResponse {
   harga: string | number
   banner_url?: string | null
   tentang_tes?: string | null
-  psikoedukasi?: string | null
   target_usia?: string | null
   status: "PUBLISHED" | "DRAFT"
-  perlu_review_psikolog?: boolean
   jumlah_soal?: number
   createdAt: string
   updatedAt: string
@@ -169,8 +167,7 @@ export interface ReviewPsikotesItem {
   jenis_kelamin: string | null
   tanggal_pengerjaan: string
   batas_review?: string | null
-  status_pengerjaan: "BELUM_MULAI" | "SEDANG_MENGERJAKAN" | "MENUNGGU_REVIEW" | "SELESAI"
-  perlu_review_psikolog: boolean
+  status_pengerjaan: "BELUM_MULAI" | "SEDANG_DIREVIEW" | "MENUNGGU_REVIEW" | "SELESAI"
   catatan_psikolog?: string | null
   rekomendasi_psikolog?: string | null
   file_laporan_url?: string | null
@@ -327,44 +324,11 @@ export const psikotesService = {
       catatan?: string | null
       tanggal_tes?: string | null
       tanggal_bayar?: string | null
+      status_pengerjaan?: "BELUM_MULAI" | "MENUNGGU_REVIEW" | "SELESAI"
     }
   ) =>
     apiClient
       .patch<{ success: boolean; message: string }>(`/psikotes/booking/${bookingId}`, payload)
-      .then((r) => r.data),
-
-  verifyTicket: (payload: {
-    kode_akses: string
-    no_telepon: string
-    id_paket?: string
-    id_biro?: string
-    biro_slug?: string
-  }) =>
-    apiClient
-      .post<{
-        success: boolean
-        message: string
-        data: {
-          booking_id: string
-          access_token?: string
-          kode_akses: string
-          status_pengerjaan: "BELUM_MULAI" | "SEDANG_MENGERJAKAN" | "MENUNGGU_REVIEW" | "SELESAI" | string
-          test_id: string
-          judul_paket: string
-          nama_pembeli: string
-          peserta?: {
-            nama_lengkap: string
-            usia?: number | null
-            jenis_kelamin?: string | null
-          } | null
-          hasil_tes?: {
-            id: string
-            total_skor: number
-            tanggal_selesai: string
-          } | null
-          redirect_url: string
-        }
-      }>("/psikotes/verify-ticket", payload)
       .then((r) => r.data),
 
   getHasilByBooking: (bookingId: string, accessToken?: string | null) =>

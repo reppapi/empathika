@@ -11,7 +11,6 @@ import {
   submitPsikotesSchema,
   pesertaQuerySchema,
   createBookingPsikotesSchema,
-  verifyTicketSchema,
   reviewPsikotesQuerySchema,
   submitReviewPsikotesSchema,
   assignPsikologSchema,
@@ -25,13 +24,6 @@ export default async function psikotesRoutes(fastify: FastifyInstance) {
     windowMs: 60 * 1000,
     max: 10,
     message: 'Terlalu banyak pengiriman jawaban tes dalam waktu singkat. Silakan tunggu 1 menit sebelum mencoba kembali.',
-  })
-
-  // Rate limiter untuk mencegah brute-force kode tiket & nomor WA (maks 10 percobaan / 5 menit per IP)
-  const verifyTicketLimiter = createRateLimiter({
-    windowMs: 5 * 60 * 1000,
-    max: 10,
-    message: 'Terlalu banyak percobaan verifikasi kode tiket. Silakan tunggu 5 menit sebelum mencoba kembali.',
   })
 
   // Rate limiter untuk mencegah spam pembuatan transaksi/booking psikotes (maks 10 / menit per IP)
@@ -170,18 +162,7 @@ export default async function psikotesRoutes(fastify: FastifyInstance) {
     handler: controller.createBooking,
   })
 
-  // 5c. Publik: Verifikasi Tiket / Kode Akses Pengerjaan Psikotes Berbayar (dengan Rate Limiting)
-  fastify.post('/verify-ticket', {
-    preHandler: [verifyTicketLimiter],
-    schema: {
-      tags: ['Psikotes'],
-      summary: 'Verifikasi kode akses tiket pengerjaan psikotes berbayar',
-      body: verifyTicketSchema,
-    },
-    handler: controller.verifyTicket,
-  })
-
-  // 5d. Publik: Ambil Laporan Hasil Asesmen Resmi Berdasarkan Booking ID (Anti-Tampering + Token untuk Berbayar)
+  // 5c. Publik: Ambil Laporan Hasil Asesmen Resmi Berdasarkan Booking ID (Anti-Tampering + Token untuk Berbayar)
   fastify.get('/booking/:bookingId/hasil', {
     preHandler: [hasilLimiter],
     schema: {
@@ -249,18 +230,7 @@ export default async function psikotesRoutes(fastify: FastifyInstance) {
     handler: controller.assignPsikolog,
   })
 
-  // 11. Admin: Tandai / batalkan status pengiriman laporan hasil via WhatsApp
-  fastify.patch('/booking/:bookingId/toggle-wa', {
-    preHandler: [adminGuard],
-    schema: {
-      tags: ['Psikotes'],
-      summary: 'Tandai atau batalkan tanda pengiriman hasil laporan psikotes via WhatsApp ke peserta',
-      security: [{ bearerAuth: [] }],
-    },
-    handler: controller.toggleWaStatus,
-  })
-
-  // 12. Admin: Hapus data peserta / booking psikotes beserta transaksi terkait
+  // 11. Admin: Hapus data peserta / booking psikotes beserta transaksi terkait
   fastify.delete('/booking/:bookingId', {
     preHandler: [adminGuard],
     schema: {
@@ -279,9 +249,10 @@ export default async function psikotesRoutes(fastify: FastifyInstance) {
       }
       await fastify.prisma.$transaction(async (tx) => {
         await tx.hasilTes.deleteMany({ where: { id_booking: bookingId } })
-        await tx.pesertaPsikotes.deleteMany({ where: { id_booking: bookingId } })
+        await tx.jawabanPsikotes.deleteMany({ where: { id_booking: bookingId } })
         await tx.bookingPsikotes.delete({ where: { id: bookingId } })
         if (booking.id_transaksi) {
+          await tx.invoice.deleteMany({ where: { id_transaksi: booking.id_transaksi } })
           await tx.transaksi.deleteMany({ where: { id: booking.id_transaksi } })
         }
       })
@@ -311,6 +282,33 @@ export default async function psikotesRoutes(fastify: FastifyInstance) {
         return reply.code(404).send({ success: false, message: 'Data peserta tidak ditemukan.' })
       }
 
+      const ALLOWED_STATUS_PENGERJAAN = new Set([
+        'BELUM_MULAI',
+        'MENUNGGU_REVIEW',
+        'SEDANG_DIREVIEW',
+        'SELESAI',
+      ])
+      let validStatusPengerjaan:
+        | 'BELUM_MULAI'
+        | 'MENUNGGU_REVIEW'
+        | 'SEDANG_DIREVIEW'
+        | 'SELESAI'
+        | undefined
+      if (body.status_pengerjaan !== undefined) {
+        const rawStatus = String(body.status_pengerjaan)
+        if (!ALLOWED_STATUS_PENGERJAAN.has(rawStatus)) {
+          return reply.code(400).send({
+            success: false,
+            message: 'Status pengerjaan harus BELUM_MULAI, SEDANG_DIREVIEW, atau SELESAI.',
+          })
+        }
+        validStatusPengerjaan = rawStatus as
+          | 'BELUM_MULAI'
+          | 'MENUNGGU_REVIEW'
+          | 'SEDANG_DIREVIEW'
+          | 'SELESAI'
+      }
+
       let validIdBiro: string | null | undefined = undefined
       if (body.id_biro !== undefined) {
         if (!body.id_biro) {
@@ -336,10 +334,12 @@ export default async function psikotesRoutes(fastify: FastifyInstance) {
           })
         }
         if (booking.id_transaksi) {
+          const nominal =
+            body.harga !== undefined ? Math.max(0, Number(body.harga) || 0) : undefined
           await tx.transaksi.update({
             where: { id: booking.id_transaksi },
             data: {
-              ...(body.harga !== undefined ? { total: Number(body.harga) || 0 } : {}),
+              ...(nominal !== undefined ? { subtotal: nominal, total: nominal } : {}),
               ...(body.metode_pembayaran ? { metode_pembayaran: String(body.metode_pembayaran) as any } : {}),
               ...(body.tanggal_bayar ? { tanggal_bayar: new Date(String(body.tanggal_bayar)) } : {}),
               ...(validIdBiro !== undefined
@@ -353,19 +353,65 @@ export default async function psikotesRoutes(fastify: FastifyInstance) {
           })
         }
         const prevRiwayat = (booking.riwayat_kesehatan as Record<string, any>) || {}
-        await tx.bookingPsikotes.update({
+        const prismaStatus =
+          validStatusPengerjaan === 'MENUNGGU_REVIEW' ||
+          validStatusPengerjaan === 'SEDANG_DIREVIEW'
+            ? 'SEDANG_DIREVIEW'
+            : validStatusPengerjaan
+        const updatedBooking = await tx.bookingPsikotes.update({
           where: { id: bookingId },
           data: {
             ...(body.id_paket ? { id_paket: String(body.id_paket) } : {}),
             ...(body.id_psikolog !== undefined ? { id_psikolog: body.id_psikolog || null } : {}),
+            ...(prismaStatus ? { status_pengerjaan: prismaStatus as any } : {}),
             riwayat_kesehatan: {
               ...prevRiwayat,
-              is_asesmen_online: false,
               catatan: body.catatan ?? prevRiwayat.catatan ?? null,
               tanggal_tes: body.tanggal_tes ?? prevRiwayat.tanggal_tes ?? null,
             },
           },
+          include: {
+            client: true,
+            paket: true,
+            psikolog: { include: { account: true } },
+            transaksi: true,
+          },
         })
+
+        // Sinkronkan snapshot invoice jika invoice untuk transaksi ini sudah pernah diterbitkan
+        if (booking.id_transaksi && updatedBooking.transaksi) {
+          const existingInv = await tx.invoice.findUnique({
+            where: { id_transaksi: booking.id_transaksi },
+            select: { id: true },
+          })
+          if (existingInv) {
+            const riw = (updatedBooking.riwayat_kesehatan as Record<string, any>) || {}
+            const parsedSesi = riw.tanggal_tes ? new Date(String(riw.tanggal_tes)) : null
+            const tanggalSesi =
+              parsedSesi && !Number.isNaN(parsedSesi.getTime())
+                ? parsedSesi
+                : updatedBooking.transaksi.createdAt
+            const namaPsikolog =
+              updatedBooking.psikolog?.nama_gelar ??
+              updatedBooking.psikolog?.account?.nama ??
+              'Belum Ditentukan'
+
+            await tx.invoice.update({
+              where: { id: existingInv.id },
+              data: {
+                nama_client: updatedBooking.client?.nama ?? 'Peserta',
+                no_wa_client: updatedBooking.client?.no_telepon ?? null,
+                nama_psikolog: namaPsikolog,
+                judul_layanan: updatedBooking.paket?.judul ?? 'Layanan Empathika',
+                tanggal_sesi: tanggalSesi,
+                jenis_sesi: 'OFFLINE',
+                harga: updatedBooking.transaksi.total,
+                metode_bayar: updatedBooking.transaksi.metode_pembayaran,
+                tanggal_bayar: updatedBooking.transaksi.tanggal_bayar ?? null,
+              },
+            })
+          }
+        }
       })
 
       return reply.code(200).send({

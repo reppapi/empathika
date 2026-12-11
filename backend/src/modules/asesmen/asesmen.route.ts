@@ -41,12 +41,19 @@ export default async function asesmenRoutes(fastify: FastifyInstance) {
         message: 'Judul, kategori, dan deskripsi wajib diisi.',
       })
     }
+    let nextUrutan = Number(body.urutan)
+    if (!Number.isFinite(nextUrutan)) {
+      const agg = await (fastify as any).prisma.katalogAsesmen.aggregate({
+        _max: { urutan: true },
+      })
+      nextUrutan = (agg?._max?.urutan ?? 0) + 1
+    }
     const created = await (fastify as any).prisma.katalogAsesmen.create({
       data: {
         judul: body.judul.trim(),
         kategori: body.kategori.trim(),
         deskripsi: body.deskripsi.trim(),
-        urutan: Number.isFinite(Number(body.urutan)) ? Number(body.urutan) : 0,
+        urutan: nextUrutan,
         aktif: body.aktif !== undefined ? Boolean(body.aktif) : true,
       },
     })

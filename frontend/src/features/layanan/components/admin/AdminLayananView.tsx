@@ -23,6 +23,7 @@ import { AdminDeleteModal } from "@/components/shared/AdminDeleteModal"
 import { useAdminLayanan } from "../../hooks/useAdminLayanan"
 import { parseRupiahNumber, formatRupiahStandard } from "../../utils/layananHelpers"
 import LayananDetailModal from "./modals/LayananDetailModal"
+import TabPaketAsesmen from "@/features/asesmen/components/admin/TabPaketAsesmen"
 
 export default function AdminLayananView() {
   const {
@@ -349,7 +350,11 @@ export default function AdminLayananView() {
           </div>
         )}
 
-        {!isLoading && !isError && (
+        {!isLoading && !isError && activeCategory === "05" && (
+          <TabPaketAsesmen />
+        )}
+
+        {!isLoading && !isError && activeCategory !== "05" && (
           <AdminDataTable
             columns={columns}
             data={filteredLayanan}

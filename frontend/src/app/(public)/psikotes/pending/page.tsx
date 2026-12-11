@@ -1,11 +1,6 @@
-/** Halaman status menunggu konfirmasi pembayaran psikotes. */
-import PsikotesPendingClient from "@/features/psikotes/components/client/PsikotesPendingClient"
-
-export const metadata = {
-  title: "Menunggu Pembayaran Psikotes - Empathika",
-  description: "Menunggu konfirmasi pembayaran paket tes psikotes.",
-}
+/** Redireksi rute lama /psikotes/pending ke katalog layanan psikotes. */
+import { redirect } from "next/navigation"
 
 export default function PsikotesPendingPage() {
-  return <PsikotesPendingClient />
+  redirect("/layanan?category=02")
 }

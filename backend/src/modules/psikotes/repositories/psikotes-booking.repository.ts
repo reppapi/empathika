@@ -1,10 +1,8 @@
-/** Sub-repository pembuatan booking, verifikasi tiket, dan penarikan hasil asesmen */
+/** Sub-repository pembuatan booking dan penarikan hasil asesmen */
 import type { PrismaClient, MetodePembayaran, StatusPembayaran } from '@prisma/client'
 import { generateOrderId, normalizePhoneNumber, formatIndonesianPhone } from '../../../utils'
 import type {
   CreateBookingPsikotesInput,
-  VerifyTicketInput,
-  VerifyTicketRequestContext,
 } from '../psikotes.schema'
 import { createHasilAccessToken, verifyHasilAccessToken } from '../hasil-token'
 import { determineKategoriPeserta } from './peserta-kategori.helper'
@@ -13,22 +11,6 @@ import { resolvePaketForAsesmenLayanan, type AsesmenOnlineMeta } from './layanan
 
 export class PsikotesBookingRepository {
   constructor(private prisma: PrismaClient) {}
-
-  async canAccessPaidQuestions(bookingId: string, token: string): Promise<boolean> {
-    if (!bookingId || !token) return false
-    if (!verifyHasilAccessToken(bookingId, token)) return false
-    const booking = await this.prisma.bookingPsikotes.findUnique({
-      where: { id: bookingId },
-      select: {
-        id: true,
-        id_paket: true,
-        transaksi: { select: { status_pembayaran: true } },
-      },
-    })
-    if (!booking) return false
-    const txStatus = String(booking.transaksi?.status_pembayaran || '').toUpperCase()
-    return txStatus === 'LUNAS' || txStatus === 'PAID'
-  }
 
   async createBooking(input: CreateBookingPsikotesInput) {
     return this.prisma.$transaction(async (tx) => {
@@ -276,14 +258,12 @@ export class PsikotesBookingRepository {
           where: { id: booking.id },
           data: {
             id_transaksi: transaksi.id,
-            kode_akses: asesmenOnlineMeta ? kodeTransaksi : (booking.kode_akses || kodeTransaksi),
             status_pengerjaan: 'BELUM_MULAI',
             ...((input as any).id_psikolog ? { id_psikolog: (input as any).id_psikolog } : {}),
             ...((input as any).catatan || (input as any).tanggal_tes
               ? {
                   riwayat_kesehatan: {
                     ...((booking.riwayat_kesehatan as Record<string, any>) || {}),
-                    is_asesmen_online: Boolean(asesmenOnlineMeta),
                     ...((input as any).catatan ? { catatan: (input as any).catatan } : {}),
                     ...((input as any).tanggal_tes ? { tanggal_tes: (input as any).tanggal_tes } : {}),
                   },
@@ -291,11 +271,8 @@ export class PsikotesBookingRepository {
               : {}),
             ...(asesmenOnlineMeta
               ? {
-                  id_layanan: asesmenOnlineMeta.id_layanan_asesmen,
-                  is_asesmen_online: true,
                   riwayat_kesehatan: {
                     ...((booking.riwayat_kesehatan as Record<string, any>) || {}),
-                    is_asesmen_online: true,
                     id_layanan_asesmen: asesmenOnlineMeta.id_layanan_asesmen,
                     nama_layanan_asesmen: asesmenOnlineMeta.nama_layanan_asesmen,
                   },
@@ -323,13 +300,11 @@ export class PsikotesBookingRepository {
             id_paket: paket.id,
             id_client: client.id,
             id_transaksi: transaksi.id,
-            kode_akses: kodeTransaksi,
             status_pengerjaan: 'BELUM_MULAI',
             ...((input as any).id_psikolog ? { id_psikolog: (input as any).id_psikolog } : {}),
             ...((input as any).catatan || (input as any).tanggal_tes
               ? {
                   riwayat_kesehatan: {
-                    is_asesmen_online: Boolean(asesmenOnlineMeta),
                     ...((input as any).catatan ? { catatan: (input as any).catatan } : {}),
                     ...((input as any).tanggal_tes ? { tanggal_tes: (input as any).tanggal_tes } : {}),
                   },
@@ -337,10 +312,7 @@ export class PsikotesBookingRepository {
               : {}),
             ...(asesmenOnlineMeta
               ? {
-                  id_layanan: asesmenOnlineMeta.id_layanan_asesmen,
-                  is_asesmen_online: true,
                   riwayat_kesehatan: {
-                    is_asesmen_online: true,
                     id_layanan_asesmen: asesmenOnlineMeta.id_layanan_asesmen,
                     nama_layanan_asesmen: asesmenOnlineMeta.nama_layanan_asesmen,
                   },
@@ -361,81 +333,6 @@ export class PsikotesBookingRepository {
             client: true,
           },
         })
-      }
-
-      // Simpan data peserta tes ke tabel peserta_psikotes HANYA jika input.peserta dikirim secara eksplisit
-      // (Jangan mengisi peserta_psikotes memakai nama/kontak pembeli transaksi)
-      const explicitPeserta = (input as any).peserta
-      const pesertaSource = explicitPeserta || {}
-      const namaPeserta = explicitPeserta?.nama_lengkap?.trim() || ''
-      const usiaPeserta = pesertaSource.usia ?? inputUsia ?? null
-      const isUnderAge = usiaPeserta !== null && Number(usiaPeserta) < 18
-      const kategoriOtomatis =
-        pesertaSource.kategori_peserta ||
-        determineKategoriPeserta(usiaPeserta)
-
-      // Pemisahan data Anak/Remaja (<18) vs Dewasa (>=18) sesuai standar etika klinis:
-      let namaOrangTua: string | null = null
-      let noTeleponOrangTua: string | null = null
-      let pekerjaan: string | null = null
-      let statusPernikahan: string | null = null
-      let noHpPeserta: string | null = null
-
-      if (isUnderAge) {
-        namaOrangTua = pesertaSource.nama_orang_tua || null
-        noTeleponOrangTua =
-          pesertaSource.no_telepon_orang_tua ||
-          pesertaSource.whatsapp ||
-          pesertaSource.no_telepon ||
-          null
-        noHpPeserta = pesertaSource.no_telepon || null
-        pekerjaan = null
-        statusPernikahan = null
-      } else {
-        namaOrangTua = null
-        noTeleponOrangTua = null
-        pekerjaan = pesertaSource.pekerjaan || null
-        statusPernikahan = pesertaSource.status_pernikahan || null
-        noHpPeserta =
-          pesertaSource.no_telepon ||
-          pesertaSource.whatsapp ||
-          (input as any).no_telepon ||
-          null
-      }
-
-      if (namaPeserta) {
-        await (tx as any).pesertaPsikotes.upsert({
-          where: { id_booking: booking.id },
-          create: {
-            id_booking: booking.id,
-            nama_lengkap: namaPeserta,
-            no_telepon: noHpPeserta,
-            jenis_kelamin: pesertaSource.jenis_kelamin || inputGender || 'Laki-laki',
-            tempat_lahir: pesertaSource.tempat_lahir || null,
-            tanggal_lahir: pesertaSource.tanggal_lahir ? new Date(pesertaSource.tanggal_lahir) : null,
-            usia: usiaPeserta,
-            kategori_peserta: kategoriOtomatis,
-            nama_orang_tua: namaOrangTua,
-            no_telepon_orang_tua: noTeleponOrangTua,
-            pendidikan: pesertaSource.pendidikan || null,
-            pekerjaan: pekerjaan,
-            status_pernikahan: statusPernikahan,
-          },
-          update: {
-            nama_lengkap: namaPeserta,
-            no_telepon: noHpPeserta ?? undefined,
-            jenis_kelamin: pesertaSource.jenis_kelamin || inputGender || undefined,
-            tempat_lahir: pesertaSource.tempat_lahir || undefined,
-            tanggal_lahir: pesertaSource.tanggal_lahir ? new Date(pesertaSource.tanggal_lahir) : undefined,
-            usia: usiaPeserta ?? undefined,
-            kategori_peserta: kategoriOtomatis || undefined,
-            nama_orang_tua: namaOrangTua,
-            no_telepon_orang_tua: noTeleponOrangTua,
-            pendidikan: pesertaSource.pendidikan || undefined,
-            pekerjaan: pekerjaan,
-            status_pernikahan: statusPernikahan,
-          },
-        }).catch(() => { })
       }
 
       return {
@@ -480,307 +377,6 @@ export class PsikotesBookingRepository {
   }
 
   /**
-   * Pembersihan berkala data pengerjaan psikotes tamu anonim (Retention Lifecycle).
-   * Menghapus data tamu anonim gratis yang usianya lebih dari `daysOld` (default: 60 hari)
-   * serta memicu pembersihan data berbayar yang melewati retensi 90 hari.
-   */
-
-  async verifyTicket(input: VerifyTicketInput, context?: VerifyTicketRequestContext) {
-    purgeExpiredPsikotesData(this.prisma).catch(() => {})
-
-    const rawKode = (input.kode_akses || '').trim()
-    const cleanKode = rawKode.toUpperCase().replace(/\s+/g, '')
-    const rawPhone = (input.no_telepon || '').trim()
-
-    if (!rawKode || !rawPhone) {
-      throw Object.assign(new Error('Kode akses dan nomor WhatsApp pembeli wajib diisi'), { statusCode: 400 })
-    }
-
-    // Cari booking psikotes berdasarkan kode_akses ATAU kode_transaksi
-    const booking = await this.prisma.bookingPsikotes.findFirst({
-      where: {
-        OR: [
-          { kode_akses: { equals: cleanKode, mode: 'insensitive' } },
-          { kode_akses: { equals: rawKode, mode: 'insensitive' } },
-          { transaksi: { kode_transaksi: { equals: cleanKode, mode: 'insensitive' } } },
-          { transaksi: { kode_transaksi: { equals: rawKode, mode: 'insensitive' } } },
-        ],
-      },
-      include: {
-        paket: {
-          select: {
-            id: true,
-            judul: true,
-            jenis_akses: true,
-            harga: true,
-            banner_url: true,
-            alat_ukur: {
-              select: {
-                id: true,
-                kode: true,
-                nama: true,
-              },
-            },
-          },
-        },
-        layanan: {
-          select: {
-            id: true,
-            nama: true,
-          },
-        },
-        client: {
-          select: {
-            id: true,
-            id_biro: true,
-            nama: true,
-            no_telepon: true,
-          },
-        },
-        peserta_psikotes: true,
-        hasil_tes: {
-          select: {
-            id: true,
-            total_skor: true,
-            tanggal_selesai: true,
-            detail_skor: true,
-          },
-        },
-        transaksi: {
-          select: {
-            id: true,
-            kode_transaksi: true,
-            status_pembayaran: true,
-            tanggal_bayar: true,
-            id_biro_tenant: true,
-          },
-        },
-      },
-    })
-
-    if (!booking) {
-      throw Object.assign(
-        new Error(`Kode akses '${rawKode}' tidak ditemukan. Mohon periksa kembali kode tiket pada bukti pembayaran Anda.`),
-        { statusCode: 404 }
-      )
-    }
-
-    // Validasi isolasi tenant Biro langsung terhadap database:
-    // 1. Jangan sekadar percaya body request; validasi identitas Biro di DB.
-    // 2. Gunakan Origin/Referer & header sebagai pemeriksaan tambahan dan cross-check terhadap body.
-    // 3. Jangan menganggap request tanpa id_biro otomatis berasal dari website utama tanpa validasi.
-    const ticketBiroId = booking.transaksi?.id_biro_tenant || booking.client?.id_biro || null
-    const rawBodyBiroId = (input.id_biro || '').trim()
-    const rawBodySlug = (input.biro_slug || '').trim().toLowerCase()
-    const rawOriginSlug = (context?.origin_biro_slug || context?.header_biro_slug || '').trim().toLowerCase()
-
-    const resolveActiveBiro = async (params: { id?: string; slug?: string }) => {
-      if (!params.id && !params.slug) return null
-      const biro = await this.prisma.biro.findFirst({
-        where: params.id
-          ? { id: params.id }
-          : { slug: { equals: params.slug, mode: 'insensitive' } },
-        select: { id: true, slug: true, status: true },
-      })
-      if (!biro || biro.status === 'INACTIVE' || biro.status === 'SUSPENDED') {
-        throw Object.assign(
-          new Error('Identitas biro tidak ditemukan atau sedang tidak aktif.'),
-          { statusCode: 403 }
-        )
-      }
-      return biro
-    }
-
-    const bodyBiro =
-      rawBodyBiroId || rawBodySlug
-        ? await resolveActiveBiro(rawBodyBiroId ? { id: rawBodyBiroId } : { slug: rawBodySlug })
-        : null
-
-    const originBiro = rawOriginSlug
-      ? await resolveActiveBiro({ slug: rawOriginSlug })
-      : null
-
-    if (bodyBiro && originBiro && bodyBiro.id !== originBiro.id) {
-      throw Object.assign(
-        new Error('Identitas biro pada permintaan tidak sesuai dengan domain asal.'),
-        { statusCode: 403 }
-      )
-    }
-
-    const effectiveBiro = originBiro || bodyBiro
-
-    if (effectiveBiro) {
-      if (ticketBiroId !== effectiveBiro.id) {
-        throw Object.assign(
-          new Error(
-            'Kode tiket ini tidak terdaftar pada website biro ini. Silakan periksa melalui website biro asal atau website utama Empathika.'
-          ),
-          { statusCode: 403 }
-        )
-      }
-    } else {
-      // Request tanpa identitas Biro hanya boleh mengakses tiket milik Biro jika tervalidasi berasal dari Origin web utama.
-      if (context?.has_origin && !context.is_main_origin) {
-        throw Object.assign(
-          new Error('Permintaan verifikasi tiket berasal dari domain yang tidak dikenali.'),
-          { statusCode: 403 }
-        )
-      }
-      if (ticketBiroId !== null && !context?.is_main_origin) {
-        throw Object.assign(
-          new Error(
-            'Tiket ini terdaftar pada website biro mitra. Silakan verifikasi melalui website biro asal atau website utama Empathika.'
-          ),
-          { statusCode: 403 }
-        )
-      }
-    }
-
-    // Validasi apakah tiket ini sesuai dengan paket tes yang sedang diakses
-    const targetPaketInput = (input.id_paket || '').trim()
-    if (targetPaketInput) {
-      const normalizeSlug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, '')
-      const targetSlug = normalizeSlug(targetPaketInput)
-      const bookingPaketId = normalizeSlug(booking.id_paket)
-      const alatUkurId = (booking.paket as any)?.alat_ukur?.id ? normalizeSlug((booking.paket as any).alat_ukur.id) : ''
-      const alatUkurKode = (booking.paket as any)?.alat_ukur?.kode ? normalizeSlug((booking.paket as any).alat_ukur.kode) : ''
-      const paketJudul = normalizeSlug(booking.paket.judul)
-
-      const riwayatMeta = (booking.riwayat_kesehatan as Record<string, any>) || {}
-      const resolvedLayananId = booking.id_layanan || riwayatMeta?.id_layanan_asesmen
-      const layananAsesmenId = resolvedLayananId
-        ? normalizeSlug(String(resolvedLayananId))
-        : ''
-
-      const isMatch =
-        targetSlug === bookingPaketId ||
-        (layananAsesmenId && targetSlug === layananAsesmenId) ||
-        (alatUkurId && targetSlug === alatUkurId) ||
-        (alatUkurKode && (targetSlug === alatUkurKode || targetSlug.includes(alatUkurKode) || alatUkurKode.includes(targetSlug))) ||
-        (paketJudul && targetSlug.includes(paketJudul))
-
-      if (!isMatch) {
-        throw Object.assign(
-          new Error(
-            `Kode tiket '${rawKode}' tidak valid untuk tes ini. Tiket Anda terdaftar untuk paket "${booking.paket.judul}".`
-          ),
-          { statusCode: 400 }
-        )
-      }
-    }
-
-    // Verifikasi validasi kepemilikan tiket:
-    // Nomor WhatsApp yang dimasukkan HARUS cocok secara penuh (exact match pada nomor ternormalisasi)
-    // dengan salah satu kontak yang sah pada booking ini:
-    // 1. Nomor telepon pembeli/pemesan (booking.client?.no_telepon)
-    // 2. Nomor telepon peserta tes (booking.peserta_psikotes?.no_telepon)
-    // 3. Nomor telepon orang tua/wali (booking.peserta_psikotes?.no_telepon_orang_tua)
-    //
-    // PENTING:
-    // - TIDAK BOLEH mengabaikan validasi jika nomor telepon kosong.
-    // - TIDAK BOLEH menggunakan substring atau pencocokan parsial 8 digit yang berisiko
-    //   mencocokkan nomor berbeda yang kebetulan memiliki akhiran angka yang sama.
-    const normInputPhone = normalizePhoneNumber(rawPhone)
-    if (!normInputPhone || normInputPhone.length < 10) {
-      throw Object.assign(
-        new Error('Nomor WhatsApp yang Anda masukkan tidak valid. Mohon masukkan nomor lengkap yang aktif.'),
-        { statusCode: 400 }
-      )
-    }
-
-    const clientPhone = (booking.client?.no_telepon || '').trim()
-    const pesertaPhone = ((booking as any).peserta_psikotes?.no_telepon || '').trim()
-    const parentPhone = ((booking as any).peserta_psikotes?.no_telepon_orang_tua || '').trim()
-
-    const normClientPhone = normalizePhoneNumber(clientPhone)
-    const normPesertaPhone = normalizePhoneNumber(pesertaPhone)
-    const normParentPhone = normalizePhoneNumber(parentPhone)
-
-    const isPhoneMatched = Boolean(
-      (normClientPhone && normInputPhone === normClientPhone) ||
-      (normPesertaPhone && normInputPhone === normPesertaPhone) ||
-      (normParentPhone && normInputPhone === normParentPhone)
-    )
-
-    if (!isPhoneMatched) {
-      throw Object.assign(
-        new Error('Nomor WhatsApp tidak cocok dengan nomor pemesan atau peserta yang terdaftar pada tiket ini. Mohon masukkan nomor kontak yang digunakan saat pemesanan.'),
-        { statusCode: 403 }
-      )
-    }
-
-    if (booking.transaksi && booking.transaksi.status_pembayaran !== 'PAID') {
-      throw Object.assign(
-        new Error('Status pembayaran tiket belum lunas. Silakan selesaikan pembayaran terlebih dahulu sebelum mengerjakan tes.'),
-        { statusCode: 400 }
-      )
-    }
-
-    const isSelesai = booking.status_pengerjaan === 'SELESAI' || Boolean(booking.hasil_tes)
-
-    const THREE_MONTHS_MS = 90 * 24 * 60 * 60 * 1000
-
-    // Validasi masa aktif tiket pengerjaan yang belum diselesaikan (3 bulan / 90 hari sejak pembelian)
-    if (!isSelesai && booking.createdAt && Date.now() - new Date(booking.createdAt).getTime() > THREE_MONTHS_MS) {
-      throw Object.assign(
-        new Error(
-          'Masa berlaku tiket pengerjaan asesmen ini telah berakhir (berlaku 3 bulan sejak tanggal pembelian). Silakan hubungi admin Empathika jika Anda memerlukan bantuan.'
-        ),
-        { statusCode: 410 }
-      )
-    }
-
-    // Validasi masa aktif akses online laporan hasil asesmen (3 bulan / 90 hari sejak tes diselesaikan)
-    if (isSelesai && booking.hasil_tes?.tanggal_selesai) {
-      const selesaiDate = new Date(booking.hasil_tes.tanggal_selesai).getTime()
-      if (Date.now() - selesaiDate > THREE_MONTHS_MS) {
-        throw Object.assign(
-          new Error(
-            'Masa aktif akses online laporan hasil asesmen ini telah berakhir (berlaku 3 bulan sejak tanggal pengerjaan). Untuk evaluasi kondisi psikologis terkini, disarankan untuk melakukan asesmen ulang atau hubungi admin Empathika.'
-          ),
-          { statusCode: 410 }
-        )
-      }
-    }
-
-    const effectiveKode = booking.kode_akses || booking.transaksi?.kode_transaksi || rawKode
-    const accessToken = createHasilAccessToken(booking.id)
-
-    let redirectUrl = `/psikotes/${booking.id_paket}/mulai?bookingId=${booking.id}&orderId=${effectiveKode}&paket=berbayar&token=${encodeURIComponent(accessToken)}`
-
-    if (isSelesai) {
-      redirectUrl = `/psikotes/${booking.id_paket}/hasil?bookingId=${booking.id}&paket=berbayar&token=${encodeURIComponent(accessToken)}`
-    }
-
-    const riwayatMetaOut = (booking.riwayat_kesehatan as Record<string, any>) || {}
-
-    return {
-      booking_id: booking.id,
-      access_token: accessToken,
-      kode_akses: effectiveKode,
-      status_pengerjaan: booking.status_pengerjaan,
-      test_id: booking.id_paket,
-      id_layanan_asesmen: booking.id_layanan || riwayatMetaOut?.id_layanan_asesmen || null,
-      is_asesmen_online: Boolean(booking.is_asesmen_online || riwayatMetaOut?.is_asesmen_online),
-      judul_paket: booking.layanan?.nama || riwayatMetaOut?.nama_layanan_asesmen || booking.paket.judul,
-      nama_pembeli: booking.client.nama,
-      peserta: booking.peserta_psikotes
-        ? {
-          nama_lengkap: booking.peserta_psikotes.nama_lengkap,
-          no_telepon: (booking.peserta_psikotes as any).no_telepon || (booking.peserta_psikotes as any).no_telepon_orang_tua || null,
-          usia: booking.peserta_psikotes.usia,
-          jenis_kelamin: booking.peserta_psikotes.jenis_kelamin,
-          kategori_peserta:
-            booking.peserta_psikotes.kategori_peserta ||
-            determineKategoriPeserta(booking.peserta_psikotes.usia),
-        }
-        : null,
-      hasil_tes: booking.hasil_tes,
-      redirect_url: redirectUrl,
-    }
-  }
-
-  /**
    * Mengambil data laporan hasil asesmen resmi terverifikasi murni dari database berdasarkan bookingId.
    * Melindungi dari manipulasi parameter URL (anti-tampering) dan mewajibkan HMAC token/Admin untuk paket berbayar.
    */
@@ -804,7 +400,6 @@ export class PsikotesBookingRepository {
         : {
           OR: [
             { id: cleanId },
-            { kode_akses: { equals: cleanId, mode: 'insensitive' as const } },
             { transaksi: { kode_transaksi: { equals: cleanId, mode: 'insensitive' as const } } },
           ],
         },
@@ -817,7 +412,6 @@ export class PsikotesBookingRepository {
             harga: true,
             banner_url: true,
             tentang_tes: true,
-            perlu_review_psikolog: true,
             alat_ukur: {
               select: {
                 id: true,
@@ -838,7 +432,6 @@ export class PsikotesBookingRepository {
             jenis_kelamin: true,
           },
         },
-        peserta_psikotes: true,
         transaksi: {
           select: {
             id: true,
@@ -1028,7 +621,7 @@ export class PsikotesBookingRepository {
     return {
       id_booking: booking.id,
       id_paket: booking.id_paket,
-      kode_akses: booking.kode_akses || booking.transaksi?.kode_transaksi || null,
+      kode_akses: booking.transaksi?.kode_transaksi || null,
       status_pengerjaan: booking.status_pengerjaan,
       catatan_psikolog: (booking.hasil_tes as any)?.catatan_psikolog || null,
       rekomendasi_psikolog: (booking.hasil_tes as any)?.rekomendasi_psikolog || null,
@@ -1038,20 +631,18 @@ export class PsikotesBookingRepository {
       paket: booking.paket,
       client: booking.client,
       peserta: {
-        nama_lengkap: booking.peserta_psikotes?.nama_lengkap || booking.client?.nama || 'Peserta Asesmen Empathika',
-        no_telepon: (booking.peserta_psikotes as any)?.no_telepon || booking.peserta_psikotes?.no_telepon_orang_tua || booking.client?.no_telepon || null,
-        usia: booking.peserta_psikotes?.usia ?? booking.client?.usia ?? null,
-        kategori_peserta:
-          booking.peserta_psikotes?.kategori_peserta ||
-          determineKategoriPeserta(booking.peserta_psikotes?.usia ?? booking.client?.usia),
-        jenis_kelamin: booking.peserta_psikotes?.jenis_kelamin || booking.client?.jenis_kelamin || null,
-        tempat_lahir: booking.peserta_psikotes?.tempat_lahir || null,
-        tanggal_lahir: booking.peserta_psikotes?.tanggal_lahir || null,
-        pendidikan: booking.peserta_psikotes?.pendidikan || null,
-        pekerjaan: booking.peserta_psikotes?.pekerjaan || null,
-        status_pernikahan: booking.peserta_psikotes?.status_pernikahan || null,
-        nama_orang_tua: booking.peserta_psikotes?.nama_orang_tua || null,
-        no_telepon_orang_tua: booking.peserta_psikotes?.no_telepon_orang_tua || null,
+        nama_lengkap: booking.client?.nama || 'Peserta Asesmen Empathika',
+        no_telepon: booking.client?.no_telepon || null,
+        usia: booking.client?.usia ?? null,
+        kategori_peserta: determineKategoriPeserta(booking.client?.usia),
+        jenis_kelamin: booking.client?.jenis_kelamin || null,
+        tempat_lahir: null,
+        tanggal_lahir: null,
+        pendidikan: null,
+        pekerjaan: null,
+        status_pernikahan: null,
+        nama_orang_tua: null,
+        no_telepon_orang_tua: null,
       },
       hasil: {
         id: booking.hasil_tes.id,

@@ -71,7 +71,6 @@ Hasil asesmen ini bukan diagnosis akhir, melainkan dasar awal untuk diskusi klin
 
 Penanganan gejala obsesif-kompulsif pada anak dan remaja membutuhkan kesabaran serta pendekatan profesional yang hangat. Melalui konsultasi dan pendampingan bersama psikolog Empathika, keluarga dapat belajar cara mendukung anak mengelola kecemasannya secara bertahap dan aman.`,
     status: 'PUBLISHED',
-    perlu_review_psikolog: false,
   }
 
   if (paket) {

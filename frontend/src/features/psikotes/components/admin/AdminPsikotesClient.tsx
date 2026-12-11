@@ -1,7 +1,7 @@
 /** Komponen utama dashboard admin untuk mengelola paket tes dan data peserta psikotes. */
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { CheckCircle, AlertCircle, X } from "lucide-react";
 import { psikotesService } from "@/services/psikotes.service";
 import { psikologService } from "@/services/psikolog.service";
@@ -17,11 +17,9 @@ import {
   buildPesertaReviewSummary,
   isReviewRequiredPaket,
 } from "../../utils/adminPsikotesHelpers";
-import { printLaporanPsikotes } from "../../utils/printLaporanPsikotes";
 import TabPesertaPsikotes from "./TabPesertaPsikotes";
 import JadwalMingguanPsikotes from "./JadwalMingguanPsikotes";
 import TabPaketPsikotes from "./TabPaketPsikotes";
-import TabPaketAsesmen from "./TabPaketAsesmen";
 import ModalDetailPeserta from "./ModalDetailPeserta";
 import ModalDetailPaket from "./ModalDetailPaket";
 import { AdminDeleteModal } from "@/components/shared/AdminDeleteModal";
@@ -40,7 +38,14 @@ export default function AdminPsikotesClient({ isBiroContext = false }: AdminPsik
 
   // Modals
   const [selectedPeserta, setSelectedPeserta] = useState<AdminPsikotesPeserta | null>(null);
-  const [selesaiOverrides, setSelesaiOverrides] = useState<Record<string, boolean>>({});
+  const [statusOverrides, setStatusOverrides] = useState<Record<string, "BELUM_MULAI" | "MENUNGGU_REVIEW" | "SELESAI">>({});
+  const selesaiOverrides = useMemo(() => {
+    const map: Record<string, boolean> = {};
+    Object.entries(statusOverrides).forEach(([k, v]) => {
+      map[k] = v === "SELESAI";
+    });
+    return map;
+  }, [statusOverrides]);
   const [selectedJudul, setSelectedJudul] = useState<JudulPsikotesItem | null>(null);
 
   // Notifications
@@ -88,7 +93,6 @@ export default function AdminPsikotesClient({ isBiroContext = false }: AdminPsik
       rawTanggal: it.tanggal_tes || it.tanggal_pengerjaan || it.tanggal,
       status: it.status as "Selesai" | "Menunggu Pengerjaan",
       status_pengerjaan: it.status_pengerjaan || null,
-      perlu_review_psikolog: Boolean(it.perlu_review_psikolog),
       transaksi: it.transaksi || null,
       catatan: it.catatan || null,
       namaBiro: it.nama_biro || "Empathika (Pusat)",
@@ -124,10 +128,7 @@ export default function AdminPsikotesClient({ isBiroContext = false }: AdminPsik
   const loadPesertaFromBackend = async () => {
     setIsLoadingPeserta(true);
     try {
-      const [psikotesRes, asesmenRes] = await Promise.all([
-        psikotesService.getPeserta({ is_asesmen_online: false }),
-        psikotesService.getPeserta({ jenis_akses: "BERBAYAR", is_asesmen_online: true }),
-      ]);
+      const psikotesRes = await psikotesService.getPeserta({ is_asesmen_online: false });
 
       if (psikotesRes && psikotesRes.success && psikotesRes.data) {
         setPesertaSummary(psikotesRes.data.summary);
@@ -138,16 +139,9 @@ export default function AdminPsikotesClient({ isBiroContext = false }: AdminPsik
           window.dispatchEvent(new Event("empathika_psikotes_updated"));
         }
       }
-
-      if (asesmenRes && asesmenRes.success && asesmenRes.data) {
-        const rawAsesmen = Array.isArray(asesmenRes.data.items) ? asesmenRes.data.items : [];
-        const asesmenOnly = rawAsesmen.filter((it: any) => Boolean(it.is_asesmen_online));
-        setAsesmenPesertaList(mapRawPesertaItems(asesmenOnly));
-      }
     } catch (err) {
       console.error("Gagal membaca data peserta dari server:", err);
       setPesertaList([]);
-      setAsesmenPesertaList([]);
     } finally {
       setIsLoadingPeserta(false);
     }
@@ -165,10 +159,7 @@ export default function AdminPsikotesClient({ isBiroContext = false }: AdminPsik
           : Promise.resolve(null),
       ]);
       if (res && res.success && Array.isArray(res.data)) {
-        const psikotesOnlyPakets = res.data.filter(
-          (p: any) => !String(p.judul || "").toLowerCase().includes("skrining awal asesmen")
-        );
-        const mapped = mapApiResponseToJudul(psikotesOnlyPakets);
+        const mapped = mapApiResponseToJudul(res.data);
         setJudulList(mapped);
       }
       if (asesmenRes && Array.isArray(asesmenRes.data)) {
@@ -520,6 +511,51 @@ export default function AdminPsikotesClient({ isBiroContext = false }: AdminPsik
       {/* ── 2. Content Tabs ── */}
       {isBiroContext || activeTab === "peserta" ? (
         <div className="flex flex-col gap-6">
+          {/* 2 Kartu Statistik Ringkas Psikotes (Premium & Gratis, Clean) */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="bg-white rounded-2xl border border-gray-200 px-5 py-4 flex items-center justify-between gap-4 shadow-2xs">
+              <div>
+                <p className="text-sm font-bold text-gray-900">
+                  Peserta Psikotes Premium
+                </p>
+                <p className="text-xs text-gray-500 mt-0.5">
+                  {isBiroContext
+                    ? "Total peserta psikotes berbayar melalui tenant Anda."
+                    : "Total keseluruhan peserta psikotes berbayar (Pusat & Tenant)."}
+                </p>
+              </div>
+              <div className="text-right shrink-0">
+                <span className="text-2xl font-extrabold text-[#561269] tabular-nums">
+                  {isLoadingPeserta ? "—" : pesertaSummary.total_berbayar}
+                </span>
+                <span className="block text-[11px] font-medium text-gray-400">
+                  peserta
+                </span>
+              </div>
+            </div>
+
+            <div className="bg-white rounded-2xl border border-gray-200 px-5 py-4 flex items-center justify-between gap-4 shadow-2xs">
+              <div>
+                <p className="text-sm font-bold text-gray-900">
+                  Pengguna Psikotes Gratis
+                </p>
+                <p className="text-xs text-gray-500 mt-0.5">
+                  {isBiroContext
+                    ? "Total pengerjaan psikotes gratis melalui portal tenant Anda."
+                    : "Total keseluruhan pengerjaan psikotes gratis (Pusat & Tenant)."}
+                </p>
+              </div>
+              <div className="text-right shrink-0">
+                <span className="text-2xl font-extrabold text-[#561269] tabular-nums">
+                  {isLoadingPeserta ? "—" : pesertaSummary.total_gratis}
+                </span>
+                <span className="block text-[11px] font-medium text-gray-400">
+                  kali dikerjakan
+                </span>
+              </div>
+            </div>
+          </div>
+
           <TabPesertaPsikotes
             pesertaList={pesertaList}
             searchQuery={searchPeserta}
@@ -547,6 +583,7 @@ export default function AdminPsikotesClient({ isBiroContext = false }: AdminPsik
             onRefresh={loadPesertaFromBackend}
             isBiroContext={isBiroContext}
             selesaiOverrides={selesaiOverrides}
+            statusOverrides={statusOverrides}
             psikologOptions={psikologOptions}
             paidPaketList={judulList
               .flatMap((j) =>
@@ -563,6 +600,7 @@ export default function AdminPsikotesClient({ isBiroContext = false }: AdminPsik
           <JadwalMingguanPsikotes
             pesertaList={pesertaList}
             selesaiOverrides={selesaiOverrides}
+            statusOverrides={statusOverrides}
             onSelectPeserta={setSelectedPeserta}
             isLoading={isLoadingPeserta}
           />
@@ -592,25 +630,6 @@ export default function AdminPsikotesClient({ isBiroContext = false }: AdminPsik
             />
           </div>
 
-          {/* Tabel Kelola Paket Asesmen */}
-          {!isBiroContext && (
-            <div className="space-y-4">
-              <div>
-                <h2 className="text-base sm:text-lg font-extrabold text-[#561269] tracking-tight">
-                  Katalog Paket Asesmen
-                </h2>
-                <p className="text-xs text-gray-500 mt-0.5">
-                  Kelola modul asesmen offline beserta kategori dan status tayangnya.
-                </p>
-              </div>
-              <TabPaketAsesmen
-                asesmenList={asesmenPaketList}
-                isLoading={isLoadingAsesmenPaket}
-                onToggleStatus={handleToggleAsesmenStatus}
-                onDelete={handleDeleteAsesmen}
-              />
-            </div>
-          )}
         </div>
       )}
 
@@ -628,28 +647,82 @@ export default function AdminPsikotesClient({ isBiroContext = false }: AdminPsik
         judulList={judulList}
         psikologList={psikologOptions}
         onClose={() => setSelectedPeserta(null)}
-        onDownloadPdf={(peserta) => printLaporanPsikotes(peserta, judulList)}
         onToggleWaStatus={isBiroContext ? undefined : handleToggleWaStatus}
         onReleaseTicket={isBiroContext ? undefined : handleReleaseTicket}
         onAssignPsikolog={isBiroContext ? undefined : handleAssignPsikolog}
         isBiroContext={isBiroContext}
         isSelesai={
           selectedPeserta
-            ? selesaiOverrides[String(selectedPeserta.id)] ??
-              (selectedPeserta.status === "Selesai" ||
-                selectedPeserta.status_pengerjaan === "SELESAI" ||
-                Boolean(selectedPeserta.hasil))
+            ? (statusOverrides[String(selectedPeserta.id)]
+                ? statusOverrides[String(selectedPeserta.id)] === "SELESAI"
+                : selectedPeserta.status === "Selesai" ||
+                  selectedPeserta.status_pengerjaan === "SELESAI" ||
+                  Boolean(selectedPeserta.hasil))
             : false
         }
-        onToggleSelesai={() => {
+        currentStatus={
+          selectedPeserta
+            ? statusOverrides[String(selectedPeserta.id)] ??
+              (selectedPeserta.status === "Selesai" ||
+              selectedPeserta.status_pengerjaan === "SELESAI" ||
+              Boolean(selectedPeserta.hasil)
+                ? "SELESAI"
+                : selectedPeserta.status === "Menunggu Review" ||
+                  selectedPeserta.status_pengerjaan === "MENUNGGU_REVIEW"
+                ? "MENUNGGU_REVIEW"
+                : "BELUM_MULAI")
+            : "BELUM_MULAI"
+        }
+        onSetStatus={async (nextStatus) => {
+          if (!selectedPeserta) return;
+          const idKey = String(selectedPeserta.id);
+          const prevStatus =
+            statusOverrides[idKey] ??
+            (selectedPeserta.status === "Selesai" ||
+            selectedPeserta.status_pengerjaan === "SELESAI" ||
+            Boolean(selectedPeserta.hasil)
+              ? "SELESAI"
+              : selectedPeserta.status === "Menunggu Review" ||
+                selectedPeserta.status_pengerjaan === "MENUNGGU_REVIEW"
+              ? "MENUNGGU_REVIEW"
+              : "BELUM_MULAI");
+          setStatusOverrides((prev) => ({ ...prev, [idKey]: nextStatus }));
+          try {
+            await psikotesService.updateBooking(idKey, {
+              status_pengerjaan: nextStatus,
+            });
+            await loadPesertaFromBackend();
+          } catch (err: any) {
+            setStatusOverrides((prev) => ({ ...prev, [idKey]: prevStatus }));
+            alert(err?.response?.data?.message || "Gagal memperbarui status pengerjaan tes.");
+          }
+        }}
+        onToggleSelesai={async () => {
           if (!selectedPeserta) return;
           const idKey = String(selectedPeserta.id);
           const current =
-            selesaiOverrides[idKey] ??
-            (selectedPeserta.status === "Selesai" ||
-              selectedPeserta.status_pengerjaan === "SELESAI" ||
-              Boolean(selectedPeserta.hasil));
-          setSelesaiOverrides((prev) => ({ ...prev, [idKey]: !current }));
+            statusOverrides[idKey] !== undefined
+              ? statusOverrides[idKey] === "SELESAI"
+              : selectedPeserta.status === "Selesai" ||
+                selectedPeserta.status_pengerjaan === "SELESAI" ||
+                Boolean(selectedPeserta.hasil);
+          const nextStatus = !current ? "SELESAI" : "BELUM_MULAI";
+          const prevStatus = statusOverrides[idKey];
+          setStatusOverrides((prev) => ({ ...prev, [idKey]: nextStatus }));
+          try {
+            await psikotesService.updateBooking(idKey, {
+              status_pengerjaan: nextStatus,
+            });
+            await loadPesertaFromBackend();
+          } catch (err: any) {
+            setStatusOverrides((prev) => {
+              const copy = { ...prev };
+              if (prevStatus) copy[idKey] = prevStatus;
+              else delete copy[idKey];
+              return copy;
+            });
+            alert(err?.response?.data?.message || "Gagal memperbarui status pengerjaan tes.");
+          }
         }}
       />
 

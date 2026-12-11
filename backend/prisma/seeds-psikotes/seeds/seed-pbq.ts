@@ -70,7 +70,6 @@ Hasil asesmen ini bukanlah label kepribadian, melainkan bahan refleksi dan disku
 
 Ketika kita mulai menyadari keyakinan yang selama ini mengendalikan reaksi kita, kita memiliki kesempatan untuk memilih respons yang lebih sehat. Bersama psikolog Empathika, hasil PBQ dapat menjadi langkah awal untuk memahami diri lebih dalam dan membangun pola pikir yang lebih adaptif.`,
     status: 'PUBLISHED',
-    perlu_review_psikolog: false,
   }
 
   if (paket) {

@@ -27,7 +27,6 @@ export const interpretasiPsikotesSchema = z.object({
 export const createPsikotesSchema = z.object({
   judul: z.string().min(1, 'Judul psikotes wajib diisi'),
   tentang_tes: z.string().optional().nullable(),
-  psikoedukasi: z.string().optional().nullable(),
   target_usia: z.string().optional().nullable(),
   banner_url: z.string().optional().nullable(),
   jenis_akses: z.enum(['GRATIS', 'BERBAYAR']).default('GRATIS'),
@@ -85,8 +84,6 @@ export const submitPsikotesSchema = z.object({
   id_booking: z.string().optional(),
   bookingId: z.string().optional(),
   orderId: z.string().optional(),
-  kode_akses: z.string().optional(),
-  peserta: pesertaPsikotesInputSchema.optional(),
   klien: z
     .object({
       nama: z.string().optional(),
@@ -112,12 +109,6 @@ export const pesertaQuerySchema = z.object({
   jenis_akses: z.enum(['GRATIS', 'BERBAYAR', 'ALL']).optional(),
   id_paket: z.string().optional(),
   id_biro: z.string().optional(),
-  is_asesmen_online: z
-    .preprocess((val) => {
-      if (val === true || val === 'true') return true
-      if (val === false || val === 'false') return false
-      return undefined
-    }, z.boolean().optional()),
   page: z.coerce.number().int().optional().default(1),
   limit: z.coerce.number().int().optional().default(50),
 })
@@ -137,7 +128,6 @@ export const createBookingPsikotesSchema = z
     nama: z.string().optional(),
     no_telepon: z.string().optional(),
     email: z.string().optional(),
-    peserta: pesertaPsikotesInputSchema.optional(),
     klien: z
       .object({
         nama: z.string().optional(),
@@ -159,7 +149,7 @@ export const createBookingPsikotesSchema = z
   )
   .refine(
     (data) => {
-      const nama = data.peserta?.nama_lengkap || data.klien?.nama || data.nama
+      const nama = data.klien?.nama || data.nama
       return Boolean(nama && nama.trim().length > 0)
     },
     { message: 'Nama lengkap peserta wajib diisi', path: ['nama'] }
@@ -167,25 +157,7 @@ export const createBookingPsikotesSchema = z
 
 export type CreateBookingPsikotesInput = z.infer<typeof createBookingPsikotesSchema>
 
-// ── 8. Verifikasi Tiket Akses Psikotes ──
-export const verifyTicketSchema = z.object({
-  kode_akses: z.string().min(3, 'Kode akses atau nomor transaksi wajib diisi'),
-  no_telepon: z.string().min(6, 'Nomor WhatsApp pembeli wajib diisi'),
-  id_paket: z.string().optional(),
-  id_biro: z.string().optional(),
-  biro_slug: z.string().optional(),
-})
-
-export type VerifyTicketInput = z.infer<typeof verifyTicketSchema>
-
-export interface VerifyTicketRequestContext {
-  origin_biro_slug?: string | null
-  header_biro_slug?: string | null
-  is_main_origin?: boolean
-  has_origin?: boolean
-}
-
-// ── 9. Review Psikolog untuk Asesmen Klinis ──
+// ── 8. Review Psikolog untuk Asesmen Klinis ──
 export const reviewPsikotesQuerySchema = z.object({
   status: z
     .preprocess((val) => {
