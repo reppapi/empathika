@@ -319,11 +319,6 @@ export default function LayananClient({ initialCategory }: { initialCategory?: s
                     : "border-transparent lg:hover:translate-x-1.5"
                 }`}
               >
-                <span
-                  className={`hidden lg:block w-1 rounded-full transition-all duration-300 shrink-0 ${
-                    isActive ? "h-10 bg-[#561269]" : "h-6 bg-transparent"
-                  }`}
-                />
                 <div className="flex flex-row lg:flex-col items-baseline lg:items-start gap-1.5 lg:gap-0">
                   <span
                     className={`font-bold transition-all duration-300 ease-out leading-none ${
