@@ -33,7 +33,7 @@ export class BiroController {
   ) => {
     try {
       const user = (request as any).user
-      const accountId = user?.id || (request.headers["x-account-id"] as string)
+      const accountId = user?.id
 
       if (!accountId) {
         return reply.code(401).send({ error: "Unauthorized", message: "ID akun tidak ditemukan" })
@@ -50,7 +50,7 @@ export class BiroController {
   getMyAccount = async (request: FastifyRequest, reply: FastifyReply) => {
     try {
       const user = (request as any).user
-      const accountId = user?.id || (request.headers["x-account-id"] as string)
+      const accountId = user?.id
 
       if (!accountId) {
         return reply.code(401).send({ error: "Unauthorized", message: "ID akun tidak ditemukan" })
@@ -119,7 +119,7 @@ export class BiroController {
   ) => {
     try {
       const user = (request as any).user
-      const accountId = user?.id || (request.headers["x-account-id"] as string)
+      const accountId = user?.id
 
       if (!accountId) {
         return reply.code(401).send({ error: "Unauthorized", message: "ID akun tidak ditemukan" })
@@ -140,7 +140,7 @@ export class BiroController {
   getBiroClients = async (request: FastifyRequest, reply: FastifyReply) => {
     try {
       const user = (request as any).user
-      const accountId = user?.id || (request.headers["x-account-id"] as string)
+      const accountId = user?.id
 
       if (!accountId) {
         return reply.code(401).send({ error: "Unauthorized", message: "ID akun tidak ditemukan" })
@@ -160,7 +160,7 @@ export class BiroController {
   ) => {
     try {
       const user = (request as any).user
-      const accountId = user?.id || (request.headers["x-account-id"] as string)
+      const accountId = user?.id
 
       if (!accountId) {
         return reply.code(401).send({ error: "Unauthorized", message: "ID akun tidak ditemukan" })
@@ -338,7 +338,7 @@ export class BiroController {
   getMyBiroGallery = async (request: FastifyRequest, reply: FastifyReply) => {
     try {
       const user = (request as any).user
-      const accountId = user?.id || (request.headers["x-account-id"] as string)
+      const accountId = user?.id
       if (!accountId) {
         return reply.code(401).send({ error: "Unauthorized", message: "ID akun tidak ditemukan" })
       }
@@ -356,7 +356,7 @@ export class BiroController {
   ) => {
     try {
       const user = (request as any).user
-      const accountId = user?.id || (request.headers["x-account-id"] as string)
+      const accountId = user?.id
       if (!accountId) {
         return reply.code(401).send({ error: "Unauthorized", message: "ID akun tidak ditemukan" })
       }

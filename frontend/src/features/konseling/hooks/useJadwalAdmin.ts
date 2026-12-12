@@ -170,7 +170,8 @@ export function useJadwalAdmin(options?: { isBiroContext?: boolean }) {
       }
     })
     const qs = params.toString()
-    const targetUrl = qs ? `/admin/jadwal?${qs}` : "/admin/jadwal"
+    const basePath = isBiroContext ? "/admin-biro/jadwal" : "/admin/jadwal"
+    const targetUrl = qs ? `${basePath}?${qs}` : basePath
     router.replace(targetUrl as any, { scroll: false })
   }
 

@@ -1,7 +1,7 @@
 "use client"
 
 import React from "react"
-import { User, X } from "lucide-react"
+import { User } from "lucide-react"
 import { BookedSession } from "../types"
 import { isSessionPastOrCompleted, isSlotPassed } from "../utils/psikologDateUtils"
 import {
@@ -127,27 +127,6 @@ export function PsikologJadwalSlotCard({
             <span className="text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-white text-[#185e26] border border-[#b4d6be] shadow-2xs shrink-0">
               {item.metode}
             </span>
-            {canCancelSession(dateKey || item.date) ? (
-              <button
-                type="button"
-                onClick={(e) => {
-                  e.preventDefault()
-                  e.stopPropagation()
-                  onCancelClientBooking(item)
-                }}
-                title="Batalkan sesi klien ini (Maksimal H-3 Jam)"
-                className="text-gray-400 hover:text-rose-600 p-0.5 rounded hover:bg-rose-50 transition-colors cursor-pointer shrink-0"
-              >
-                <X className="w-3.5 h-3.5" />
-              </button>
-            ) : (
-              <span
-                title="Sesi tidak dapat dibatalkan karena sudah melewati batas maksimal H-3 jam"
-                className="text-gray-300 p-0.5 cursor-not-allowed shrink-0"
-              >
-                <X className="w-3.5 h-3.5 opacity-40" />
-              </span>
-            )}
           </div>
         </div>
         <span className="text-xs font-bold text-gray-900 line-clamp-1">{item.layanan}</span>
@@ -178,17 +157,6 @@ export function PsikologJadwalSlotCard({
           <span className="text-[9px] font-semibold px-1.5 py-0.5 rounded bg-gray-200 text-gray-600">
             Lewat
           </span>
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation()
-              onRemoveSlot(item.waktu, dateKey)
-            }}
-            title="Tutup / Hapus slot riwayat ini"
-            className="text-gray-400 hover:text-rose-600 p-0.5 rounded hover:bg-rose-50 transition-colors cursor-pointer shrink-0"
-          >
-            <X className="w-3.5 h-3.5" />
-          </button>
         </div>
 
         <p className="text-xs font-semibold leading-tight text-gray-700 line-clamp-2">
@@ -222,17 +190,6 @@ export function PsikologJadwalSlotCard({
         <span className="text-[9px] font-semibold px-1.5 py-0.5 rounded bg-purple-100 text-[#561269]">
           Tersedia
         </span>
-        <button
-          type="button"
-          onClick={(e) => {
-            e.stopPropagation()
-            onRemoveSlot(item.waktu, dateKey)
-          }}
-          title="Tutup / Hapus slot jam ini"
-          className="text-gray-400 hover:text-rose-600 p-0.5 rounded hover:bg-rose-50 transition-colors cursor-pointer shrink-0"
-        >
-          <X className="w-3.5 h-3.5" />
-        </button>
       </div>
 
       <p className="text-xs font-bold leading-tight mt-0.5 text-purple-950 line-clamp-1">

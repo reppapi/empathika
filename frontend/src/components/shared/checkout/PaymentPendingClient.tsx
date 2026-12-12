@@ -117,8 +117,9 @@ function PendingContent({ type }: { type: PaymentPendingType }) {
     if (phase !== "confirmed") return
 
     if (type === "konseling") {
-      if (bookingId) {
-        bookingService.confirmPayment(bookingId).catch(() => {})
+      const targetId = transaksiId || bookingId || searchParams.get("orderId") || ""
+      if (targetId) {
+        transaksiService.confirmPaymentSimulation(targetId).catch(() => {})
       } else if (whatsapp && nama && !fallbackCreatedRef.current) {
         fallbackCreatedRef.current = true
         bookingService
@@ -134,7 +135,7 @@ function PendingContent({ type }: { type: PaymentPendingType }) {
           })
           .then((res: any) => {
             if (res?.id) {
-              bookingService.confirmPayment(res.id).catch(() => {})
+              transaksiService.confirmPaymentSimulation(res.id).catch(() => {})
             }
           })
           .catch(() => {})

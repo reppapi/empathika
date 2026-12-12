@@ -3,7 +3,7 @@
 import { BookedAssessment } from "@/features/konseling/types"
 import { formatDateKey, parseTimeRangeMinutes } from "@/features/konseling/data/jadwalAdminData"
 import { isAsesmenSession } from "@/features/konseling/utils/scheduleSyncHelpers"
-import { ChevronLeft, ChevronRight, X } from "lucide-react"
+import { ChevronLeft, ChevronRight } from "lucide-react"
 
 interface WeekDayItem {
   dayName: string
@@ -270,25 +270,11 @@ export default function JadwalMingguanGrid({
                                 </span>
                               </div>
 
-                              {/* Baris 2: Badge Lewat (kiri) & Tombol Hapus (kanan) */}
+                              {/* Baris 2: Badge Lewat */}
                               <div className="flex items-center justify-between gap-1 w-full min-w-0">
                                 <span className="text-[9px] font-semibold px-1.5 py-0.5 rounded bg-gray-200 text-gray-600">
                                   Lewat
                                 </span>
-                                {onRemoveSlot && isAsesmen && (
-                                  <button
-                                    type="button"
-                                    onClick={(e) => {
-                                      e.preventDefault()
-                                      e.stopPropagation()
-                                      onRemoveSlot(item.waktu, item.date)
-                                    }}
-                                    title="Hapus slot asesmen ini dari jadwal"
-                                    className="text-gray-400 hover:text-rose-600 p-0.5 rounded hover:bg-rose-50 transition-colors cursor-pointer shrink-0"
-                                  >
-                                    <X className="w-3.5 h-3.5" />
-                                  </button>
-                                )}
                               </div>
 
                               {/* Baris 3: Judul Slot */}
@@ -326,25 +312,11 @@ export default function JadwalMingguanGrid({
                               </span>
                             </div>
 
-                            {/* Baris 2: Badge Tersedia (kiri) & Tombol Hapus (kanan) */}
+                            {/* Baris 2: Badge Tersedia */}
                             <div className="flex items-center justify-between gap-1 w-full min-w-0">
                               <span className="text-[9px] font-semibold px-1.5 py-0.5 rounded bg-purple-100 text-[#561269]">
                                 Tersedia
                               </span>
-                              {onRemoveSlot && isAsesmen && (
-                                <button
-                                  type="button"
-                                  onClick={(e) => {
-                                    e.preventDefault()
-                                    e.stopPropagation()
-                                    onRemoveSlot(item.waktu, item.date)
-                                  }}
-                                  title="Hapus slot asesmen ini dari jadwal"
-                                  className="text-gray-400 hover:text-rose-600 p-0.5 rounded hover:bg-rose-50 transition-colors cursor-pointer shrink-0"
-                                >
-                                  <X className="w-3.5 h-3.5" />
-                                </button>
-                              )}
                             </div>
 
                             {/* Baris 3: Judul Slot */}

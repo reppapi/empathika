@@ -1,6 +1,7 @@
 "use client"
 
 import { useState, useMemo, useEffect, useCallback, useRef } from "react"
+import { useQuery } from "@tanstack/react-query"
 import { psikologService } from "@/services/psikolog.service"
 import { adminService } from "@/services/admin.service"
 import {
@@ -102,7 +103,7 @@ export function usePsikologScheduleData({
   }, [bookedSessions])
 
   // Sinkronkan jadwal dari Database PostgreSQL, Admin Overview, dan LocalStorage
-  const loadScheduleForPsikolog = useCallback(async () => {
+  const fetchScheduleData = useCallback(async () => {
     if (isFetchingRef.current) return
     isFetchingRef.current = true
 
@@ -456,9 +457,23 @@ export function usePsikologScheduleData({
     }
   }, [])
 
-  useEffect(() => {
-    loadScheduleForPsikolog()
-  }, [loadScheduleForPsikolog, currentWeekMonday, date])
+  const dateKey = date ? formatDateKey(date) : ""
+  const weekKey = formatDateKey(currentWeekMonday)
+
+  const { refetch } = useQuery({
+    queryKey: ["psikolog-schedule", resolvedPsikologId || activePsikolog?.id || "me", weekKey, dateKey],
+    queryFn: async () => {
+      await fetchScheduleData()
+      return true
+    },
+    refetchInterval: 60_000,
+    staleTime: 30_000,
+    refetchOnWindowFocus: true,
+  })
+
+  const loadScheduleForPsikolog = useCallback(async () => {
+    await refetch()
+  }, [refetch])
 
   useEffect(() => {
     const handleSyncCancelled = (e?: any) => {
@@ -488,26 +503,12 @@ export function usePsikologScheduleData({
       loadScheduleForPsikolog()
     }
 
-    const handleVisibilityChange = () => {
-      if (document.visibilityState === "visible") {
-        loadScheduleForPsikolog()
-      }
-    }
-
     handleSyncCancelled()
     window.addEventListener("storage", handleSyncCancelled)
     window.addEventListener("storage", loadScheduleForPsikolog)
     window.addEventListener("empathika_session_cancelled", handleSyncCancelled as EventListener)
     window.addEventListener("empathika_session_rescheduled", loadScheduleForPsikolog as EventListener)
     window.addEventListener("empathika_booking_created", handleAutoRefetch as EventListener)
-    window.addEventListener("focus", handleAutoRefetch)
-    document.addEventListener("visibilitychange", handleVisibilityChange)
-
-    const pollInterval = setInterval(() => {
-      if (document.visibilityState === "visible") {
-        loadScheduleForPsikolog()
-      }
-    }, 60000)
 
     return () => {
       window.removeEventListener("storage", handleSyncCancelled)
@@ -515,9 +516,6 @@ export function usePsikologScheduleData({
       window.removeEventListener("empathika_session_cancelled", handleSyncCancelled as EventListener)
       window.removeEventListener("empathika_session_rescheduled", loadScheduleForPsikolog as EventListener)
       window.removeEventListener("empathika_booking_created", handleAutoRefetch as EventListener)
-      window.removeEventListener("focus", handleAutoRefetch)
-      document.removeEventListener("visibilitychange", handleVisibilityChange)
-      clearInterval(pollInterval)
     }
   }, [loadScheduleForPsikolog])
 

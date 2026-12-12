@@ -22,42 +22,9 @@ import {
   AdminStatusBadge,
   ColumnDef,
 } from "@/components/shared/AdminDataTable"
-import { biroAdminService, BiroAccountData } from "@/services/biro.service"
+import { biroAdminService } from "@/services/biro.service"
 import { toIsoExpiry } from "@/lib/activation"
-
-/** Map data dari BE (BiroAccountData) ke format lokal (BiroKomunitas) */
-function mapBiroAccountToKomunitas(item: BiroAccountData): BiroKomunitas {
-  const biro = item.owned_biro?.[0]
-  const isAktif = item.accountAktif || item.aktif
-  const hasToken = Boolean(item.tokenAktivasi)
-
-  let statusAktivasi: StatusAktivasiBiro = "Menunggu Aktivasi"
-  if (isAktif) {
-    statusAktivasi = "Aktif"
-  } else if (biro?.status === "INACTIVE" || biro?.status === "SUSPENDED") {
-    statusAktivasi = "Nonaktif"
-  }
-
-  return {
-    id: biro?.id || item.id,
-    nama: biro?.nama_biro || item.nama,
-    slug: biro?.slug || "",
-    logo: biro?.logoURI || undefined,
-    deskripsi: biro?.deskripsi || "",
-    warnaIdentitas: biro?.warna_tema || "#561269",
-    emailAdmin: item.email,
-    tanggalDibuat: item.createdAt?.split("T")[0] || new Date().toISOString().split("T")[0],
-    statusAktivasi,
-    telepon: biro?.no_telepon || item.no_telepon || undefined,
-    alamat: biro?.alamat || undefined,
-    websiteUrl: biro?.slug ? getBiroWebsiteUrl(biro.slug) : undefined,
-    dashboardUrl: `/admin-biro`,
-    aktivasiToken: item.tokenAktivasi || undefined,
-    tokenExpiredAt: item.tokenExpiredAt || undefined,
-    accountId: item.id,
-    accountAktif: isAktif,
-  }
-}
+import { mapBiroAccountToKomunitas } from "../../utils/biroHelpers"
 
 export default function AdminBiroClient() {
   const router = useRouter()

@@ -78,3 +78,48 @@ export const psikologOnlyGuard = createAccountGuard(["PSIKOLOG", "ADMIN"])
 
 // 4. Backward Compatibility: Alias agar rute lama tetap berjalan mulus tanpa breaking changes
 export const psikologGuard = psikologOnlyGuard
+
+// 5. Guard khusus role BIRO (juga mengizinkan ADMIN)
+export async function biroGuard(request: FastifyRequest, reply: FastifyReply) {
+  try {
+    if (hasAllowedDummyToken(request)) {
+      (request as any).user = { id: "biro-dev", role: "BIRO" }
+      return
+    }
+
+    await request.jwtVerify()
+    ;(request as any).user = request.user
+  } catch {
+    return reply.code(401).send({
+      error: "Unauthorized",
+      message: "Silakan login terlebih dahulu",
+    })
+  }
+
+  const user = request.user as AuthenticatedUserPayload
+  if (user.role !== "BIRO" && user.role !== "ADMIN") {
+    return reply.code(403).send({
+      error: "Forbidden",
+      message: "Akses ditolak - Hanya untuk role BIRO atau ADMIN",
+    })
+  }
+
+  const prisma = (request.server as any).prisma
+  if (prisma) {
+    try {
+      const account = await prisma.account.findUnique({
+        where: { id: user.id },
+        select: { id: true, aktif: true },
+      })
+
+      if (!account || !account.aktif) {
+        return reply.code(401).send({
+          error: "Unauthorized",
+          message: "Akun tidak ditemukan atau tidak aktif",
+        })
+      }
+    } catch {
+      // Fallback aman jika query gagal
+    }
+  }
+}
