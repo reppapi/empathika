@@ -20,6 +20,13 @@ export default async function bookingRoutes(fastify: FastifyInstance) {
 
   // ── 1. Rute Publik untuk Client (Tamu) ──────────────────────────────────────
   fastify.get('/jadwal-tersedia', {
+    preHandler: [
+      createRateLimiter({
+        windowMs: 60 * 1000,
+        max: 60,
+        message: 'Terlalu banyak permintaan pengecekan jadwal. Silakan tunggu sebentar.',
+      }),
+    ],
     schema: {
       tags: ['Booking & Jadwal'],
       summary: 'Ambil slot jadwal ketersediaan untuk klien',
@@ -30,6 +37,13 @@ export default async function bookingRoutes(fastify: FastifyInstance) {
 
   // Verifikasi status ketersediaan slot sebelum checkout/pembayaran (mencegah checkout slot yang dihapus/dibatalkan)
   fastify.get('/check-slot', {
+    preHandler: [
+      createRateLimiter({
+        windowMs: 60 * 1000,
+        max: 60,
+        message: 'Terlalu banyak permintaan verifikasi slot. Silakan tunggu sebentar.',
+      }),
+    ],
     schema: {
       tags: ['Booking & Jadwal'],
       summary: 'Periksa ketersediaan slot jadwal sebelum checkout',
