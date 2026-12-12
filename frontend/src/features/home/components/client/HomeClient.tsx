@@ -335,7 +335,7 @@ export default function HomeClient() {
 
               {/* Konten Hero: Terpusat Rapi di Tengah (Mobile/Split: Foto Atas + Teks Tengah; Desktop: Kiri Teks + Kanan Foto) */}
               <div
-                className={`relative z-20 w-full h-full max-w-6xl mx-auto px-6 sm:px-10 md:px-14 lg:px-16 flex flex-col-reverse md:flex-row items-center md:justify-between gap-4 sm:gap-6 md:gap-8 lg:gap-12 pt-16 md:pt-14 md:pb-0 lg:pt-16 ${isWhiteDefault ? "justify-center pb-6" : "justify-start pb-28"
+                className={`relative z-20 w-full h-full max-w-6xl mx-auto px-6 sm:px-10 md:px-14 lg:px-16 flex flex-col-reverse md:flex-row items-center md:justify-between gap-4 sm:gap-6 md:gap-8 lg:gap-12 pt-16 md:pt-14 md:pb-0 lg:pt-16 ${isWhiteDefault ? "justify-center pb-16 sm:pb-12" : "justify-start pb-28"
                   }`}
               >
                 <div
@@ -555,7 +555,7 @@ export default function HomeClient() {
       {/* ======================================= */}
       {/* OVERLAPPING STATS SECTION */}
       {/* ======================================= */}
-      <div className="relative z-40 max-w-[1000px] mx-auto px-4 sm:px-6 lg:px-8 -mt-10 lg:-mt-12">
+      <div className="relative z-40 max-w-[1000px] mx-auto px-4 sm:px-6 lg:px-8 mt-2 md:-mt-10 lg:-mt-12">
         <div className="bg-gradient-to-b from-[#e5e7eb] to-[#f3f4f6] rounded-[2rem] shadow-xl py-6 lg:py-8 px-6 md:px-10 flex flex-col md:flex-row justify-between items-center gap-4 lg:gap-6 text-center">
 
           <div className="flex-1 w-full flex flex-col items-center justify-start self-stretch">
