@@ -83,7 +83,7 @@ export const psikologGuard = psikologOnlyGuard
 export async function biroGuard(request: FastifyRequest, reply: FastifyReply) {
   try {
     if (hasAllowedDummyToken(request)) {
-      ;(request as any).user = { id: "biro-dev", role: "BIRO" }
+      (request as any).user = { id: "biro-dev", role: "BIRO" }
       return
     }
 
