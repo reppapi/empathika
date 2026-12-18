@@ -115,8 +115,8 @@ export default function AdminBiroLayout({ children }: { children: React.ReactNod
   else if (pathname?.startsWith("/admin-biro/jadwal")) pageTitle = "Jadwal Konsultasi"
   else if (pathname?.startsWith("/admin-biro/transaksi")) pageTitle = "Riwayat Transaksi & Pembayaran"
   else if (pathname?.startsWith("/admin-biro/psikotes")) pageTitle = "Data Klien Psikotes"
-  else if (pathname?.startsWith("/admin-biro/pengaturan-akun")) pageTitle = "Pengaturan Akun Biro"
-  else if (pathname?.startsWith("/admin-biro/profile")) pageTitle = "Pengaturan Profil Biro"
+  else if (pathname?.startsWith("/admin-biro/pengaturan-akun")) pageTitle = "Pengaturan Akun Tenant"
+  else if (pathname?.startsWith("/admin-biro/profile")) pageTitle = "Pengaturan Profil Tenant"
 
   return (
     <AuthGuard allowedRoles={["BIRO"]}>
@@ -139,8 +139,8 @@ export default function AdminBiroLayout({ children }: { children: React.ReactNod
           {/* Top Header Navbar */}
           <AdminNavbar
             title={pageTitle}
-            adminName="Admin Biro"
-            subtitle="Mitra Biro"
+            adminName="Admin Tenant"
+            subtitle="Mitra Tenant"
             onToggleSidebar={() => setIsSidebarOpen((prev) => !prev)}
           />
 
@@ -149,11 +149,11 @@ export default function AdminBiroLayout({ children }: { children: React.ReactNod
             <div className="flex items-center gap-2 text-amber-900">
               <span className="flex h-2 w-2 rounded-full bg-amber-500 animate-pulse" />
               <p>
-                Mode <strong>Akses Admin Biro</strong> — Terintegrasi dengan sistem pusat Empathika
+                Mode <strong>Akses Admin Tenant</strong> — Terintegrasi dengan sistem pusat Empathika
               </p>
             </div>
             <span className="px-2 py-0.5 rounded-full bg-amber-100 text-[11px] font-semibold text-amber-800">
-              Mitra Biro
+              Mitra Tenant
             </span>
           </div>
 
@@ -164,8 +164,8 @@ export default function AdminBiroLayout({ children }: { children: React.ReactNod
 
           {/* Footer */}
           <footer className="border-t border-gray-200/80 bg-white py-4 px-6 sm:px-8 text-xs text-gray-500 flex flex-col sm:flex-row items-center justify-between gap-1">
-            <p>© {new Date().getFullYear()} Empathika x Biro Mitra. All rights reserved.</p>
-            <p className="text-gray-400 font-medium">Biro Dashboard Management System</p>
+            <p>© {new Date().getFullYear()} Empathika x Tenant Mitra. All rights reserved.</p>
+            <p className="text-gray-400 font-medium">Tenant Dashboard Management System</p>
           </footer>
         </div>
       </div>

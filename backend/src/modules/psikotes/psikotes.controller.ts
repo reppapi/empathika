@@ -12,6 +12,7 @@ import type {
   PsikotesQueryInput,
   SubmitPsikotesInput,
   PesertaQueryInput,
+  RekapGratisQueryInput,
   CreateBookingPsikotesInput,
   ReviewPsikotesQueryInput,
   SubmitReviewPsikotesInput,
@@ -251,6 +252,106 @@ export class PsikotesController {
     return reply.code(200).send({
       success: true,
       message: 'Berhasil mengambil daftar peserta psikotes',
+      data,
+    })
+  }
+
+  getRekapGratis = async (
+    request: FastifyRequest<{ Querystring: RekapGratisQueryInput }>,
+    reply: FastifyReply
+  ) => {
+    const user = (request as any).user
+    const isAdmin = user?.role === 'ADMIN'
+    let id_biro = request.query?.id_biro
+
+    if (user?.role === 'BIRO') {
+      const biroId = await this.getBiroIdForUser(user.id)
+      if (!biroId) {
+        return reply.code(200).send({
+          success: true,
+          message: 'Berhasil mengambil rekapan psikotes gratis',
+          data: {
+            period: {
+              start_date: request.query?.start_date || '',
+              end_date: request.query?.end_date || '',
+              previous_start_date: '',
+              previous_end_date: '',
+            },
+            summary: {
+              total_peserta: 0,
+              previous_total: 0,
+              growth_percent: 0,
+              paket_terpopuler: null,
+            },
+            trend: [],
+            per_paket: [],
+            per_tenant: [],
+            tenants_options: [],
+          },
+        })
+      }
+      id_biro = biroId
+    }
+
+    const data = await this.service.getRekapGratis({
+      ...request.query,
+      ...(id_biro ? { id_biro } : {}),
+      isAdmin,
+    })
+
+    return reply.code(200).send({
+      success: true,
+      message: 'Berhasil mengambil rekapan psikotes gratis',
+      data,
+    })
+  }
+
+  getRekapPremium = async (
+    request: FastifyRequest<{ Querystring: RekapGratisQueryInput }>,
+    reply: FastifyReply
+  ) => {
+    const user = (request as any).user
+    const isAdmin = user?.role === 'ADMIN'
+    let id_biro = request.query?.id_biro
+
+    if (user?.role === 'BIRO') {
+      const biroId = await this.getBiroIdForUser(user.id)
+      if (!biroId) {
+        return reply.code(200).send({
+          success: true,
+          message: 'Berhasil mengambil rekapan psikotes premium',
+          data: {
+            period: {
+              start_date: request.query?.start_date || '',
+              end_date: request.query?.end_date || '',
+            },
+            summary: {
+              total_peserta: 0,
+              total_pemasukan: 0,
+              total_belum_mulai: 0,
+              total_direview: 0,
+              total_selesai: 0,
+              paket_terpopuler: null,
+            },
+            trend: [],
+            per_paket: [],
+            per_tenant: [],
+            tenants_options: [],
+          },
+        })
+      }
+      id_biro = biroId
+    }
+
+    const data = await this.service.getRekapPremium({
+      ...request.query,
+      ...(id_biro ? { id_biro } : {}),
+      isAdmin,
+    })
+
+    return reply.code(200).send({
+      success: true,
+      message: 'Berhasil mengambil rekapan psikotes premium',
       data,
     })
   }

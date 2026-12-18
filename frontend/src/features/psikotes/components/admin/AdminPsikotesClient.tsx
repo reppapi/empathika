@@ -18,6 +18,8 @@ import {
   isReviewRequiredPaket,
 } from "../../utils/adminPsikotesHelpers";
 import TabPesertaPsikotes from "./TabPesertaPsikotes";
+import TabPsikotesGratis from "./TabPsikotesGratis";
+import TabPsikotesPremiumAnalitik from "./TabPsikotesPremiumAnalitik";
 import JadwalMingguanPsikotes from "./JadwalMingguanPsikotes";
 import TabPaketPsikotes from "./TabPaketPsikotes";
 import ModalDetailPeserta from "./ModalDetailPeserta";
@@ -30,7 +32,8 @@ export interface AdminPsikotesClientProps {
 }
 
 export default function AdminPsikotesClient({ isBiroContext = false }: AdminPsikotesClientProps = {}) {
-  const [activeTab, setActiveTab] = useState<"peserta" | "paket" | "asesmen">("peserta");
+  const [activeTab, setActiveTab] = useState<"peserta" | "gratis" | "paket">("peserta");
+  const [premiumView, setPremiumView] = useState<"operasional" | "analitik">("operasional");
   const [searchPaket, setSearchPaket] = useState("");
   const [searchPeserta, setSearchPeserta] = useState("");
   const [selectedPaketPeserta, setSelectedPaketPeserta] = useState<string>("ALL");
@@ -179,7 +182,11 @@ export default function AdminPsikotesClient({ isBiroContext = false }: AdminPsik
     if (typeof window !== "undefined") {
       const params = new URLSearchParams(window.location.search);
       const tabParam = params.get("tab");
-      if (tabParam === "paket" || tabParam === "peserta" || tabParam === "asesmen") {
+      if (
+        tabParam === "peserta" ||
+        tabParam === "gratis" ||
+        (tabParam === "paket" && !isBiroContext)
+      ) {
         setActiveTab(tabParam);
       }
     }
@@ -472,90 +479,81 @@ export default function AdminPsikotesClient({ isBiroContext = false }: AdminPsik
       )}
 
       {/* ── 1. Top Bar: Tab Switcher ── */}
-      {(() => {
-        if (isBiroContext) {
-          return null;
-        }
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-1.5 p-1.5 bg-gray-100/90 rounded-2xl w-fit border border-gray-200/80 shadow-inner">
+          <button
+            type="button"
+            onClick={() => setActiveTab("peserta")}
+            className={`flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer ${
+              activeTab === "peserta"
+                ? "bg-[#EAB308] text-gray-950 shadow-sm"
+                : "text-gray-600 hover:text-gray-900 hover:bg-white/60"
+            }`}
+          >
+            <span>Psikotes Premium</span>
+          </button>
 
-        return (
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-            <div className="flex flex-wrap items-center gap-1.5 p-1.5 bg-gray-100/90 rounded-2xl w-fit border border-gray-200/80 shadow-inner">
-              <button
-                type="button"
-                onClick={() => setActiveTab("peserta")}
-                className={`flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer ${
-                  activeTab === "peserta"
-                    ? "bg-[#EAB308] text-gray-950 shadow-sm"
-                    : "text-gray-600 hover:text-gray-900 hover:bg-white/60"
-                }`}
-              >
-                <span>Peserta Psikotes</span>
-              </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab("gratis")}
+            className={`flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer ${
+              activeTab === "gratis"
+                ? "bg-[#EAB308] text-gray-950 shadow-sm"
+                : "text-gray-600 hover:text-gray-900 hover:bg-white/60"
+            }`}
+          >
+            <span>Psikotes Gratis</span>
+          </button>
 
-              <button
-                type="button"
-                onClick={() => setActiveTab("paket")}
-                className={`flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer ${
-                  activeTab === "paket"
-                    ? "bg-[#EAB308] text-gray-950 shadow-sm"
-                    : "text-gray-600 hover:text-gray-900 hover:bg-white/60"
-                }`}
-              >
-                <span>Katalog Paket</span>
-              </button>
-            </div>
-          </div>
-        );
-      })()}
+          {!isBiroContext && (
+            <button
+              type="button"
+              onClick={() => setActiveTab("paket")}
+              className={`flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer ${
+                activeTab === "paket"
+                  ? "bg-[#EAB308] text-gray-950 shadow-sm"
+                  : "text-gray-600 hover:text-gray-900 hover:bg-white/60"
+              }`}
+            >
+              <span>Katalog Paket</span>
+            </button>
+          )}
+        </div>
+      </div>
 
       {/* ── 2. Content Tabs ── */}
-      {isBiroContext || activeTab === "peserta" ? (
-        <div className="flex flex-col gap-6">
-          {/* 2 Kartu Statistik Ringkas Psikotes (Premium & Gratis, Clean) */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div className="bg-white rounded-2xl border border-gray-200 px-5 py-4 flex items-center justify-between gap-4 shadow-2xs">
-              <div>
-                <p className="text-sm font-bold text-gray-900">
-                  Peserta Psikotes Premium
-                </p>
-                <p className="text-xs text-gray-500 mt-0.5">
-                  {isBiroContext
-                    ? "Total peserta psikotes berbayar melalui tenant Anda."
-                    : "Total keseluruhan peserta psikotes berbayar (Pusat & Tenant)."}
-                </p>
-              </div>
-              <div className="text-right shrink-0">
-                <span className="text-2xl font-extrabold text-[#561269] tabular-nums">
-                  {isLoadingPeserta ? "—" : pesertaSummary.total_berbayar}
-                </span>
-                <span className="block text-[11px] font-medium text-gray-400">
-                  peserta
-                </span>
-              </div>
-            </div>
-
-            <div className="bg-white rounded-2xl border border-gray-200 px-5 py-4 flex items-center justify-between gap-4 shadow-2xs">
-              <div>
-                <p className="text-sm font-bold text-gray-900">
-                  Pengguna Psikotes Gratis
-                </p>
-                <p className="text-xs text-gray-500 mt-0.5">
-                  {isBiroContext
-                    ? "Total pengerjaan psikotes gratis melalui portal tenant Anda."
-                    : "Total keseluruhan pengerjaan psikotes gratis (Pusat & Tenant)."}
-                </p>
-              </div>
-              <div className="text-right shrink-0">
-                <span className="text-2xl font-extrabold text-[#561269] tabular-nums">
-                  {isLoadingPeserta ? "—" : pesertaSummary.total_gratis}
-                </span>
-                <span className="block text-[11px] font-medium text-gray-400">
-                  kali dikerjakan
-                </span>
-              </div>
-            </div>
+      {activeTab === "peserta" ? (
+        <div className="flex flex-col gap-5">
+          {/* Sub-tab Psikotes Premium: Peserta & Jadwal | Analitik & Rekapan (Underline style) */}
+          <div className="flex items-center gap-6 border-b border-gray-200">
+            <button
+              type="button"
+              onClick={() => setPremiumView("operasional")}
+              className={`pb-2.5 text-xs sm:text-sm font-semibold border-b-2 transition-colors cursor-pointer -mb-px ${
+                premiumView === "operasional"
+                  ? "border-[#561269] text-[#561269]"
+                  : "border-transparent text-gray-500 hover:text-gray-800"
+              }`}
+            >
+              Peserta & Jadwal
+            </button>
+            <button
+              type="button"
+              onClick={() => setPremiumView("analitik")}
+              className={`pb-2.5 text-xs sm:text-sm font-semibold border-b-2 transition-colors cursor-pointer -mb-px ${
+                premiumView === "analitik"
+                  ? "border-[#561269] text-[#561269]"
+                  : "border-transparent text-gray-500 hover:text-gray-800"
+              }`}
+            >
+              Analitik & Rekapan
+            </button>
           </div>
 
+          {premiumView === "analitik" ? (
+            <TabPsikotesPremiumAnalitik isBiroContext={isBiroContext} />
+          ) : (
+            <div className="flex flex-col gap-6">
           <TabPesertaPsikotes
             pesertaList={pesertaList}
             searchQuery={searchPeserta}
@@ -604,7 +602,11 @@ export default function AdminPsikotesClient({ isBiroContext = false }: AdminPsik
             onSelectPeserta={setSelectedPeserta}
             isLoading={isLoadingPeserta}
           />
+            </div>
+          )}
         </div>
+      ) : activeTab === "gratis" ? (
+        <TabPsikotesGratis isBiroContext={isBiroContext} />
       ) : (
         <div className="flex flex-col gap-10">
           {/* Tabel Kelola Paket Psikotes */}

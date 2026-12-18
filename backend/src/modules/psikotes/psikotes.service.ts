@@ -7,6 +7,7 @@ import type {
   PsikotesQueryInput,
   SubmitPsikotesInput,
   PesertaQueryInput,
+  RekapGratisQueryInput,
   CreateBookingPsikotesInput,
   ReviewPsikotesQueryInput,
   SubmitReviewPsikotesInput,
@@ -60,6 +61,14 @@ export class PsikotesService {
 
   async getPeserta(params?: PesertaQueryInput) {
     return this.repo.findPeserta(params)
+  }
+
+  async getRekapGratis(params: RekapGratisQueryInput & { isAdmin?: boolean }) {
+    return this.repo.getRekapGratis(params)
+  }
+
+  async getRekapPremium(params: RekapGratisQueryInput & { isAdmin?: boolean }) {
+    return this.repo.getRekapPremium(params)
   }
 
   async cleanupOldAnonymousGuests(daysOld?: number) {
