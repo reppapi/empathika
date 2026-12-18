@@ -1460,6 +1460,38 @@ export class BiroService {
     return biro as { id: string; nama_biro: string; slug: string }
   }
 
+  private static readonly DEFAULT_PUSAT_GALLERY: string[] = [
+    "http://localhost:3001/uploads/9d944566-12e6-493c-900b-8b3575419f97.webp",
+    "https://images.unsplash.com/photo-1573497019940-1c28c88b4f3e?auto=format&fit=crop&w=400&q=80",
+    "http://localhost:3001/uploads/6f72e553-dfe8-4a63-96c5-1b85dacb90d9.webp",
+    "https://images.unsplash.com/photo-1522071820081-009f0129c71c?auto=format&fit=crop&w=600&q=80",
+    "https://images.unsplash.com/photo-1522202176988-66273c2fd55f?auto=format&fit=crop&w=400&q=80",
+    "http://localhost:3001/uploads/05db008d-3d99-40fb-8555-d8c3bb286440.webp",
+  ]
+
+  private async getDefaultPusatGallery(): Promise<string[]> {
+    try {
+      const pusatSetting = await (this.prisma as any).siteSetting.findUnique({
+        where: { key: "tentang_kami" },
+      })
+      let val: any = pusatSetting?.value || {}
+      if (typeof val === "string") {
+        try {
+          val = JSON.parse(val)
+        } catch {
+          val = {}
+        }
+      }
+      const pusatArr = Array.isArray(val?.hero?.gallery) ? val.hero.gallery : []
+      return Array.from({ length: 6 }, (_, i) => {
+        const sanitized = this.sanitizeGalleryUrl(pusatArr[i])
+        return sanitized || BiroService.DEFAULT_PUSAT_GALLERY[i]
+      })
+    } catch {
+      return [...BiroService.DEFAULT_PUSAT_GALLERY]
+    }
+  }
+
   private sanitizeGalleryUrl(url: unknown): string {
     if (typeof url !== "string") return ""
     const trimmed = url.trim()
@@ -1467,7 +1499,7 @@ export class BiroService {
     return /^(https?:\/\/|\/uploads\/|\/images\/|\/)/i.test(trimmed) ? trimmed : ""
   }
 
-  private normalizeGalleryData(raw: any) {
+  private normalizeGalleryData(raw: any, fallbackGallery: string[] = BiroService.DEFAULT_PUSAT_GALLERY) {
     let val: any = raw || {}
     if (typeof raw === "string") {
       try {
@@ -1478,7 +1510,10 @@ export class BiroService {
     }
     const arr = Array.isArray(val.gallery) ? val.gallery : Array.isArray(val) ? val : []
     return {
-      gallery: Array.from({ length: 6 }, (_, i) => this.sanitizeGalleryUrl(arr[i])),
+      gallery: Array.from({ length: 6 }, (_, i) => {
+        const sanitized = this.sanitizeGalleryUrl(arr[i])
+        return sanitized || fallbackGallery[i] || BiroService.DEFAULT_PUSAT_GALLERY[i]
+      }),
       mengenalParagraf1: typeof val.mengenalParagraf1 === "string" ? val.mengenalParagraf1 : "",
       mengenalParagraf2: typeof val.mengenalParagraf2 === "string" ? val.mengenalParagraf2 : "",
     }
@@ -1486,32 +1521,50 @@ export class BiroService {
 
   async getMyBiroGallery(accountId: string) {
     const biro = await this.resolveBiroForAccount(accountId)
-    const setting = await (this.prisma as any).siteSetting.findUnique({
-      where: { key: `galeri_biro:${biro.id}` },
-    })
+    const [setting, fallbackGallery] = await Promise.all([
+      (this.prisma as any).siteSetting.findUnique({
+        where: { key: `galeri_biro:${biro.id}` },
+      }),
+      this.getDefaultPusatGallery(),
+    ])
+
+    const data = setting?.value
+      ? this.normalizeGalleryData(setting.value, fallbackGallery)
+      : { gallery: fallbackGallery, mengenalParagraf1: "", mengenalParagraf2: "" }
 
     return {
       success: true,
-      data: setting?.value
-        ? this.normalizeGalleryData(setting.value)
-        : { gallery: Array(6).fill(""), mengenalParagraf1: "", mengenalParagraf2: "" },
+      data: {
+        ...data,
+        defaultGallery: fallbackGallery,
+      },
     }
   }
 
   async updateMyBiroGallery(accountId: string, input: UpdateBiroGalleryInput) {
     const biro = await this.resolveBiroForAccount(accountId)
-    const normalized = this.normalizeGalleryData(input)
+    const fallbackGallery = await this.getDefaultPusatGallery()
+    const normalized = this.normalizeGalleryData(input, fallbackGallery)
+
+    // Simpan "" untuk slot yang sama dengan default Pusat agar tetap mengikuti perubahan terbaru Pusat
+    const payloadToStore = {
+      ...normalized,
+      gallery: normalized.gallery.map((url, i) => (url === fallbackGallery[i] ? "" : url)),
+    }
 
     await (this.prisma as any).siteSetting.upsert({
       where: { key: `galeri_biro:${biro.id}` },
-      update: { value: normalized },
-      create: { key: `galeri_biro:${biro.id}`, value: normalized },
+      update: { value: payloadToStore },
+      create: { key: `galeri_biro:${biro.id}`, value: payloadToStore },
     })
 
     return {
       success: true,
       message: "Konten Tentang Kami Biro berhasil disimpan",
-      data: normalized,
+      data: {
+        ...normalized,
+        defaultGallery: fallbackGallery,
+      },
     }
   }
 
@@ -1524,15 +1577,18 @@ export class BiroService {
       throw Object.assign(new Error("Biro tidak ditemukan atau tidak aktif"), { statusCode: 404 })
     }
 
-    const setting = await (this.prisma as any).siteSetting.findUnique({
-      where: { key: `galeri_biro:${biro.id}` },
-    })
+    const [setting, fallbackGallery] = await Promise.all([
+      (this.prisma as any).siteSetting.findUnique({
+        where: { key: `galeri_biro:${biro.id}` },
+      }),
+      this.getDefaultPusatGallery(),
+    ])
 
     return {
       success: true,
       data: setting?.value
-        ? this.normalizeGalleryData(setting.value)
-        : { gallery: Array(6).fill(""), mengenalParagraf1: "", mengenalParagraf2: "" },
+        ? this.normalizeGalleryData(setting.value, fallbackGallery)
+        : { gallery: fallbackGallery, mengenalParagraf1: "", mengenalParagraf2: "" },
     }
   }
 }

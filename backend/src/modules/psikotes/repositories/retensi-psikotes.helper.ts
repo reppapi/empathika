@@ -37,13 +37,46 @@ export function getSemesterPurgeCutoffWib(now: Date = new Date()): Date {
   return new Date(`${year}-07-01T00:00:00.000+07:00`)
 }
 
+function isBookingExpiredForSemester(
+  booking: {
+    createdAt?: Date | string | null
+    riwayat_kesehatan?: unknown
+    hasil_tes?: { tanggal_selesai?: Date | string | null } | null
+  },
+  cutoffDate: Date
+): boolean {
+  if (booking.hasil_tes?.tanggal_selesai) {
+    return new Date(booking.hasil_tes.tanggal_selesai) < cutoffDate
+  }
+
+  const riwayat =
+    booking.riwayat_kesehatan && typeof booking.riwayat_kesehatan === 'object'
+      ? (booking.riwayat_kesehatan as Record<string, unknown>)
+      : null
+
+  if (riwayat?.tanggal_tes) {
+    const tanggalTes = new Date(String(riwayat.tanggal_tes))
+    if (!Number.isNaN(tanggalTes.getTime())) {
+      return tanggalTes < cutoffDate
+    }
+  }
+
+  if (booking.createdAt) {
+    return new Date(booking.createdAt) < cutoffDate
+  }
+
+  return true
+}
+
 /**
  * Pembersihan otomatis data psikotes (baik BERBAYAR maupun GRATIS) per periode 6 bulanan (Jan–Jun & Jul–Des)
  * setelah masa tenggang 3 hari (1–3 Jan & 1–3 Jul).
+ * Prioritas acuan tanggal: hasil_tes.tanggal_selesai -> riwayat_kesehatan.tanggal_tes -> createdAt.
  * Menghapus relasi hasilTes, jawabanPsikotes, dan bookingPsikotes.
  */
 export async function purgeExpiredPsikotesData(
-  prisma: PrismaClient
+  prisma: PrismaClient,
+  now: Date = new Date()
 ): Promise<{ deletedCount: number }> {
   try {
     if (
@@ -53,9 +86,9 @@ export async function purgeExpiredPsikotesData(
       return { deletedCount: 0 }
     }
 
-    const cutoffDate = getSemesterPurgeCutoffWib()
+    const cutoffDate = getSemesterPurgeCutoffWib(now)
 
-    const expiredBookings = await prisma.bookingPsikotes.findMany({
+    const candidateBookings = await prisma.bookingPsikotes.findMany({
       where: {
         OR: [
           {
@@ -69,8 +102,17 @@ export async function purgeExpiredPsikotesData(
           },
         ],
       },
-      select: { id: true },
+      select: {
+        id: true,
+        createdAt: true,
+        riwayat_kesehatan: true,
+        hasil_tes: { select: { tanggal_selesai: true } },
+      },
     })
+
+    const expiredBookings = candidateBookings.filter((b) =>
+      isBookingExpiredForSemester(b, cutoffDate)
+    )
 
     if (expiredBookings.length === 0) {
       return { deletedCount: 0 }
