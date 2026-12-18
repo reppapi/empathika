@@ -2,7 +2,15 @@
 "use client";
 
 import { useState, useEffect, useCallback, Fragment } from "react";
-import { Download, RefreshCw, ChevronDown, ChevronRight } from "lucide-react";
+import {
+  Download,
+  RefreshCw,
+  ChevronDown,
+  ChevronRight,
+  Users,
+  Award,
+  Calendar,
+} from "lucide-react";
 import { psikotesService, type RekapGratisApiResponse } from "@/services/psikotes.service";
 
 export interface TabPsikotesGratisProps {
@@ -10,6 +18,19 @@ export interface TabPsikotesGratisProps {
 }
 
 type DatePreset = "today" | "7d" | "month" | "6m" | "custom";
+
+const DONUT_COLORS = [
+  "#561269", // Empathika Deep Purple
+  "#8B5CF6", // Soft Violet
+  "#EAB308", // Empathika Gold
+  "#0D9488", // Muted Teal
+  "#6366F1", // Indigo
+  "#D97706", // Warm Amber
+  "#64748B", // Slate
+  "#9333EA", // Royal Purple
+  "#0284C7", // Steel Blue
+  "#475569", // Charcoal Slate
+];
 
 function formatLocalIsoDate(date: Date): string {
   const year = date.getFullYear();
@@ -34,7 +55,6 @@ function getPresetRange(preset: Exclude<DatePreset, "custom">): { start: string;
     const start = new Date(now.getFullYear(), now.getMonth() - 5, 1);
     return { start: formatLocalIsoDate(start), end };
   }
-  // default: bulan ini
   const start = new Date(now.getFullYear(), now.getMonth(), 1);
   return { start: formatLocalIsoDate(start), end };
 }
@@ -56,6 +76,297 @@ function csvEscape(value: string | number | null | undefined): string {
     return `"${str.replace(/"/g, '""')}"`;
   }
   return str;
+}
+
+/** Grafik Area/Line SVG responsif dengan gridline, sumbu Y, dan tooltip interaktif. */
+function TrendAreaChart({
+  items,
+}: {
+  items: Array<{ key: string; label: string; total: number }>;
+}) {
+  const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
+
+  if (items.length === 0 || items.every((t) => t.total === 0)) {
+    return (
+      <div className="h-56 flex items-center justify-center text-xs text-gray-400 bg-gray-50/70 rounded-xl border border-dashed border-gray-200">
+        Belum ada pengerjaan psikotes gratis pada rentang tanggal ini.
+      </div>
+    );
+  }
+
+  const width = 680;
+  const height = 248;
+  const padLeft = 38;
+  const padRight = 18;
+  const padTop = 18;
+  const padBottom = 30;
+  const plotW = width - padLeft - padRight;
+  const plotH = height - padTop - padBottom;
+
+  const rawMax = Math.max(...items.map((i) => i.total), 1);
+  const yMax = rawMax <= 4 ? 4 : Math.ceil(rawMax / 4) * 4;
+  const yTicks = [0, Math.round(yMax * 0.25), Math.round(yMax * 0.5), Math.round(yMax * 0.75), yMax];
+
+  const points = items.map((item, idx) => {
+    const x =
+      items.length === 1
+        ? padLeft + plotW / 2
+        : padLeft + (idx / (items.length - 1)) * plotW;
+    const y = padTop + plotH - (item.total / yMax) * plotH;
+    return { x, y, ...item };
+  });
+
+  const linePath = points
+    .map((pt, idx) => `${idx === 0 ? "M" : "L"} ${pt.x.toFixed(1)} ${pt.y.toFixed(1)}`)
+    .join(" ");
+
+  const areaPath =
+    points.length === 1
+      ? ""
+      : `${linePath} L ${points[points.length - 1].x.toFixed(1)} ${(padTop + plotH).toFixed(1)} L ${points[0].x.toFixed(1)} ${(padTop + plotH).toFixed(1)} Z`;
+
+  const xLabelStep = Math.max(1, Math.ceil(items.length / 7));
+
+  return (
+    <div className="relative w-full">
+      <svg viewBox={`0 0 ${width} ${height}`} className="w-full h-64 overflow-visible">
+        <defs>
+          <linearGradient id="trendAreaGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#561269" stopOpacity="0.22" />
+            <stop offset="100%" stopColor="#561269" stopOpacity="0.01" />
+          </linearGradient>
+        </defs>
+
+        {/* Gridlines & Y-Axis Ticks */}
+        {yTicks.map((tick) => {
+          const y = padTop + plotH - (tick / yMax) * plotH;
+          return (
+            <g key={tick}>
+              <line
+                x1={padLeft}
+                y1={y}
+                x2={width - padRight}
+                y2={y}
+                stroke="#E5E7EB"
+                strokeDasharray={tick === 0 ? undefined : "3 3"}
+                strokeWidth="1"
+              />
+              <text
+                x={padLeft - 8}
+                y={y + 3.5}
+                textAnchor="end"
+                className="fill-gray-400 text-[10px] tabular-nums"
+              >
+                {tick}
+              </text>
+            </g>
+          );
+        })}
+
+        {/* Area Fill */}
+        {areaPath && <path d={areaPath} fill="url(#trendAreaGrad)" />}
+
+        {/* Main Line */}
+        {points.length > 1 && (
+          <path
+            d={linePath}
+            fill="none"
+            stroke="#561269"
+            strokeWidth="2.5"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        )}
+
+        {/* X-Axis Labels */}
+        {points.map((pt, idx) => {
+          const showLabel =
+            idx === 0 || idx === points.length - 1 || idx % xLabelStep === 0;
+          if (!showLabel) return null;
+          return (
+            <text
+              key={`lbl-${pt.key}`}
+              x={pt.x}
+              y={height - 8}
+              textAnchor="middle"
+              className="fill-gray-400 text-[10px]"
+            >
+              {pt.label}
+            </text>
+          );
+        })}
+
+        {/* Hover Vertical Guide & Points */}
+        {hoveredIdx !== null && points[hoveredIdx] && (
+          <line
+            x1={points[hoveredIdx].x}
+            y1={padTop}
+            x2={points[hoveredIdx].x}
+            y2={padTop + plotH}
+            stroke="#561269"
+            strokeOpacity="0.25"
+            strokeDasharray="3 3"
+          />
+        )}
+
+        {points.map((pt, idx) => {
+          const isHovered = hoveredIdx === idx;
+          return (
+            <g
+              key={pt.key}
+              onMouseEnter={() => setHoveredIdx(idx)}
+              onMouseLeave={() => setHoveredIdx(null)}
+              className="cursor-pointer"
+            >
+              <circle cx={pt.x} cy={pt.y} r="14" fill="transparent" />
+              <circle
+                cx={pt.x}
+                cy={pt.y}
+                r={isHovered ? "5" : pt.total > 0 || points.length <= 12 ? "3" : "0"}
+                fill={isHovered ? "#EAB308" : "#561269"}
+                stroke="#FFFFFF"
+                strokeWidth="2"
+              />
+            </g>
+          );
+        })}
+      </svg>
+
+      {/* Tooltip */}
+      {hoveredIdx !== null && points[hoveredIdx] && (
+        <div
+          className="pointer-events-none absolute top-2 z-10 -translate-x-1/2 rounded-lg bg-gray-900 px-2.5 py-1.5 text-[11px] text-white shadow-md whitespace-nowrap"
+          style={{
+            left: `${(points[hoveredIdx].x / width) * 100}%`,
+          }}
+        >
+          <span className="font-semibold">{points[hoveredIdx].label}:</span>{" "}
+          <span className="tabular-nums font-bold">{points[hoveredIdx].total}</span> pengerjaan
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** Memisahkan nama tes & kode instrumen dalam kurung agar kode tetap terbaca utuh. */
+function splitPaketTitleAndCode(title: string): { main: string; code: string | null } {
+  const match = title.match(/^(.*?)\s*(\([^()]+\))\s*$/);
+  if (!match) return { main: title, code: null };
+  return { main: match[1].trim(), code: match[2] };
+}
+
+/** Donut Chart SVG interaktif untuk proporsi paket psikotes gratis. */
+function PaketDonutChart({
+  items,
+  totalAll,
+}: {
+  items: RekapGratisApiResponse["per_paket"];
+  totalAll: number;
+}) {
+  const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
+
+  if (items.length === 0 || totalAll === 0) {
+    return (
+      <div className="h-56 flex items-center justify-center text-xs text-gray-400 bg-gray-50/70 rounded-xl border border-dashed border-gray-200">
+        Belum ada data distribusi paket.
+      </div>
+    );
+  }
+
+  const segments = items.map((item, idx) => ({
+    label: item.judul,
+    ...splitPaketTitleAndCode(item.judul),
+    total: item.total,
+    percentage: item.percentage,
+    color: DONUT_COLORS[idx % DONUT_COLORS.length],
+  }));
+
+  const radius = 52;
+  const circumference = 2 * Math.PI * radius;
+  const gapSize = segments.length > 1 ? 2.5 : 0;
+  let accumulated = 0;
+  const activeSeg = hoveredIdx !== null ? segments[hoveredIdx] : null;
+
+  return (
+    <div className="flex flex-col items-center justify-between gap-4">
+      <div className="relative w-40 h-40 flex items-center justify-center">
+        <svg viewBox="0 0 140 140" className="w-full h-full -rotate-90">
+          <circle
+            cx="70"
+            cy="70"
+            r={radius}
+            fill="none"
+            stroke="#F3F4F6"
+            strokeWidth="16"
+          />
+          {segments.map((seg, idx) => {
+            const rawLength = (seg.total / totalAll) * circumference;
+            const dashLength = Math.max(0, rawLength - gapSize);
+            const dashOffset = -(accumulated + gapSize / 2);
+            accumulated += rawLength;
+            const isHovered = hoveredIdx === idx;
+            const isDimmed = hoveredIdx !== null && !isHovered;
+
+            return (
+              <circle
+                key={seg.label}
+                cx="70"
+                cy="70"
+                r={radius}
+                fill="none"
+                stroke={seg.color}
+                strokeWidth={isHovered ? "19" : "16"}
+                strokeDasharray={`${dashLength} ${circumference}`}
+                strokeDashoffset={dashOffset}
+                className="transition-all duration-200 cursor-pointer"
+                style={{ opacity: isDimmed ? 0.35 : 1 }}
+                onMouseEnter={() => setHoveredIdx(idx)}
+                onMouseLeave={() => setHoveredIdx(null)}
+              />
+            );
+          })}
+        </svg>
+        <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center px-4">
+          <span className="text-xl font-extrabold text-gray-900 tabular-nums">
+            {activeSeg ? activeSeg.total : totalAll}
+          </span>
+          <span className="text-[10px] font-medium text-gray-400 leading-tight mt-0.5">
+            {activeSeg ? `${activeSeg.percentage}%` : "total tes"}
+          </span>
+        </div>
+      </div>
+
+      <div className="w-full grid grid-cols-2 gap-x-3 gap-y-1.5">
+        {segments.map((seg, idx) => {
+          const isHovered = hoveredIdx === idx;
+          const shortLabel = seg.code ? seg.code.replace(/^\(|\)$/g, "") : seg.main;
+          return (
+            <div
+              key={seg.label}
+              title={seg.label}
+              onMouseEnter={() => setHoveredIdx(idx)}
+              onMouseLeave={() => setHoveredIdx(null)}
+              className={`flex items-center justify-between text-xs gap-1.5 px-2 py-1.5 rounded-lg transition-colors cursor-pointer ${
+                isHovered ? "bg-gray-100/90" : "hover:bg-gray-50"
+              }`}
+            >
+              <div className="flex items-center gap-1.5 min-w-0">
+                <span
+                  className="w-2.5 h-2.5 rounded-full shrink-0"
+                  style={{ backgroundColor: seg.color }}
+                />
+                <span className="font-semibold text-gray-800 truncate">{shortLabel}</span>
+              </div>
+              <span className="text-[11px] font-semibold text-gray-900 tabular-nums shrink-0">
+                {seg.total}{" "}
+                <span className="font-normal text-gray-400">({seg.percentage}%)</span>
+              </span>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
 }
 
 export default function TabPsikotesGratis({ isBiroContext = false }: TabPsikotesGratisProps) {
@@ -114,10 +425,6 @@ export default function TabPsikotesGratis({ isBiroContext = false }: TabPsikotes
     rows.push("REKAPAN PSIKOTES GRATIS EMPATHIKA");
     rows.push(`Periode,${csvEscape(data.period.start_date)} s/d ${csvEscape(data.period.end_date)}`);
     rows.push(`Total Peserta,${data.summary.total_peserta}`);
-    rows.push(`Periode Sebelumnya,${data.summary.previous_total}`);
-    rows.push(
-      `Pertumbuhan,${data.summary.growth_percent !== null ? `${data.summary.growth_percent}%` : "-"}`
-    );
     rows.push(
       `Paket Terpopuler,${csvEscape(
         data.summary.paket_terpopuler
@@ -162,21 +469,20 @@ export default function TabPsikotesGratis({ isBiroContext = false }: TabPsikotes
   };
 
   const trendItems = data?.trend || [];
-  const maxTrend = Math.max(1, ...trendItems.map((t) => t.total));
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-5">
       {/* ── 1. Header & Filter Kontrol ── */}
-      <div className="bg-white rounded-2xl border border-gray-200 p-4 sm:p-5 shadow-2xs flex flex-col gap-4">
+      <div className="bg-white rounded-2xl border border-gray-200/90 p-5 shadow-2xs flex flex-col gap-4">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           <div>
-            <h2 className="text-base sm:text-lg font-extrabold text-[#561269] tracking-tight">
-              Rekapan & Analitik Psikotes Gratis
+            <h2 className="text-base sm:text-lg font-extrabold text-gray-900 tracking-tight">
+              Analitik Psikotes Gratis
             </h2>
             <p className="text-xs text-gray-500 mt-0.5">
               {isBiroContext
                 ? "Ringkasan agregat pengerjaan tes skrining gratis pada portal tenant Anda."
-                : "Ringkasan agregat pengerjaan tes skrining gratis dari Empathika Pusat dan seluruh Mitra Biro."}
+                : "Ringkasan agregat pengerjaan tes skrining gratis dari Empathika Pusat dan Mitra Biro."}
             </p>
           </div>
 
@@ -202,46 +508,48 @@ export default function TabPsikotesGratis({ isBiroContext = false }: TabPsikotes
           </div>
         </div>
 
-        <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 pt-3 border-t border-gray-100">
-          {/* Preset Rentang Tanggal */}
-          <div className="flex flex-wrap items-center gap-1.5">
-            {(
-              [
-                { id: "today", label: "Hari Ini" },
-                { id: "7d", label: "7 Hari Terakhir" },
-                { id: "month", label: "Bulan Ini" },
-                { id: "6m", label: "6 Bulan Terakhir" },
-                { id: "custom", label: "Custom" },
-              ] as const
-            ).map((opt) => (
-              <button
-                key={opt.id}
-                type="button"
-                onClick={() => handlePresetChange(opt.id)}
-                className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
-                  preset === opt.id
-                    ? "bg-[#561269] text-white"
-                    : "bg-gray-100 text-gray-600 hover:bg-gray-200/80 hover:text-gray-900"
-                }`}
-              >
-                {opt.label}
-              </button>
-            ))}
+        <div className="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-3 pt-3 border-t border-gray-100">
+          {/* Preset Rentang Tanggal (Segmented Control) */}
+          <div className="flex flex-wrap items-center gap-2.5">
+            <div className="inline-flex flex-wrap items-center gap-1 p-1 bg-gray-100/90 rounded-xl border border-gray-200/70">
+              {(
+                [
+                  { id: "today", label: "Hari Ini" },
+                  { id: "7d", label: "7 Hari Terakhir" },
+                  { id: "month", label: "Bulan Ini" },
+                  { id: "6m", label: "6 Bulan Terakhir" },
+                  { id: "custom", label: "Custom" },
+                ] as const
+              ).map((opt) => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => handlePresetChange(opt.id)}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+                    preset === opt.id
+                      ? "bg-white text-[#561269] shadow-xs"
+                      : "text-gray-600 hover:text-gray-900"
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
 
             {preset === "custom" && (
-              <div className="flex items-center gap-2 ml-1 mt-1 sm:mt-0">
+              <div className="inline-flex items-center gap-2 px-3 py-1 bg-gray-50 border border-gray-200 rounded-xl">
                 <input
                   type="date"
                   value={startDate}
                   onChange={(e) => setStartDate(e.target.value)}
-                  className="px-2.5 py-1.5 rounded-lg border border-gray-200 text-xs text-gray-700 focus:outline-none focus:border-[#561269]"
+                  className="bg-transparent text-xs font-medium text-gray-700 focus:outline-none py-0.5 cursor-pointer"
                 />
-                <span className="text-xs text-gray-400">s/d</span>
+                <span className="text-xs text-gray-400">–</span>
                 <input
                   type="date"
                   value={endDate}
                   onChange={(e) => setEndDate(e.target.value)}
-                  className="px-2.5 py-1.5 rounded-lg border border-gray-200 text-xs text-gray-700 focus:outline-none focus:border-[#561269]"
+                  className="bg-transparent text-xs font-medium text-gray-700 focus:outline-none py-0.5 cursor-pointer"
                 />
               </div>
             )}
@@ -249,7 +557,7 @@ export default function TabPsikotesGratis({ isBiroContext = false }: TabPsikotes
 
           {/* Filter Tenant (Khusus Admin Utama) */}
           {!isBiroContext && (
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 shrink-0">
               <label htmlFor="filter-tenant-gratis" className="text-xs font-medium text-gray-500 shrink-0">
                 Tenant:
               </label>
@@ -257,7 +565,7 @@ export default function TabPsikotesGratis({ isBiroContext = false }: TabPsikotes
                 id="filter-tenant-gratis"
                 value={selectedTenant}
                 onChange={(e) => setSelectedTenant(e.target.value)}
-                className="px-3 py-1.5 rounded-lg border border-gray-200 bg-white text-xs font-semibold text-gray-700 focus:outline-none focus:border-[#561269] cursor-pointer"
+                className="px-3 py-1.5 rounded-xl border border-gray-200 bg-white text-xs font-semibold text-gray-700 focus:outline-none focus:border-[#561269] cursor-pointer"
               >
                 <option value="ALL">Semua Tenant</option>
                 <option value="PUSAT">Empathika (Pusat)</option>
@@ -280,109 +588,133 @@ export default function TabPsikotesGratis({ isBiroContext = false }: TabPsikotes
 
       {/* ── 2. Kartu Ringkasan (KPI Cards) ── */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <div className="bg-white rounded-2xl border border-gray-200 p-5 shadow-2xs flex flex-col justify-between">
-          <p className="text-xs font-semibold text-gray-500">Total Pengerjaan Tes Gratis</p>
-          <div className="mt-2">
-            <span className="text-2xl sm:text-3xl font-extrabold text-[#561269] tabular-nums">
+        <div className="bg-white rounded-2xl border border-gray-200/90 p-5 shadow-2xs flex items-start justify-between gap-4">
+          <div>
+            <p className="text-xs font-semibold text-gray-500">Total Pengerjaan</p>
+            <p className="text-2xl sm:text-3xl font-extrabold text-gray-900 tabular-nums mt-2">
               {isLoading ? "—" : data?.summary.total_peserta ?? 0}
-            </span>
-            <p className="text-xs text-gray-500 mt-0.5">
-              kali dikerjakan pada periode terpilih
             </p>
+            <p className="text-xs text-gray-400 mt-1">kali dikerjakan pada periode ini</p>
+          </div>
+          <div className="w-10 h-10 rounded-xl bg-purple-50 text-[#561269] flex items-center justify-center shrink-0">
+            <Users className="w-5 h-5" />
           </div>
         </div>
 
-        <div className="bg-white rounded-2xl border border-gray-200 p-5 shadow-2xs flex flex-col justify-between">
-          <p className="text-xs font-semibold text-gray-500">Paket Tes Terpopuler</p>
-          <div className="mt-2">
-            <p className="text-base sm:text-lg font-bold text-gray-900 line-clamp-1">
+        <div className="bg-white rounded-2xl border border-gray-200/90 p-5 shadow-2xs flex items-start justify-between gap-4">
+          <div className="min-w-0">
+            <p className="text-xs font-semibold text-gray-500">Paket Terpopuler</p>
+            <p className="text-base sm:text-lg font-extrabold text-gray-900 truncate mt-2">
               {isLoading ? "—" : data?.summary.paket_terpopuler?.judul || "Belum ada data"}
             </p>
-            <p className="text-xs text-gray-500 mt-0.5 tabular-nums">
+            <p className="text-xs text-gray-400 mt-1 tabular-nums">
               {isLoading
                 ? ""
                 : data?.summary.paket_terpopuler
                   ? `${data.summary.paket_terpopuler.total} kali dikerjakan`
-                  : "Tidak ada pengerjaan pada periode ini"}
+                  : "Belum ada pengerjaan"}
             </p>
+          </div>
+          <div className="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
+            <Award className="w-5 h-5" />
           </div>
         </div>
 
-        <div className="bg-white rounded-2xl border border-gray-200 p-5 shadow-2xs flex flex-col justify-between">
-          <p className="text-xs font-semibold text-gray-500">Periode Rekapan</p>
-          <div className="mt-2">
-            <p className="text-sm sm:text-base font-bold text-gray-900">
+        <div className="bg-white rounded-2xl border border-gray-200/90 p-5 shadow-2xs flex items-start justify-between gap-4">
+          <div>
+            <p className="text-xs font-semibold text-gray-500">Periode Rekapan</p>
+            <p className="text-sm sm:text-base font-extrabold text-gray-900 mt-2">
               {formatReadableDate(data?.period.start_date || startDate)} –{" "}
               {formatReadableDate(data?.period.end_date || endDate)}
             </p>
-            <p className="text-xs text-gray-400 mt-0.5">
-              Mengikuti kebijakan retensi data 6 bulanan aktif
-            </p>
+            <p className="text-xs text-gray-400 mt-1">Rentang tanggal yang ditampilkan</p>
+          </div>
+          <div className="w-10 h-10 rounded-xl bg-gray-100 text-gray-600 flex items-center justify-center shrink-0">
+            <Calendar className="w-5 h-5" />
           </div>
         </div>
       </div>
 
-      {/* ── 3. Grafik Tren Pengerjaan ── */}
-      <div className="bg-white rounded-2xl border border-gray-200 p-5 shadow-2xs">
-        <div className="flex items-center justify-between mb-4">
+      {/* ── 3. Grafik Tren (Area Chart) & Proporsi Paket (Donut Chart) ── */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
+        <div className="lg:col-span-2 bg-white rounded-2xl border border-gray-200/90 p-5 shadow-2xs flex flex-col justify-between gap-4">
           <div>
-            <h3 className="text-sm font-bold text-gray-900">Tren Pengerjaan Tes Gratis</h3>
-            <p className="text-xs text-gray-500 mt-0.5">
-              Distribusi jumlah pengerjaan tes gratis sepanjang periode terpilih.
-            </p>
+            <div className="mb-4">
+              <h3 className="text-sm font-bold text-gray-900">Tren Pengerjaan Tes Gratis</h3>
+              <p className="text-xs text-gray-500 mt-0.5">
+                Aktivitas pengerjaan harian atau bulanan sepanjang periode terpilih.
+              </p>
+            </div>
+            {isLoading ? (
+              <div className="h-64 rounded-xl bg-gray-50 animate-pulse" />
+            ) : (
+              <TrendAreaChart items={trendItems} />
+            )}
           </div>
+
+          {!isLoading && trendItems.length > 0 && (() => {
+            const totalSum = trendItems.reduce((sum, i) => sum + i.total, 0);
+            const activeCount = trendItems.filter((i) => i.total > 0).length;
+            const peakItem = trendItems.reduce(
+              (best, cur) => (cur.total > best.total ? cur : best),
+              trendItems[0]
+            );
+            const avg = (totalSum / trendItems.length).toFixed(1);
+            const isMonthly = trendItems[0]?.key.length === 7;
+            const unitLabel = isMonthly ? "bulan" : "hari";
+
+            return (
+              <div className="grid grid-cols-3 gap-3 pt-3.5 border-t border-gray-100">
+                <div>
+                  <p className="text-[11px] font-medium text-gray-400">Puncak Pengerjaan</p>
+                  <p className="text-xs sm:text-sm font-bold text-gray-900 mt-0.5 tabular-nums">
+                    {peakItem.total > 0 ? `${peakItem.label} (${peakItem.total} tes)` : "—"}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-[11px] font-medium text-gray-400">Rata-rata</p>
+                  <p className="text-xs sm:text-sm font-bold text-gray-900 mt-0.5 tabular-nums">
+                    {avg} tes / {unitLabel}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-[11px] font-medium text-gray-400">
+                    {isMonthly ? "Bulan Aktif" : "Hari Aktif"}
+                  </p>
+                  <p className="text-xs sm:text-sm font-bold text-gray-900 mt-0.5 tabular-nums">
+                    {activeCount} dari {trendItems.length} {unitLabel}
+                  </p>
+                </div>
+              </div>
+            );
+          })()}
         </div>
 
-        {isLoading ? (
-          <div className="h-44 rounded-xl bg-gray-50 animate-pulse" />
-        ) : trendItems.length === 0 || trendItems.every((t) => t.total === 0) ? (
-          <div className="h-36 flex items-center justify-center text-xs text-gray-400 bg-gray-50/70 rounded-xl">
-            Belum ada pengerjaan psikotes gratis pada rentang tanggal ini.
+        <div className="bg-white rounded-2xl border border-gray-200/90 p-5 shadow-2xs">
+          <div className="mb-4">
+            <h3 className="text-sm font-bold text-gray-900">Proporsi per Paket</h3>
+            <p className="text-xs text-gray-500 mt-0.5">
+              Perbandingan minat peserta antar paket tes.
+            </p>
           </div>
-        ) : (
-          <div className="overflow-x-auto pb-2">
-            <div
-              className="flex items-end gap-1.5 sm:gap-2 h-44 pt-6"
-              style={{ minWidth: trendItems.length > 16 ? `${trendItems.length * 36}px` : "100%" }}
-            >
-              {trendItems.map((item) => {
-                const heightPct = item.total > 0 ? Math.max(8, Math.round((item.total / maxTrend) * 100)) : 2;
-                return (
-                  <div
-                    key={item.key}
-                    className="group flex-1 flex flex-col items-center justify-end h-full min-w-[24px]"
-                  >
-                    <span className="text-[10px] font-semibold text-gray-600 mb-1 opacity-0 group-hover:opacity-100 transition-opacity tabular-nums">
-                      {item.total}
-                    </span>
-                    <div
-                      title={`${item.label}: ${item.total} pengerjaan`}
-                      className={`w-full max-w-[32px] rounded-t-md transition-all ${
-                        item.total > 0
-                          ? "bg-[#561269]/85 group-hover:bg-[#561269]"
-                          : "bg-gray-100"
-                      }`}
-                      style={{ height: `${heightPct}%` }}
-                    />
-                    <span className="text-[10px] text-gray-400 mt-1.5 whitespace-nowrap truncate max-w-[44px]">
-                      {item.label}
-                    </span>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        )}
+          {isLoading ? (
+            <div className="h-56 rounded-xl bg-gray-50 animate-pulse" />
+          ) : (
+            <PaketDonutChart
+              items={data?.per_paket || []}
+              totalAll={data?.summary.total_peserta || 0}
+            />
+          )}
+        </div>
       </div>
 
-      {/* ── 4. Tabel Per Paket & Breakdown Tenant ── */}
-      <div className={`grid grid-cols-1 ${!isBiroContext ? "lg:grid-cols-3" : ""} gap-6`}>
-        {/* Tabel Per Paket + Distribusi Kategori Hasil */}
-        <div className={`bg-white rounded-2xl border border-gray-200 p-5 shadow-2xs ${!isBiroContext ? "lg:col-span-2" : ""}`}>
+      {/* ── 4. Tabel Rekapan Per Paket & Breakdown Tenant ── */}
+      <div className={`grid grid-cols-1 ${!isBiroContext ? "lg:grid-cols-3" : ""} gap-5`}>
+        <div className={`bg-white rounded-2xl border border-gray-200/90 p-5 shadow-2xs ${!isBiroContext ? "lg:col-span-2" : ""}`}>
           <div className="mb-4">
-            <h3 className="text-sm font-bold text-gray-900">Rekapan per Paket Psikotes</h3>
+            <h3 className="text-sm font-bold text-gray-900">Rincian per Paket Psikotes</h3>
             <p className="text-xs text-gray-500 mt-0.5">
-              Klik baris paket untuk melihat distribusi kategori hasil (agregat anonim).
+              Klik baris paket untuk melihat distribusi kategori hasil secara anonim.
             </p>
           </div>
 
@@ -403,7 +735,6 @@ export default function TabPsikotesGratis({ isBiroContext = false }: TabPsikotes
                   <tr className="border-b border-gray-100 text-[11px] font-semibold text-gray-400 uppercase tracking-wider">
                     <th className="py-2.5 pr-3">Paket Psikotes</th>
                     <th className="py-2.5 px-3 text-right">Peserta</th>
-                    <th className="py-2.5 px-3 w-40">Proporsi</th>
                     <th className="py-2.5 pl-3">Kategori Terbanyak</th>
                   </tr>
                 </thead>
@@ -431,40 +762,33 @@ export default function TabPsikotesGratis({ isBiroContext = false }: TabPsikotes
                           <td className="py-3 px-3 text-right font-bold text-[#561269] tabular-nums">
                             {item.total}
                           </td>
-                          <td className="py-3 px-3">
-                            <div className="flex items-center gap-2">
-                              <div className="flex-1 h-1.5 bg-gray-100 rounded-full overflow-hidden">
-                                <div
-                                  className="h-full bg-[#561269] rounded-full"
-                                  style={{ width: `${item.percentage}%` }}
-                                />
-                              </div>
-                              <span className="text-xs text-gray-500 tabular-nums w-11 text-right">
-                                {item.percentage}%
-                              </span>
-                            </div>
-                          </td>
                           <td className="py-3 pl-3 text-xs text-gray-600">
                             {item.top_kategori || "-"}
                           </td>
                         </tr>
                         {isExpanded && (
-                          <tr key={`${item.id_paket}-dist`} className="bg-gray-50/60">
-                            <td colSpan={4} className="px-6 py-3">
-                              <p className="text-[11px] font-semibold text-gray-500 mb-2">
+                          <tr key={`${item.id_paket}-dist`} className="bg-gray-50/70">
+                            <td colSpan={3} className="px-6 py-3.5">
+                              <p className="text-[11px] font-semibold text-gray-500 mb-2.5">
                                 Distribusi Kategori Hasil — {item.judul}
                               </p>
-                              <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-2">
+                              <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-2.5">
                                 {item.distribusi_hasil.map((dist) => (
-                                  <div key={dist.label} className="flex items-center justify-between text-xs gap-3">
-                                    <span className="text-gray-700 truncate">{dist.label}</span>
-                                    <div className="flex items-center gap-2 shrink-0">
-                                      <span className="font-semibold text-gray-900 tabular-nums">
-                                        {dist.total}
+                                  <div key={dist.label} className="space-y-1">
+                                    <div className="flex items-center justify-between text-xs gap-3">
+                                      <span className="text-gray-700 truncate">{dist.label}</span>
+                                      <span className="font-semibold text-gray-900 tabular-nums shrink-0">
+                                        {dist.total}{" "}
+                                        <span className="font-normal text-gray-400">
+                                          ({dist.percentage}%)
+                                        </span>
                                       </span>
-                                      <span className="text-gray-400 tabular-nums w-11 text-right">
-                                        ({dist.percentage}%)
-                                      </span>
+                                    </div>
+                                    <div className="w-full h-1 bg-gray-200/80 rounded-full overflow-hidden">
+                                      <div
+                                        className="h-full bg-[#561269]/75 rounded-full"
+                                        style={{ width: `${dist.percentage}%` }}
+                                      />
                                     </div>
                                   </div>
                                 ))}
@@ -483,11 +807,11 @@ export default function TabPsikotesGratis({ isBiroContext = false }: TabPsikotes
 
         {/* Breakdown Per Tenant (Khusus Admin Utama) */}
         {!isBiroContext && (
-          <div className="bg-white rounded-2xl border border-gray-200 p-5 shadow-2xs">
+          <div className="bg-white rounded-2xl border border-gray-200/90 p-5 shadow-2xs">
             <div className="mb-4">
               <h3 className="text-sm font-bold text-gray-900">Rekapan per Tenant</h3>
               <p className="text-xs text-gray-500 mt-0.5">
-                Perbandingan pengerjaan dari Pusat dan seluruh Mitra Biro pada periode ini.
+                Perbandingan pengerjaan dari Pusat dan seluruh Mitra Biro.
               </p>
             </div>
 
