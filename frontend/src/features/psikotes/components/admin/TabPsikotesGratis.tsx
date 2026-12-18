@@ -637,57 +637,18 @@ export default function TabPsikotesGratis({ isBiroContext = false }: TabPsikotes
 
       {/* ── 3. Grafik Tren (Area Chart) & Proporsi Paket (Donut Chart) ── */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
-        <div className="lg:col-span-2 bg-white rounded-2xl border border-gray-200/90 p-5 shadow-2xs flex flex-col justify-between gap-4">
-          <div>
-            <div className="mb-4">
-              <h3 className="text-sm font-bold text-gray-900">Tren Pengerjaan Tes Gratis</h3>
-              <p className="text-xs text-gray-500 mt-0.5">
-                Aktivitas pengerjaan harian atau bulanan sepanjang periode terpilih.
-              </p>
-            </div>
-            {isLoading ? (
-              <div className="h-64 rounded-xl bg-gray-50 animate-pulse" />
-            ) : (
-              <TrendAreaChart items={trendItems} />
-            )}
+        <div className="lg:col-span-2 bg-white rounded-2xl border border-gray-200/90 p-5 shadow-2xs">
+          <div className="mb-4">
+            <h3 className="text-sm font-bold text-gray-900">Tren Pengerjaan Tes Gratis</h3>
+            <p className="text-xs text-gray-500 mt-0.5">
+              Aktivitas pengerjaan harian atau bulanan sepanjang periode terpilih.
+            </p>
           </div>
-
-          {!isLoading && trendItems.length > 0 && (() => {
-            const totalSum = trendItems.reduce((sum, i) => sum + i.total, 0);
-            const activeCount = trendItems.filter((i) => i.total > 0).length;
-            const peakItem = trendItems.reduce(
-              (best, cur) => (cur.total > best.total ? cur : best),
-              trendItems[0]
-            );
-            const avg = (totalSum / trendItems.length).toFixed(1);
-            const isMonthly = trendItems[0]?.key.length === 7;
-            const unitLabel = isMonthly ? "bulan" : "hari";
-
-            return (
-              <div className="grid grid-cols-3 gap-3 pt-3.5 border-t border-gray-100">
-                <div>
-                  <p className="text-[11px] font-medium text-gray-400">Puncak Pengerjaan</p>
-                  <p className="text-xs sm:text-sm font-bold text-gray-900 mt-0.5 tabular-nums">
-                    {peakItem.total > 0 ? `${peakItem.label} (${peakItem.total} tes)` : "—"}
-                  </p>
-                </div>
-                <div>
-                  <p className="text-[11px] font-medium text-gray-400">Rata-rata</p>
-                  <p className="text-xs sm:text-sm font-bold text-gray-900 mt-0.5 tabular-nums">
-                    {avg} tes / {unitLabel}
-                  </p>
-                </div>
-                <div>
-                  <p className="text-[11px] font-medium text-gray-400">
-                    {isMonthly ? "Bulan Aktif" : "Hari Aktif"}
-                  </p>
-                  <p className="text-xs sm:text-sm font-bold text-gray-900 mt-0.5 tabular-nums">
-                    {activeCount} dari {trendItems.length} {unitLabel}
-                  </p>
-                </div>
-              </div>
-            );
-          })()}
+          {isLoading ? (
+            <div className="h-64 rounded-xl bg-gray-50 animate-pulse" />
+          ) : (
+            <TrendAreaChart items={trendItems} />
+          )}
         </div>
 
         <div className="bg-white rounded-2xl border border-gray-200/90 p-5 shadow-2xs">
