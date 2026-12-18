@@ -511,32 +511,25 @@ export default function TabPsikotesGratis({ isBiroContext = false }: TabPsikotes
           </div>
         </div>
 
-        <div className="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-3 pt-3 border-t border-gray-100">
-          {/* Preset Rentang Tanggal (Segmented Control) */}
+        <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 pt-3 border-t border-gray-100">
+          {/* Filter Rentang Tanggal (Dropdown) */}
           <div className="flex flex-wrap items-center gap-2.5">
-            <div className="inline-flex flex-wrap items-center gap-1 p-1 bg-gray-100/90 rounded-xl border border-gray-200/70">
-              {(
-                [
-                  { id: "today", label: "Hari Ini" },
-                  { id: "7d", label: "7 Hari Terakhir" },
-                  { id: "month", label: "Bulan Ini" },
-                  { id: "6m", label: "6 Bulan Terakhir" },
-                  { id: "custom", label: "Custom" },
-                ] as const
-              ).map((opt) => (
-                <button
-                  key={opt.id}
-                  type="button"
-                  onClick={() => handlePresetChange(opt.id)}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
-                    preset === opt.id
-                      ? "bg-white text-[#561269] shadow-xs"
-                      : "text-gray-600 hover:text-gray-900"
-                  }`}
-                >
-                  {opt.label}
-                </button>
-              ))}
+            <div className="flex items-center gap-2">
+              <label htmlFor="filter-periode-gratis" className="text-xs font-medium text-gray-500 shrink-0">
+                Periode:
+              </label>
+              <select
+                id="filter-periode-gratis"
+                value={preset}
+                onChange={(e) => handlePresetChange(e.target.value as DatePreset)}
+                className="px-3 py-1.5 rounded-xl border border-gray-200 bg-white text-xs font-semibold text-gray-700 focus:outline-none focus:border-[#561269] cursor-pointer"
+              >
+                <option value="today">Hari Ini</option>
+                <option value="7d">7 Hari Terakhir</option>
+                <option value="month">Bulan Ini</option>
+                <option value="6m">6 Bulan Terakhir</option>
+                <option value="custom">Custom</option>
+              </select>
             </div>
 
             {preset === "custom" && (
