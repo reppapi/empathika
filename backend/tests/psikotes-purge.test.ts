@@ -1,5 +1,6 @@
 import { describe, it, expect, vi } from 'vitest'
 import { PsikotesRepository } from '../src/modules/psikotes/psikotes.repository'
+import { purgeExpiredPsikotesData } from '../src/modules/psikotes/repositories/retensi-psikotes.helper'
 
 describe('Psikotes Purge & 3-Month Retention Lifecycle', () => {
   it('purgeExpiredPsikotesData: menghapus booking, hasil_tes, peserta_psikotes, jawaban_psikotes untuk data > 90 hari', async () => {
@@ -109,6 +110,39 @@ describe('Psikotes Purge & 3-Month Retention Lifecycle', () => {
     await expect(repo.getHasilByBookingId('b-expired')).rejects.toMatchObject({
       statusCode: 410,
       message: expect.stringContaining('3 bulan'),
+    })
+  })
+
+  it('purgeExpiredPsikotesData: tidak menghapus peserta yang didaftar 30 Des jika jadwal pelaksanaan 2 Jan (lintas semester)', async () => {
+    const mockPrisma: any = {
+      bookingPsikotes: {
+        findMany: vi.fn().mockResolvedValue([
+          {
+            id: 'booking-lintas-semester',
+            createdAt: new Date('2026-12-30T10:00:00.000+07:00'),
+            riwayat_kesehatan: { tanggal_tes: '2027-01-02T09:00:00.000+07:00' },
+            hasil_tes: null,
+          },
+          {
+            id: 'booking-lama-desember',
+            createdAt: new Date('2026-12-15T10:00:00.000+07:00'),
+            riwayat_kesehatan: { tanggal_tes: '2026-12-20T09:00:00.000+07:00' },
+            hasil_tes: null,
+          },
+        ]),
+        deleteMany: vi.fn().mockResolvedValue({ count: 1 }),
+      },
+      hasilTes: { deleteMany: vi.fn().mockResolvedValue({ count: 0 }) },
+      jawabanPsikotes: { deleteMany: vi.fn().mockResolvedValue({ count: 0 }) },
+      $transaction: vi.fn().mockImplementation(async (callback) => callback(mockPrisma)),
+    }
+
+    const jan4Wib = new Date('2027-01-04T10:00:00.000+07:00')
+    const result = await purgeExpiredPsikotesData(mockPrisma, jan4Wib)
+
+    expect(result.deletedCount).toBe(1)
+    expect(mockPrisma.bookingPsikotes.deleteMany).toHaveBeenCalledWith({
+      where: { id: { in: ['booking-lama-desember'] } },
     })
   })
 })

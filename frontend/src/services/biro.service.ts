@@ -204,7 +204,7 @@ export const biroAdminService = {
     api
       .get<{
         success: boolean
-        data: { gallery: string[]; mengenalParagraf1?: string; mengenalParagraf2?: string }
+        data: { gallery: string[]; defaultGallery?: string[]; mengenalParagraf1?: string; mengenalParagraf2?: string }
       }>("/biro/gallery")
       .then((r) => r.data),
 
@@ -218,7 +218,7 @@ export const biroAdminService = {
       .put<{
         success: boolean
         message: string
-        data: { gallery: string[]; mengenalParagraf1?: string; mengenalParagraf2?: string }
+        data: { gallery: string[]; defaultGallery?: string[]; mengenalParagraf1?: string; mengenalParagraf2?: string }
       }>("/biro/gallery", payload)
       .then((r) => r.data),
 }

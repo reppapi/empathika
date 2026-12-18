@@ -51,6 +51,7 @@ export default function ProfilBiroClient() {
   const [isSaving, setIsSaving] = useState(false)
   const [isUploadingLogo, setIsUploadingLogo] = useState(false)
   const [gallerySlots, setGallerySlots] = useState<string[]>(Array(6).fill(""))
+  const [defaultGallerySlots, setDefaultGallerySlots] = useState<string[]>(Array(6).fill(""))
   const [mengenalParagraf1, setMengenalParagraf1] = useState("")
   const [mengenalParagraf2, setMengenalParagraf2] = useState("")
   const [uploadingGalleryIdx, setUploadingGalleryIdx] = useState<number | null>(null)
@@ -117,9 +118,14 @@ export default function ProfilBiroClient() {
         biroAdminService.getMyAccount(),
         biroAdminService.getMyGallery().catch(() => null),
       ])
+      if (galRes?.data?.defaultGallery) {
+        setDefaultGallerySlots(
+          Array.from({ length: 6 }, (_, i) => galRes.data.defaultGallery?.[i] || "")
+        )
+      }
       if (galRes?.data?.gallery) {
         setGallerySlots(
-          Array.from({ length: 6 }, (_, i) => galRes.data.gallery[i] || "")
+          Array.from({ length: 6 }, (_, i) => galRes.data.gallery[i] || galRes.data.defaultGallery?.[i] || "")
         )
       }
       if (galRes?.data) {
@@ -768,19 +774,24 @@ export default function ProfilBiroClient() {
                         {GALLERY_SLOT_RATIOS[idx]}
                       </span>
                     </div>
-                    {slotUrl && (
+                    {defaultGallerySlots[idx] && slotUrl && slotUrl !== defaultGallerySlots[idx] ? (
                       <button
                         type="button"
                         onClick={() =>
-                          setGallerySlots((prev) => prev.map((v, i) => (i === idx ? "" : v)))
+                          setGallerySlots((prev) =>
+                            prev.map((v, i) => (i === idx ? defaultGallerySlots[idx] : v))
+                          )
                         }
-                        className="text-rose-600 hover:text-rose-700 inline-flex items-center gap-1 cursor-pointer shrink-0 font-semibold"
-                        title="Hapus foto slot ini"
+                        className="text-amber-700 hover:text-amber-800 inline-flex items-center gap-1 cursor-pointer shrink-0 font-semibold"
+                        title="Kembalikan ke foto default Empathika Pusat"
                       >
-                        <Trash2 className="w-3 h-3" />
-                        <span>Hapus</span>
+                        <span>Default</span>
                       </button>
-                    )}
+                    ) : slotUrl ? (
+                      <span className="text-[10px] font-medium text-gray-500 shrink-0">
+                        Default Empathika
+                      </span>
+                    ) : null}
                   </div>
 
                   <div className="aspect-[4/3] w-full rounded-lg overflow-hidden bg-white border border-dashed border-gray-300 flex items-center justify-center">
@@ -859,11 +870,21 @@ export default function ProfilBiroClient() {
                 onClick={async () => {
                   setIsSavingGallery(true)
                   try {
-                    await biroAdminService.updateMyGallery({
+                    const updated = await biroAdminService.updateMyGallery({
                       gallery: gallerySlots,
                       mengenalParagraf1,
                       mengenalParagraf2,
                     })
+                    if (updated?.data?.defaultGallery) {
+                      setDefaultGallerySlots(
+                        Array.from({ length: 6 }, (_, i) => updated.data.defaultGallery?.[i] || "")
+                      )
+                    }
+                    if (updated?.data?.gallery) {
+                      setGallerySlots(
+                        Array.from({ length: 6 }, (_, i) => updated.data.gallery[i] || "")
+                      )
+                    }
                     showNotification("Konten Tentang Kami Biro berhasil disimpan!", "success")
                   } catch (err: any) {
                     showNotification(err?.response?.data?.message || "Gagal menyimpan konten Tentang Kami", "error")

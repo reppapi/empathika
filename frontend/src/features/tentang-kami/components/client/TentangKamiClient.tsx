@@ -174,12 +174,16 @@ export default function TentangKamiClient() {
 
   const deskripsi = content.hero.tagline
   const baseGallery = content.hero.gallery || DEFAULT_TENTANG_KAMI.hero.gallery
-  const biroUploadedPhotos = useMemo(
-    () => biroGallery.map((url) => getSafeImageUrl(url)).filter(Boolean),
-    [biroGallery]
+  const resolvedBiroGallery = useMemo(
+    () =>
+      Array.from(
+        { length: 6 },
+        (_, i) => biroGallery[i] || baseGallery[i] || DEFAULT_TENTANG_KAMI.hero.gallery[i] || ""
+      ),
+    [biroGallery, baseGallery]
   )
-  const hasGallery = !isBiro || biroUploadedPhotos.length > 0
-  const gallery = isBiro ? biroGallery : baseGallery
+  const hasGallery = true
+  const gallery = isBiro ? resolvedBiroGallery : baseGallery
 
   const nilaiItems = content.nilai.items?.length === 4 ? content.nilai.items : DEFAULT_TENTANG_KAMI.nilai.items
 
