@@ -1,7 +1,7 @@
 /** Komponen sub-tab Analitik & Rekapan Psikotes Premium pada dashboard admin (Pusat & Tenant). */
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useMemo } from "react";
 import {
   Download,
   RefreshCw,
@@ -11,6 +11,8 @@ import {
   Award,
   Wallet,
   ClipboardCheck,
+  AlertTriangle,
+  X,
 } from "lucide-react";
 import { psikotesService, type RekapPremiumApiResponse } from "@/services/psikotes.service";
 import {
@@ -19,6 +21,7 @@ import {
   csvEscape,
   splitPaketTitleAndCode,
   formatRupiah,
+  getGraceArchiveInfo,
   TrendAreaChart,
   PaketDonutChart,
   TenantHorizontalBarChart,
@@ -41,6 +44,25 @@ export default function TabPsikotesPremiumAnalitik({
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [expandedPaketId, setExpandedPaketId] = useState<string | null>(null);
+  const [isDownloadingArchive, setIsDownloadingArchive] = useState<boolean>(false);
+
+  const isPreviewGrace =
+    typeof window !== "undefined" &&
+    new URLSearchParams(window.location.search).get("preview_grace") === "1";
+
+  const graceArchiveInfo = useMemo(
+    () => getGraceArchiveInfo(isPreviewGrace),
+    [isPreviewGrace]
+  );
+
+  const [archiveBannerDismissed, setArchiveBannerDismissed] = useState<boolean>(() => {
+    if (typeof window === "undefined" || !graceArchiveInfo || isPreviewGrace) return false;
+    return (
+      localStorage.getItem(
+        `empathika_psikotes_premium_analitik_archive_${graceArchiveInfo.periodKey}`
+      ) === "1"
+    );
+  });
 
   const fetchRekap = useCallback(async () => {
     setIsLoading(true);
@@ -79,21 +101,19 @@ export default function TabPsikotesPremiumAnalitik({
     }
   };
 
-  const handleExportCsv = () => {
-    if (!data) return;
-
+  const buildAndDownloadCsv = (targetData: RekapPremiumApiResponse, filename: string) => {
     const rows: string[] = [];
     rows.push("REKAPAN PSIKOTES PREMIUM EMPATHIKA");
-    rows.push(`Periode,${csvEscape(data.period.start_date)} s/d ${csvEscape(data.period.end_date)}`);
-    rows.push(`Total Peserta,${data.summary.total_peserta}`);
-    rows.push(`Total Pemasukan (PAID),${data.summary.total_pemasukan}`);
-    rows.push(`Belum Mulai,${data.summary.total_belum_mulai}`);
-    rows.push(`Sedang Direview,${data.summary.total_direview}`);
-    rows.push(`Selesai,${data.summary.total_selesai}`);
+    rows.push(`Periode,${csvEscape(targetData.period.start_date)} s/d ${csvEscape(targetData.period.end_date)}`);
+    rows.push(`Total Peserta,${targetData.summary.total_peserta}`);
+    rows.push(`Total Pemasukan (PAID),${targetData.summary.total_pemasukan}`);
+    rows.push(`Belum Mulai,${targetData.summary.total_belum_mulai}`);
+    rows.push(`Sedang Direview,${targetData.summary.total_direview}`);
+    rows.push(`Selesai,${targetData.summary.total_selesai}`);
     rows.push(
       `Paket Terlaris,${csvEscape(
-        data.summary.paket_terpopuler
-          ? `${data.summary.paket_terpopuler.judul} (${data.summary.paket_terpopuler.total})`
+        targetData.summary.paket_terpopuler
+          ? `${targetData.summary.paket_terpopuler.judul} (${targetData.summary.paket_terpopuler.total})`
           : "-"
       )}`
     );
@@ -101,7 +121,7 @@ export default function TabPsikotesPremiumAnalitik({
 
     rows.push("REKAPAN PER PAKET PREMIUM");
     rows.push("No,Nama Paket,Jumlah Peserta,Persentase (%),Belum Mulai,Sedang Direview,Selesai,Pemasukan (Rp)");
-    data.per_paket.forEach((p, idx) => {
+    targetData.per_paket.forEach((p, idx) => {
       rows.push(
         [
           idx + 1,
@@ -116,11 +136,11 @@ export default function TabPsikotesPremiumAnalitik({
       );
     });
 
-    if (!isBiroContext && data.per_tenant.length > 0) {
+    if (!isBiroContext && targetData.per_tenant.length > 0) {
       rows.push("");
       rows.push("REKAPAN PER TENANT");
       rows.push("No,Tenant,Jumlah Peserta,Persentase (%),Pemasukan (Rp)");
-      data.per_tenant.forEach((t, idx) => {
+      targetData.per_tenant.forEach((t, idx) => {
         rows.push([idx + 1, csvEscape(t.nama), t.total, t.percentage, t.pemasukan].join(","));
       });
     }
@@ -129,11 +149,48 @@ export default function TabPsikotesPremiumAnalitik({
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
-    link.setAttribute("download", `rekap-psikotes-premium-${data.period.start_date}_${data.period.end_date}.csv`);
+    link.setAttribute("download", filename);
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
     URL.revokeObjectURL(url);
+  };
+
+  const handleExportCsv = () => {
+    if (!data) return;
+    buildAndDownloadCsv(
+      data,
+      `rekap-psikotes-premium-${data.period.start_date}_${data.period.end_date}.csv`
+    );
+  };
+
+  const handleDownloadGraceArchive = async () => {
+    if (!graceArchiveInfo) return;
+    setIsDownloadingArchive(true);
+    try {
+      const res = await psikotesService.getRekapPremium({
+        start_date: graceArchiveInfo.startDate,
+        end_date: graceArchiveInfo.endDate,
+        ...(isBiroContext ? {} : { id_biro: "ALL" }),
+      });
+      if (res?.success && res.data) {
+        buildAndDownloadCsv(
+          res.data,
+          `arsip-analitik-psikotes-premium-${graceArchiveInfo.periodKey}.csv`
+        );
+      }
+      if (typeof window !== "undefined" && !isPreviewGrace) {
+        localStorage.setItem(
+          `empathika_psikotes_premium_analitik_archive_${graceArchiveInfo.periodKey}`,
+          "1"
+        );
+      }
+      setArchiveBannerDismissed(true);
+    } catch (err) {
+      console.error("Gagal mengunduh arsip analitik psikotes premium:", err);
+    } finally {
+      setIsDownloadingArchive(false);
+    }
   };
 
   const trendItems = data?.trend || [];
@@ -150,7 +207,7 @@ export default function TabPsikotesPremiumAnalitik({
             <p className="text-xs text-gray-500 mt-0.5">
               {isBiroContext
                 ? "Ringkasan peserta, status pengerjaan, dan pemasukan psikotes berbayar pada tenant Anda."
-                : "Ringkasan peserta, status pengerjaan, dan pemasukan psikotes berbayar dari Pusat dan Mitra Biro."}
+                : "Ringkasan peserta, status pengerjaan, dan pemasukan psikotes berbayar dari Pusat dan Mitra Tenant."}
             </p>
           </div>
 
@@ -238,6 +295,39 @@ export default function TabPsikotesPremiumAnalitik({
           )}
         </div>
       </div>
+
+      {graceArchiveInfo && !archiveBannerDismissed && (
+        <div className="p-3.5 rounded-xl bg-amber-50 border border-amber-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-start sm:items-center gap-2.5 text-amber-900">
+            <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5 sm:mt-0" />
+            <p className="text-xs font-medium">
+              Data analitik psikotes premium periode{" "}
+              <span className="font-bold">{graceArchiveInfo.periodLabel}</span> akan dihapus
+              otomatis mulai{" "}
+              <span className="font-bold">{graceArchiveInfo.purgeDateLabel}</span>.
+            </p>
+          </div>
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              disabled={isDownloadingArchive}
+              onClick={handleDownloadGraceArchive}
+              className="inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 disabled:opacity-60 text-white text-xs font-bold transition shadow-2xs cursor-pointer"
+            >
+              <Download className="w-3.5 h-3.5" />
+              <span>{isDownloadingArchive ? "Mengunduh..." : "Download CSV Arsip"}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setArchiveBannerDismissed(true)}
+              aria-label="Tutup pengingat"
+              className="p-1.5 rounded-lg text-amber-700 hover:bg-amber-100 transition cursor-pointer"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+        </div>
+      )}
 
       {errorMessage && (
         <div className="bg-red-50 border border-red-200 text-red-700 text-xs sm:text-sm rounded-2xl px-4 py-3">
@@ -469,7 +559,7 @@ export default function TabPsikotesPremiumAnalitik({
               <div>
                 <h3 className="text-sm font-bold text-gray-900">Rekapan per Tenant</h3>
                 <p className="text-xs text-gray-500 mt-0.5">
-                  Perbandingan peserta psikotes premium dari Empathika Pusat dan seluruh Mitra Biro.
+                  Perbandingan peserta psikotes premium dari Empathika Pusat dan seluruh Mitra Tenant.
                 </p>
               </div>
               <div className="flex items-center gap-4 text-[11px] text-gray-500 shrink-0">
@@ -479,7 +569,7 @@ export default function TabPsikotesPremiumAnalitik({
                 </span>
                 <span className="inline-flex items-center gap-1.5">
                   <span className="w-2.5 h-2.5 rounded-sm bg-[#EAB308]" />
-                  Mitra Biro
+                  Mitra Tenant
                 </span>
               </div>
             </div>

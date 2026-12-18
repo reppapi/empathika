@@ -81,6 +81,52 @@ export function formatRupiah(nominal: number): string {
   }).format(nominal);
 }
 
+export interface GraceArchiveInfo {
+  periodKey: string;
+  periodLabel: string;
+  purgeDateLabel: string;
+  startDate: string;
+  endDate: string;
+  startMs: number;
+  endMs: number;
+}
+
+/** Menghitung info masa tenggang 3 hari (1–3 Jan & 1–3 Jul WIB). Mode preview_grace=1 mensimulasikan masa tenggang. */
+export function getGraceArchiveInfo(previewMode: boolean = false): GraceArchiveInfo | null {
+  const wibMs = Date.now() + 7 * 60 * 60 * 1000;
+  const wib = new Date(wibMs);
+  const year = wib.getUTCFullYear();
+  const month = wib.getUTCMonth() + 1;
+  const day = wib.getUTCDate();
+
+  if (previewMode || (month === 1 && day <= 3)) {
+    const targetYear = previewMode && month >= 7 ? year + 1 : year;
+    return {
+      periodKey: `${targetYear - 1}-S2`,
+      periodLabel: `Juli – Desember ${targetYear - 1}`,
+      purgeDateLabel: `4 Januari ${targetYear}`,
+      startDate: `${targetYear - 1}-07-01`,
+      endDate: `${targetYear - 1}-12-31`,
+      startMs: new Date(`${targetYear - 1}-07-01T00:00:00.000+07:00`).getTime(),
+      endMs: new Date(`${targetYear}-01-01T00:00:00.000+07:00`).getTime(),
+    };
+  }
+
+  if (month === 7 && day <= 3) {
+    return {
+      periodKey: `${year}-S1`,
+      periodLabel: `Januari – Juni ${year}`,
+      purgeDateLabel: `4 Juli ${year}`,
+      startDate: `${year}-01-01`,
+      endDate: `${year}-06-30`,
+      startMs: new Date(`${year}-01-01T00:00:00.000+07:00`).getTime(),
+      endMs: new Date(`${year}-07-01T00:00:00.000+07:00`).getTime(),
+    };
+  }
+
+  return null;
+}
+
 /** Grafik Area/Line SVG responsif dengan gridline, sumbu Y, dan tooltip interaktif. */
 export function TrendAreaChart({
   items,

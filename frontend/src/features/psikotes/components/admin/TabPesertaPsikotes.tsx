@@ -95,7 +95,7 @@ export default function TabPesertaPsikotes({
         setBiroOptions(
           raw.map((b: any) => ({
             id: String(b.biro?.id || b.id_biro || b.id),
-            nama: b.biro?.nama_biro || b.nama_biro || b.nama || "Biro",
+            nama: b.biro?.nama_biro || b.nama_biro || b.nama || "Tenant",
           }))
         );
       })
@@ -392,6 +392,10 @@ export default function TabPesertaPsikotes({
   };
 
   // Info periode arsip 6 bulanan saat masa tenggang 3 hari (1–3 Jan & 1–3 Jul WIB)
+  const isPreviewGrace =
+    typeof window !== "undefined" &&
+    new URLSearchParams(window.location.search).get("preview_grace") === "1";
+
   const graceArchiveInfo = useMemo(() => {
     const wibMs = Date.now() + 7 * 60 * 60 * 1000;
     const wib = new Date(wibMs);
@@ -399,13 +403,14 @@ export default function TabPesertaPsikotes({
     const month = wib.getUTCMonth() + 1;
     const day = wib.getUTCDate();
 
-    if (month === 1 && day <= 3) {
+    if (isPreviewGrace || (month === 1 && day <= 3)) {
+      const targetYear = isPreviewGrace && month >= 7 ? year + 1 : year;
       return {
-        periodKey: `${year - 1}-S2`,
-        periodLabel: `Juli – Desember ${year - 1}`,
-        purgeDateLabel: `4 Januari ${year}`,
-        startMs: new Date(`${year - 1}-07-01T00:00:00.000+07:00`).getTime(),
-        endMs: new Date(`${year}-01-01T00:00:00.000+07:00`).getTime(),
+        periodKey: `${targetYear - 1}-S2`,
+        periodLabel: `Juli – Desember ${targetYear - 1}`,
+        purgeDateLabel: `4 Januari ${targetYear}`,
+        startMs: new Date(`${targetYear - 1}-07-01T00:00:00.000+07:00`).getTime(),
+        endMs: new Date(`${targetYear}-01-01T00:00:00.000+07:00`).getTime(),
       };
     }
 
@@ -420,17 +425,17 @@ export default function TabPesertaPsikotes({
     }
 
     return null;
-  }, []);
+  }, [isPreviewGrace]);
 
   const [archiveBannerDismissed, setArchiveBannerDismissed] = useState<boolean>(() => {
-    if (typeof window === "undefined" || !graceArchiveInfo) return false;
+    if (typeof window === "undefined" || !graceArchiveInfo || isPreviewGrace) return false;
     return localStorage.getItem(`empathika_psikotes_archive_exported_${graceArchiveInfo.periodKey}`) === "1";
   });
 
   // Data peserta berbayar/premium periode sebelumnya yang akan dihapus otomatis setelah masa tenggang 3 hari
   const expiringSoonPeserta = useMemo(() => {
     if (!graceArchiveInfo) return [];
-    return pesertaList.filter((p) => {
+    const filtered = pesertaList.filter((p) => {
       const isBerbayar = p.jenisAkses === "Berbayar" && p.nama !== "Tamu Anonim";
       if (!isBerbayar) return false;
       if (isBiroContext && (!p.is_biro || p.namaBiro === "Empathika (Pusat)")) {
@@ -442,7 +447,11 @@ export default function TabPesertaPsikotes({
       if (isNaN(t)) return false;
       return t >= graceArchiveInfo.startMs && t < graceArchiveInfo.endMs;
     });
-  }, [pesertaList, isBiroContext, graceArchiveInfo]);
+    if (isPreviewGrace && filtered.length === 0) {
+      return pesertaList.filter((p) => p.jenisAkses === "Berbayar" && p.nama !== "Tamu Anonim");
+    }
+    return filtered;
+  }, [pesertaList, isBiroContext, graceArchiveInfo, isPreviewGrace]);
 
   const handleExportCsv = (rows: AdminPsikotesPeserta[], filenamePrefix: string) => {
     if (!rows.length) return;
@@ -463,7 +472,7 @@ export default function TabPesertaPsikotes({
       "Nominal",
       "Metode Pembayaran",
       "Psikolog",
-      "Asal Biro",
+      "Asal Tenant",
       "Catatan",
     ];
     const csvRows = rows.map((p, idx) => {
@@ -1024,14 +1033,14 @@ export default function TabPesertaPsikotes({
                 <div>
                   <label className="flex items-center gap-1.5 text-xs font-bold text-gray-800 mb-1.5">
                     <User className="w-3.5 h-3.5 text-[#561269]" />
-                    <span>Asal Biro (Opsional)</span>
+                    <span>Asal Tenant (Opsional)</span>
                   </label>
                   <select
                     value={formAsalBiro}
                     onChange={(e) => setFormAsalBiro(e.target.value)}
                     className="w-full px-3.5 py-2.5 rounded-2xl border border-gray-200 text-xs sm:text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#561269]/20"
                   >
-                    <option value="">-- Pilih Biro --</option>
+                    <option value="">-- Pilih Tenant --</option>
                     {biroOptions.map((b) => (
                       <option key={b.id} value={b.id}>
                         {b.nama}

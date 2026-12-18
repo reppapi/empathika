@@ -29,7 +29,7 @@ interface SidebarBiroProps {
 export function SidebarBiro({
   isOpen,
   onClose,
-  biroName = "Biro Mitra Empathika",
+  biroName = "Tenant Mitra Empathika",
   biroColor = "#561269",
   biroLogo,
 }: SidebarBiroProps) {
@@ -80,10 +80,10 @@ export function SidebarBiro({
             </div>
             <div className="flex flex-col min-w-0">
               <span className="text-[18px] font-extrabold tracking-wide text-white uppercase truncate">
-                {isMounted && biroName ? biroName : "Biro Mitra"}
+                {isMounted && biroName ? biroName : "Tenant Mitra"}
               </span>
               <span className="text-[11px] font-medium text-white/70 -mt-0.5 truncate">
-                Portal Admin Biro
+                Portal Admin Tenant
               </span>
             </div>
           </Link>
