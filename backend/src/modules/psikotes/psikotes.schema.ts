@@ -115,6 +115,14 @@ export const pesertaQuerySchema = z.object({
 
 export type PesertaQueryInput = z.infer<typeof pesertaQuerySchema>
 
+export const rekapGratisQuerySchema = z.object({
+  start_date: z.string().optional(),
+  end_date: z.string().optional(),
+  id_biro: z.string().optional(),
+})
+
+export type RekapGratisQueryInput = z.infer<typeof rekapGratisQuerySchema>
+
 // ── 7. Booking & Pembayaran Paket Psikotes Berbayar ──
 export const createBookingPsikotesSchema = z
   .object({

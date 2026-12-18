@@ -10,6 +10,7 @@ import type {
   PsikotesQueryInput,
   SubmitPsikotesInput,
   PesertaQueryInput,
+  RekapGratisQueryInput,
   CreateBookingPsikotesInput,
   ReviewPsikotesQueryInput,
   SubmitReviewPsikotesInput,
@@ -21,6 +22,7 @@ import {
   PsikotesPengerjaanRepository,
   PsikotesBookingRepository,
   PsikotesPesertaRepository,
+  PsikotesGratisRekapRepository,
 } from './repositories'
 
 // Re-export helper penentuan kategori usia peserta dan fungsi retensi
@@ -31,12 +33,14 @@ export class PsikotesRepository {
   private pengerjaanRepo: PsikotesPengerjaanRepository
   private bookingRepo: PsikotesBookingRepository
   private pesertaRepo: PsikotesPesertaRepository
+  private rekapGratisRepo: PsikotesGratisRekapRepository
 
   constructor(prisma: PrismaClient) {
     this.paketRepo = new PsikotesPaketRepository(prisma)
     this.pengerjaanRepo = new PsikotesPengerjaanRepository(prisma)
     this.bookingRepo = new PsikotesBookingRepository(prisma)
     this.pesertaRepo = new PsikotesPesertaRepository(prisma)
+    this.rekapGratisRepo = new PsikotesGratisRekapRepository(prisma)
   }
 
   // ── 1. Domain Paket & Soal Psikotes ──────────────────────────────────────────
@@ -108,6 +112,11 @@ export class PsikotesRepository {
   async findPeserta(params?: PesertaQueryInput) {
     this.purgeExpiredPsikotesData().catch(() => {})
     return this.pesertaRepo.findPeserta(params)
+  }
+
+  async getRekapGratis(params: RekapGratisQueryInput & { isAdmin?: boolean }) {
+    this.purgeExpiredPsikotesData().catch(() => {})
+    return this.rekapGratisRepo.getRekapGratis(params)
   }
 
   async cleanupOldAnonymousGuests(daysOld: number = 60) {

@@ -10,6 +10,7 @@ import {
   psikotesQuerySchema,
   submitPsikotesSchema,
   pesertaQuerySchema,
+  rekapGratisQuerySchema,
   createBookingPsikotesSchema,
   reviewPsikotesQuerySchema,
   submitReviewPsikotesSchema,
@@ -61,6 +62,18 @@ export default async function psikotesRoutes(fastify: FastifyInstance) {
       querystring: pesertaQuerySchema,
     },
     handler: controller.getPeserta,
+  })
+
+  // 1b-2. Admin & Biro: Ambil rekapan & analitik psikotes gratis
+  fastify.get('/rekap-gratis', {
+    preHandler: [adminOrBiroGuard],
+    schema: {
+      tags: ['Psikotes'],
+      summary: 'Mendapatkan rekapan dan analitik pengerjaan psikotes gratis',
+      security: [{ bearerAuth: [] }],
+      querystring: rekapGratisQuerySchema,
+    },
+    handler: controller.getRekapGratis,
   })
 
   // 1c. Admin: Pembersihan data pengerjaan tamu anonim lama (Retention Maintenance)
