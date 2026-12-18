@@ -695,62 +695,74 @@ export default function TabPsikotesGratis({ isBiroContext = false }: TabPsikotes
                 <thead>
                   <tr className="border-b border-gray-100 text-[11px] font-semibold text-gray-400 uppercase tracking-wider">
                     <th className="py-2.5 pr-3">Paket Psikotes</th>
-                    <th className="py-2.5 px-3 text-right">Peserta</th>
-                    <th className="py-2.5 pl-3">Kategori Terbanyak</th>
+                    <th className="py-2.5 px-3">Kategori Terbanyak</th>
+                    <th className="py-2.5 pl-3 text-right">Pengerjaan</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-100 text-xs sm:text-sm">
                   {data.per_paket.map((item) => {
                     const isExpanded = expandedPaketId === item.id_paket;
+                    const { main, code } = splitPaketTitleAndCode(item.judul);
                     return (
                       <Fragment key={item.id_paket}>
                         <tr
                           onClick={() =>
                             setExpandedPaketId(isExpanded ? null : item.id_paket)
                           }
-                          className="hover:bg-gray-50/80 transition-colors cursor-pointer"
+                          className={`transition-colors cursor-pointer ${
+                            isExpanded ? "bg-purple-50/40" : "hover:bg-gray-50/80"
+                          }`}
                         >
-                          <td className="py-3 pr-3 font-semibold text-gray-900">
-                            <div className="flex items-center gap-2">
+                          <td className="py-3.5 pr-3">
+                            <div className="flex items-center gap-2.5">
                               {isExpanded ? (
-                                <ChevronDown className="w-4 h-4 text-gray-400 shrink-0" />
+                                <ChevronDown className="w-4 h-4 text-[#561269] shrink-0" />
                               ) : (
                                 <ChevronRight className="w-4 h-4 text-gray-400 shrink-0" />
                               )}
-                              <span>{item.judul}</span>
+                              <div className="min-w-0">
+                                <span className="font-semibold text-gray-900">{main}</span>
+                                {code && (
+                                  <span className="ml-1.5 text-xs font-medium text-gray-400">
+                                    {code}
+                                  </span>
+                                )}
+                              </div>
                             </div>
                           </td>
-                          <td className="py-3 px-3 text-right font-bold text-[#561269] tabular-nums">
-                            {item.total}
+                          <td
+                            className="py-3.5 px-3 text-xs text-gray-600 max-w-[240px]"
+                            title={item.top_kategori || undefined}
+                          >
+                            <span className="block truncate">{item.top_kategori || "-"}</span>
                           </td>
-                          <td className="py-3 pl-3 text-xs text-gray-600">
-                            {item.top_kategori || "-"}
+                          <td className="py-3.5 pl-3 text-right whitespace-nowrap">
+                            <span className="font-bold text-[#561269] tabular-nums">
+                              {item.total}
+                            </span>
+                            <span className="ml-1 text-[11px] font-normal text-gray-400">
+                              kali
+                            </span>
                           </td>
                         </tr>
                         {isExpanded && (
-                          <tr key={`${item.id_paket}-dist`} className="bg-gray-50/70">
-                            <td colSpan={3} className="px-6 py-3.5">
-                              <p className="text-[11px] font-semibold text-gray-500 mb-2.5">
+                          <tr key={`${item.id_paket}-dist`} className="bg-purple-50/25">
+                            <td colSpan={3} className="px-6 py-4">
+                              <p className="text-[11px] font-semibold text-gray-500 mb-3">
                                 Distribusi Kategori Hasil — {item.judul}
                               </p>
-                              <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-2.5">
+                              <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-2">
                                 {item.distribusi_hasil.map((dist) => (
-                                  <div key={dist.label} className="space-y-1">
-                                    <div className="flex items-center justify-between text-xs gap-3">
-                                      <span className="text-gray-700 truncate">{dist.label}</span>
-                                      <span className="font-semibold text-gray-900 tabular-nums shrink-0">
-                                        {dist.total}{" "}
-                                        <span className="font-normal text-gray-400">
-                                          ({dist.percentage}%)
-                                        </span>
-                                      </span>
-                                    </div>
-                                    <div className="w-full h-1 bg-gray-200/80 rounded-full overflow-hidden">
-                                      <div
-                                        className="h-full bg-[#561269]/75 rounded-full"
-                                        style={{ width: `${dist.percentage}%` }}
-                                      />
-                                    </div>
+                                  <div
+                                    key={dist.label}
+                                    className="flex items-center justify-between text-xs gap-3 py-1.5 px-3 rounded-lg bg-white border border-gray-200/70"
+                                  >
+                                    <span className="text-gray-700 truncate" title={dist.label}>
+                                      {dist.label}
+                                    </span>
+                                    <span className="font-bold text-[#561269] tabular-nums shrink-0">
+                                      {dist.total}
+                                    </span>
                                   </div>
                                 ))}
                               </div>
