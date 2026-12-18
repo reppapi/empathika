@@ -1,7 +1,7 @@
 /** Komponen tab Rekapan & Analitik Psikotes Gratis pada dashboard admin (Pusat & Tenant). */
 "use client";
 
-import { useState, useEffect, useCallback, Fragment } from "react";
+import { useState, useEffect, useCallback } from "react";
 import {
   Download,
   RefreshCw,
@@ -71,7 +71,10 @@ function formatReadableDate(dateStr: string): string {
 }
 
 function csvEscape(value: string | number | null | undefined): string {
-  const str = String(value ?? "");
+  let str = String(value ?? "");
+  if (/^[=+\-@\t\r]/.test(str)) {
+    str = `'${str}`;
+  }
   if (str.includes(",") || str.includes('"') || str.includes("\n")) {
     return `"${str.replace(/"/g, '""')}"`;
   }
@@ -669,9 +672,9 @@ export default function TabPsikotesGratis({ isBiroContext = false }: TabPsikotes
         </div>
       </div>
 
-      {/* ── 4. Tabel Rekapan Per Paket & Breakdown Tenant ── */}
-      <div className={`grid grid-cols-1 ${!isBiroContext ? "lg:grid-cols-3" : ""} gap-5`}>
-        <div className={`bg-white rounded-2xl border border-gray-200/90 p-5 shadow-2xs ${!isBiroContext ? "lg:col-span-2" : ""}`}>
+      {/* ── 4. Rincian Per Paket & Rekapan Per Tenant (Full-Width Stacked, Zero Dead Space) ── */}
+      <div className="flex flex-col gap-5">
+        <div className="bg-white rounded-2xl border border-gray-200/90 p-5 shadow-2xs">
           <div className="mb-4">
             <h3 className="text-sm font-bold text-gray-900">Rincian per Paket Psikotes</h3>
             <p className="text-xs text-gray-500 mt-0.5">
@@ -690,90 +693,79 @@ export default function TabPsikotesGratis({ isBiroContext = false }: TabPsikotes
               Belum ada data pengerjaan paket tes gratis pada periode ini.
             </div>
           ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-left border-collapse">
-                <thead>
-                  <tr className="border-b border-gray-100 text-[11px] font-semibold text-gray-400 uppercase tracking-wider">
-                    <th className="py-2.5 pr-3">Paket Psikotes</th>
-                    <th className="py-2.5 px-3">Kategori Terbanyak</th>
-                    <th className="py-2.5 pl-3 text-right">Pengerjaan</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-gray-100 text-xs sm:text-sm">
-                  {data.per_paket.map((item) => {
-                    const isExpanded = expandedPaketId === item.id_paket;
-                    const { main, code } = splitPaketTitleAndCode(item.judul);
-                    return (
-                      <Fragment key={item.id_paket}>
-                        <tr
-                          onClick={() =>
-                            setExpandedPaketId(isExpanded ? null : item.id_paket)
-                          }
-                          className={`transition-colors cursor-pointer ${
-                            isExpanded ? "bg-purple-50/40" : "hover:bg-gray-50/80"
-                          }`}
-                        >
-                          <td className="py-3.5 pr-3">
-                            <div className="flex items-center gap-2.5">
-                              {isExpanded ? (
-                                <ChevronDown className="w-4 h-4 text-[#561269] shrink-0" />
-                              ) : (
-                                <ChevronRight className="w-4 h-4 text-gray-400 shrink-0" />
-                              )}
-                              <div className="min-w-0">
-                                <span className="font-semibold text-gray-900">{main}</span>
-                                {code && (
-                                  <span className="ml-1.5 text-xs font-medium text-gray-400">
-                                    {code}
-                                  </span>
-                                )}
-                              </div>
-                            </div>
-                          </td>
-                          <td
-                            className="py-3.5 px-3 text-xs text-gray-600 max-w-[240px]"
-                            title={item.top_kategori || undefined}
-                          >
-                            <span className="block truncate">{item.top_kategori || "-"}</span>
-                          </td>
-                          <td className="py-3.5 pl-3 text-right whitespace-nowrap">
-                            <span className="font-bold text-[#561269] tabular-nums">
-                              {item.total}
-                            </span>
-                            <span className="ml-1 text-[11px] font-normal text-gray-400">
-                              kali
-                            </span>
-                          </td>
-                        </tr>
-                        {isExpanded && (
-                          <tr key={`${item.id_paket}-dist`} className="bg-purple-50/25">
-                            <td colSpan={3} className="px-6 py-4">
-                              <p className="text-[11px] font-semibold text-gray-500 mb-3">
-                                Distribusi Kategori Hasil — {item.judul}
-                              </p>
-                              <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-2">
-                                {item.distribusi_hasil.map((dist) => (
-                                  <div
-                                    key={dist.label}
-                                    className="flex items-center justify-between text-xs gap-3 py-1.5 px-3 rounded-lg bg-white border border-gray-200/70"
-                                  >
-                                    <span className="text-gray-700 truncate" title={dist.label}>
-                                      {dist.label}
-                                    </span>
-                                    <span className="font-bold text-[#561269] tabular-nums shrink-0">
-                                      {dist.total}
-                                    </span>
-                                  </div>
-                                ))}
-                              </div>
-                            </td>
-                          </tr>
+            <div
+              className={`divide-y divide-gray-100 ${
+                data.per_paket.length > 7 ? "max-h-[390px] overflow-y-auto pr-1" : ""
+              }`}
+            >
+              {data.per_paket.map((item) => {
+                const isExpanded = expandedPaketId === item.id_paket;
+                const { main, code } = splitPaketTitleAndCode(item.judul);
+                return (
+                  <div key={item.id_paket} className="py-1">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setExpandedPaketId(isExpanded ? null : item.id_paket)
+                      }
+                      className={`w-full flex items-center justify-between gap-4 px-3 py-3 rounded-xl text-left transition-colors cursor-pointer ${
+                        isExpanded ? "bg-purple-50/50" : "hover:bg-gray-50"
+                      }`}
+                    >
+                      <div className="flex items-center gap-3 min-w-0">
+                        {isExpanded ? (
+                          <ChevronDown className="w-4 h-4 text-[#561269] shrink-0" />
+                        ) : (
+                          <ChevronRight className="w-4 h-4 text-gray-400 shrink-0" />
                         )}
-                      </Fragment>
-                    );
-                  })}
-                </tbody>
-              </table>
+                        <div className="min-w-0">
+                          <span className="text-xs sm:text-sm font-semibold text-gray-900">
+                            {main}
+                          </span>
+                          {code && (
+                            <span className="ml-1.5 text-xs font-medium text-gray-400">
+                              {code}
+                            </span>
+                          )}
+                        </div>
+                      </div>
+
+                      <div className="flex items-baseline gap-1 shrink-0">
+                        <span className="text-sm font-extrabold text-[#561269] tabular-nums">
+                          {item.total}
+                        </span>
+                        <span className="text-[11px] font-medium text-gray-400">
+                          kali
+                        </span>
+                      </div>
+                    </button>
+
+                    {isExpanded && (
+                      <div className="mt-1 mb-2 ml-7 mr-2 rounded-xl bg-gray-50/80 border border-gray-100 px-4 py-3 space-y-2">
+                        <p className="text-[11px] font-semibold text-gray-400 uppercase tracking-wider">
+                          Rincian Hasil Tes
+                        </p>
+                        <div className="divide-y divide-gray-200/60">
+                          {item.distribusi_hasil.map((dist) => (
+                            <div
+                              key={dist.label}
+                              className="flex items-center justify-between gap-4 py-2 text-xs"
+                            >
+                              <span className="text-gray-700 leading-relaxed">
+                                {dist.label}
+                              </span>
+                              <span className="font-bold text-gray-900 tabular-nums shrink-0">
+                                {dist.total}{" "}
+                                <span className="font-normal text-gray-400">kali</span>
+                              </span>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
             </div>
           )}
         </div>
@@ -781,44 +773,96 @@ export default function TabPsikotesGratis({ isBiroContext = false }: TabPsikotes
         {/* Breakdown Per Tenant (Khusus Admin Utama) */}
         {!isBiroContext && (
           <div className="bg-white rounded-2xl border border-gray-200/90 p-5 shadow-2xs">
-            <div className="mb-4">
-              <h3 className="text-sm font-bold text-gray-900">Rekapan per Tenant</h3>
-              <p className="text-xs text-gray-500 mt-0.5">
-                Perbandingan pengerjaan dari Pusat dan seluruh Mitra Biro.
-              </p>
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-5">
+              <div>
+                <h3 className="text-sm font-bold text-gray-900">Rekapan per Tenant</h3>
+                <p className="text-xs text-gray-500 mt-0.5">
+                  Perbandingan pengerjaan dari Empathika Pusat dan seluruh Mitra Biro.
+                </p>
+              </div>
+              <div className="flex items-center gap-4 text-[11px] text-gray-500 shrink-0">
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="w-2.5 h-2.5 rounded-sm bg-[#561269]" />
+                  Pusat
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="w-2.5 h-2.5 rounded-sm bg-[#EAB308]" />
+                  Mitra Biro
+                </span>
+              </div>
             </div>
 
             {isLoading ? (
               <div className="space-y-3">
                 {[1, 2, 3].map((n) => (
-                  <div key={n} className="h-10 rounded-xl bg-gray-50 animate-pulse" />
+                  <div key={n} className="h-9 rounded-xl bg-gray-50 animate-pulse" />
                 ))}
               </div>
             ) : !data || data.per_tenant.length === 0 ? (
               <div className="py-10 text-center text-xs text-gray-400">
                 Belum ada data tenant.
               </div>
-            ) : (
-              <div className="space-y-3.5">
-                {data.per_tenant.map((t) => (
-                  <div key={t.id_biro || "PUSAT"} className="space-y-1.5">
-                    <div className="flex items-center justify-between text-xs">
-                      <span className="font-semibold text-gray-800 truncate pr-2">{t.nama}</span>
-                      <span className="font-bold text-[#561269] tabular-nums shrink-0">
-                        {t.total}{" "}
-                        <span className="font-normal text-gray-400">({t.percentage}%)</span>
-                      </span>
-                    </div>
-                    <div className="w-full h-1.5 bg-gray-100 rounded-full overflow-hidden">
+            ) : (() => {
+              const maxTenantTotal = Math.max(1, ...data.per_tenant.map((t) => t.total));
+              return (
+                <div className="space-y-3">
+                  {data.per_tenant.map((t) => {
+                    const isPusat = t.id_biro === null;
+                    const barWidthPct = t.total > 0 ? Math.max(4, Math.round((t.total / maxTenantTotal) * 100)) : 0;
+                    return (
                       <div
-                        className="h-full bg-[#EAB308] rounded-full"
-                        style={{ width: `${t.percentage}%` }}
-                      />
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
+                        key={t.id_biro || "PUSAT"}
+                        className="group grid grid-cols-12 items-center gap-3 py-1"
+                      >
+                        <div className="col-span-5 sm:col-span-4 md:col-span-3 flex items-center justify-between gap-2 min-w-0">
+                          <span
+                            className={`text-xs truncate ${
+                              t.total > 0 ? "font-semibold text-gray-800" : "font-medium text-gray-400"
+                            }`}
+                            title={t.nama}
+                          >
+                            {t.nama}
+                          </span>
+                        </div>
+
+                        <div className="col-span-5 sm:col-span-6 md:col-span-7 relative h-7 bg-gray-50 overflow-hidden flex items-center">
+                          {/* Subtle vertical guide lines */}
+                          <div className="pointer-events-none absolute inset-0 grid grid-cols-4">
+                            <div className="border-r border-dashed border-gray-200/70" />
+                            <div className="border-r border-dashed border-gray-200/70" />
+                            <div className="border-r border-dashed border-gray-200/70" />
+                            <div />
+                          </div>
+                          {barWidthPct > 0 && (
+                            <div
+                              className={`relative z-10 h-full transition-all duration-300 ${
+                                isPusat
+                                  ? "bg-[#561269] group-hover:bg-[#430d52]"
+                                  : "bg-[#EAB308] group-hover:bg-[#d9a206]"
+                              }`}
+                              style={{ width: `${barWidthPct}%` }}
+                            />
+                          )}
+                        </div>
+
+                        <div className="col-span-2 text-right text-xs tabular-nums whitespace-nowrap">
+                          <span
+                            className={`font-bold ${
+                              t.total > 0 ? "text-gray-900" : "text-gray-400"
+                            }`}
+                          >
+                            {t.total}
+                          </span>
+                          <span className="ml-1 text-[11px] text-gray-400">
+                            ({t.percentage}%)
+                          </span>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              );
+            })()}
           </div>
         )}
       </div>

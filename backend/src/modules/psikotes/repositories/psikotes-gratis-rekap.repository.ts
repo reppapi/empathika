@@ -83,15 +83,20 @@ function formatMonthLabel(monthStr: string): string {
   return `${MONTH_NAMES_ID[monthIdx] || parts[1]} ${parts[0]}`
 }
 
+function isValidIsoDateString(dateStr?: string): dateStr is string {
+  if (!dateStr || !/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) return false
+  const parsed = new Date(`${dateStr}T00:00:00.000+07:00`)
+  return !Number.isNaN(parsed.getTime()) && toWibDateString(parsed) === dateStr
+}
+
 function resolveDateRange(startInput?: string, endInput?: string) {
   const nowWib = toWibDateString(new Date())
   const [nowYear, nowMonth] = nowWib.split('-')
   const defaultStart = `${nowYear}-${nowMonth}-01`
   const defaultEnd = nowWib
 
-  const validDate = /^\d{4}-\d{2}-\d{2}$/
-  let startStr = startInput && validDate.test(startInput) ? startInput : defaultStart
-  let endStr = endInput && validDate.test(endInput) ? endInput : defaultEnd
+  let startStr = isValidIsoDateString(startInput) ? startInput : defaultStart
+  let endStr = isValidIsoDateString(endInput) ? endInput : defaultEnd
 
   if (startStr > endStr) {
     const tmp = startStr
