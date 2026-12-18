@@ -475,6 +475,15 @@ export const psikotesService = {
         data: RekapGratisApiResponse
       }>("/psikotes/rekap-gratis", { params })
       .then((r) => r.data),
+
+  getRekapPremium: (params?: { start_date?: string; end_date?: string; id_biro?: string }) =>
+    apiClient
+      .get<{
+        success: boolean
+        message: string
+        data: RekapPremiumApiResponse
+      }>("/psikotes/rekap-premium", { params })
+      .then((r) => r.data),
 }
 
 export interface RekapGratisApiResponse {
@@ -516,6 +525,51 @@ export interface RekapGratisApiResponse {
     nama: string
     total: number
     percentage: number
+  }>
+  tenants_options: Array<{
+    id: string
+    nama: string
+  }>
+}
+
+export interface RekapPremiumApiResponse {
+  period: {
+    start_date: string
+    end_date: string
+  }
+  summary: {
+    total_peserta: number
+    total_pemasukan: number
+    total_belum_mulai: number
+    total_direview: number
+    total_selesai: number
+    paket_terpopuler: {
+      id_paket: string
+      judul: string
+      total: number
+    } | null
+  }
+  trend: Array<{
+    key: string
+    label: string
+    total: number
+  }>
+  per_paket: Array<{
+    id_paket: string
+    judul: string
+    total: number
+    percentage: number
+    belum_mulai: number
+    direview: number
+    selesai: number
+    pemasukan: number
+  }>
+  per_tenant: Array<{
+    id_biro: string | null
+    nama: string
+    total: number
+    percentage: number
+    pemasukan: number
   }>
   tenants_options: Array<{
     id: string

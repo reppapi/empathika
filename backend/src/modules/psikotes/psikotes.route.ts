@@ -76,6 +76,18 @@ export default async function psikotesRoutes(fastify: FastifyInstance) {
     handler: controller.getRekapGratis,
   })
 
+  // 1b-3. Admin & Biro: Ambil rekapan & analitik psikotes premium
+  fastify.get('/rekap-premium', {
+    preHandler: [adminOrBiroGuard],
+    schema: {
+      tags: ['Psikotes'],
+      summary: 'Mendapatkan rekapan dan analitik pengerjaan psikotes premium',
+      security: [{ bearerAuth: [] }],
+      querystring: rekapGratisQuerySchema,
+    },
+    handler: controller.getRekapPremium,
+  })
+
   // 1c. Admin: Pembersihan data pengerjaan tamu anonim lama (Retention Maintenance)
   fastify.delete('/cleanup-anonim', {
     preHandler: [adminGuard],

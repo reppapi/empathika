@@ -67,6 +67,10 @@ export class PsikotesService {
     return this.repo.getRekapGratis(params)
   }
 
+  async getRekapPremium(params: RekapGratisQueryInput & { isAdmin?: boolean }) {
+    return this.repo.getRekapPremium(params)
+  }
+
   async cleanupOldAnonymousGuests(daysOld?: number) {
     return this.repo.cleanupOldAnonymousGuests(daysOld)
   }

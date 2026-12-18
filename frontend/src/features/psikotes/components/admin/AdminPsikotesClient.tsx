@@ -19,6 +19,7 @@ import {
 } from "../../utils/adminPsikotesHelpers";
 import TabPesertaPsikotes from "./TabPesertaPsikotes";
 import TabPsikotesGratis from "./TabPsikotesGratis";
+import TabPsikotesPremiumAnalitik from "./TabPsikotesPremiumAnalitik";
 import JadwalMingguanPsikotes from "./JadwalMingguanPsikotes";
 import TabPaketPsikotes from "./TabPaketPsikotes";
 import ModalDetailPeserta from "./ModalDetailPeserta";
@@ -32,6 +33,7 @@ export interface AdminPsikotesClientProps {
 
 export default function AdminPsikotesClient({ isBiroContext = false }: AdminPsikotesClientProps = {}) {
   const [activeTab, setActiveTab] = useState<"peserta" | "gratis" | "paket">("peserta");
+  const [premiumView, setPremiumView] = useState<"operasional" | "analitik">("operasional");
   const [searchPaket, setSearchPaket] = useState("");
   const [searchPeserta, setSearchPeserta] = useState("");
   const [selectedPaketPeserta, setSelectedPaketPeserta] = useState<string>("ALL");
@@ -521,29 +523,37 @@ export default function AdminPsikotesClient({ isBiroContext = false }: AdminPsik
 
       {/* ── 2. Content Tabs ── */}
       {activeTab === "peserta" ? (
-        <div className="flex flex-col gap-6">
-          {/* Kartu Statistik Ringkas Psikotes Premium */}
-          <div className="bg-white rounded-2xl border border-gray-200 px-5 py-4 flex items-center justify-between gap-4 shadow-2xs">
-            <div>
-              <p className="text-sm font-bold text-gray-900">
-                Peserta Psikotes Premium
-              </p>
-              <p className="text-xs text-gray-500 mt-0.5">
-                {isBiroContext
-                  ? "Total peserta psikotes berbayar melalui tenant Anda."
-                  : "Total keseluruhan peserta psikotes berbayar (Pusat & Tenant)."}
-              </p>
-            </div>
-            <div className="text-right shrink-0">
-              <span className="text-2xl font-extrabold text-[#561269] tabular-nums">
-                {isLoadingPeserta ? "—" : pesertaSummary.total_berbayar}
-              </span>
-              <span className="block text-[11px] font-medium text-gray-400">
-                peserta
-              </span>
-            </div>
+        <div className="flex flex-col gap-5">
+          {/* Sub-tab Psikotes Premium: Peserta & Jadwal | Analitik & Rekapan (Underline style) */}
+          <div className="flex items-center gap-6 border-b border-gray-200">
+            <button
+              type="button"
+              onClick={() => setPremiumView("operasional")}
+              className={`pb-2.5 text-xs sm:text-sm font-semibold border-b-2 transition-colors cursor-pointer -mb-px ${
+                premiumView === "operasional"
+                  ? "border-[#561269] text-[#561269]"
+                  : "border-transparent text-gray-500 hover:text-gray-800"
+              }`}
+            >
+              Peserta & Jadwal
+            </button>
+            <button
+              type="button"
+              onClick={() => setPremiumView("analitik")}
+              className={`pb-2.5 text-xs sm:text-sm font-semibold border-b-2 transition-colors cursor-pointer -mb-px ${
+                premiumView === "analitik"
+                  ? "border-[#561269] text-[#561269]"
+                  : "border-transparent text-gray-500 hover:text-gray-800"
+              }`}
+            >
+              Analitik & Rekapan
+            </button>
           </div>
 
+          {premiumView === "analitik" ? (
+            <TabPsikotesPremiumAnalitik isBiroContext={isBiroContext} />
+          ) : (
+            <div className="flex flex-col gap-6">
           <TabPesertaPsikotes
             pesertaList={pesertaList}
             searchQuery={searchPeserta}
@@ -592,6 +602,8 @@ export default function AdminPsikotesClient({ isBiroContext = false }: AdminPsik
             onSelectPeserta={setSelectedPeserta}
             isLoading={isLoadingPeserta}
           />
+            </div>
+          )}
         </div>
       ) : activeTab === "gratis" ? (
         <TabPsikotesGratis isBiroContext={isBiroContext} />

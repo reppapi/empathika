@@ -306,6 +306,56 @@ export class PsikotesController {
     })
   }
 
+  getRekapPremium = async (
+    request: FastifyRequest<{ Querystring: RekapGratisQueryInput }>,
+    reply: FastifyReply
+  ) => {
+    const user = (request as any).user
+    const isAdmin = user?.role === 'ADMIN'
+    let id_biro = request.query?.id_biro
+
+    if (user?.role === 'BIRO') {
+      const biroId = await this.getBiroIdForUser(user.id)
+      if (!biroId) {
+        return reply.code(200).send({
+          success: true,
+          message: 'Berhasil mengambil rekapan psikotes premium',
+          data: {
+            period: {
+              start_date: request.query?.start_date || '',
+              end_date: request.query?.end_date || '',
+            },
+            summary: {
+              total_peserta: 0,
+              total_pemasukan: 0,
+              total_belum_mulai: 0,
+              total_direview: 0,
+              total_selesai: 0,
+              paket_terpopuler: null,
+            },
+            trend: [],
+            per_paket: [],
+            per_tenant: [],
+            tenants_options: [],
+          },
+        })
+      }
+      id_biro = biroId
+    }
+
+    const data = await this.service.getRekapPremium({
+      ...request.query,
+      ...(id_biro ? { id_biro } : {}),
+      isAdmin,
+    })
+
+    return reply.code(200).send({
+      success: true,
+      message: 'Berhasil mengambil rekapan psikotes premium',
+      data,
+    })
+  }
+
   createBooking = async (
     request: FastifyRequest<{ Body: CreateBookingPsikotesInput }>,
     reply: FastifyReply
