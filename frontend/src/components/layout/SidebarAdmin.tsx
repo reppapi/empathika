@@ -211,7 +211,7 @@ export function SidebarAdmin({ isOpen, onClose }: SidebarAdminProps) {
           >
             <div className="h-11 w-11 shrink-0 rounded-full bg-white/90 shadow-sm overflow-hidden flex items-center justify-center text-[#561269] font-extrabold text-lg">
               {isMounted && adminFoto ? (
-                <img src={adminFoto} alt="Empathika" className="h-full w-full object-cover" />
+                <img src={adminFoto} alt="Empathika" className="h-full w-full object-contain" />
               ) : (
                 "E"
               )}

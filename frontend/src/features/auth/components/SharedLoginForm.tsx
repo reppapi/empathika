@@ -586,18 +586,24 @@ export function LoginForm({
           {/* Logo */}
           <div
             suppressHydrationWarning
-            className="w-20 h-20 rounded-full shadow-md flex items-center justify-center mb-6 overflow-hidden transition-all duration-300"
-            style={{
-              backgroundColor:
-                effectiveThemeColor ||
-                (isBiroContext ? "var(--biro-theme-color, #27142b)" : "#561269"),
-            }}
+            className={`w-20 h-20 flex items-center justify-center mb-6 overflow-hidden transition-all duration-300 ${
+              activePortalLogo ? "bg-transparent" : "rounded-full shadow-md"
+            }`}
+            style={
+              activePortalLogo
+                ? undefined
+                : {
+                    backgroundColor:
+                      effectiveThemeColor ||
+                      (isBiroContext ? "var(--biro-theme-color, #27142b)" : "#561269"),
+                  }
+            }
           >
             {activePortalLogo ? (
               <img
                 src={activePortalLogo}
                 alt={activePortalName || "Logo"}
-                className="w-full h-full object-cover animate-in fade-in duration-200"
+                className="w-full h-full object-contain animate-in fade-in duration-200"
               />
             ) : mounted ? (
               <span className="text-3xl font-bold text-white">

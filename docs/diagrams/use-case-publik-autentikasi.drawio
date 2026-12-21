@@ -1,0 +1,74 @@
+<mxfile host="app.diagrams.net" modified="2026-12-19T00:50:00.000Z" agent="Antigravity" version="24.0.0">
+  <diagram id="usecase-publik" name="Use Case Publik dan Autentikasi">
+    <mxGraphModel dx="1100" dy="760" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1000" pageHeight="700" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="boundary" value="Sistem Empathika (Publik &amp; Autentikasi)" style="rounded=0;whiteSpace=wrap;html=1;verticalAlign=top;fillColor=#F8F5FA;strokeColor=#9CA3AF;fontStyle=1;fontSize=14;fontColor=#561269;spacingTop=8;" vertex="1" parent="1">
+          <mxGeometry x="230" y="30" width="695" height="600" as="geometry" />
+        </mxCell>
+        <mxCell id="tamu" value="Pengunjung /&lt;br&gt;Klien Tamu" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fontStyle=1;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="90" y="190" width="35" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="admin" value="Admin Utama" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fontStyle=1;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="90" y="385" width="35" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="tenant" value="Admin Tenant" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fontStyle=1;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="90" y="485" width="35" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="psikolog" value="Psikolog" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fontStyle=1;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="90" y="575" width="35" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="uc1" value="Melihat Halaman Home&lt;br&gt;&amp;amp; Tentang Kami" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#561269;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="275" y="75" width="250" height="65" as="geometry" />
+        </mxCell>
+        <mxCell id="uc2" value="Melihat Katalog&lt;br&gt;Modul Asesmen" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#561269;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="275" y="165" width="250" height="65" as="geometry" />
+        </mxCell>
+        <mxCell id="uc3" value="Melihat Katalog &amp;amp;&lt;br&gt;Detail Psikotes" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#561269;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="275" y="255" width="250" height="65" as="geometry" />
+        </mxCell>
+        <mxCell id="uc4" value="Mengerjakan Psikotes&lt;br&gt;Gratis (Daring)" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#561269;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="275" y="355" width="250" height="65" as="geometry" />
+        </mxCell>
+        <mxCell id="uc7" value="Login Terpadu&lt;br&gt;(Email/Password &amp;amp; Google)" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#561269;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="275" y="495" width="250" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="uc6" value="Menghubungi Admin via WA&lt;br&gt;(Psikotes Premium)" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#561269;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="630" y="255" width="260" height="65" as="geometry" />
+        </mxCell>
+        <mxCell id="uc5" value="Melihat Hasil Tes &amp;amp;&lt;br&gt;Rekomendasi Relevan" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#561269;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="630" y="355" width="260" height="65" as="geometry" />
+        </mxCell>
+        <mxCell id="e1" style="endArrow=none;html=1;strokeColor=#4B5563;" edge="1" parent="1" source="tamu" target="uc1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e2" style="endArrow=none;html=1;strokeColor=#4B5563;" edge="1" parent="1" source="tamu" target="uc2">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e3" style="endArrow=none;html=1;strokeColor=#4B5563;" edge="1" parent="1" source="tamu" target="uc3">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e4" style="endArrow=none;html=1;strokeColor=#4B5563;" edge="1" parent="1" source="tamu" target="uc4">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e5" style="endArrow=none;html=1;strokeColor=#4B5563;" edge="1" parent="1" source="admin" target="uc7">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e6" style="endArrow=none;html=1;strokeColor=#4B5563;" edge="1" parent="1" source="tenant" target="uc7">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e7" style="endArrow=none;html=1;strokeColor=#4B5563;" edge="1" parent="1" source="psikolog" target="uc7">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ext" value="&amp;lt;&amp;lt;extend&amp;gt;&amp;gt;" style="endArrow=open;endSize=10;dashed=1;html=1;strokeColor=#4B5563;fontSize=11;verticalAlign=bottom;" edge="1" parent="1" source="uc6" target="uc3">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="inc" value="&amp;lt;&amp;lt;include&amp;gt;&amp;gt;" style="endArrow=open;endSize=10;dashed=1;html=1;strokeColor=#4B5563;fontSize=11;verticalAlign=bottom;" edge="1" parent="1" source="uc4" target="uc5">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
+

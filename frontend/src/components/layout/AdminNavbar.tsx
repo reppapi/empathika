@@ -198,10 +198,16 @@ export function AdminNavbar({
             <p className="text-[10px] sm:text-[11px] text-gray-400 font-medium truncate">{subtitle}</p>
           </div>
 
-          {/* Avatar Bulat Inisial / Foto */}
-          <div className="flex h-10 w-10 sm:h-11 sm:w-11 shrink-0 items-center justify-center rounded-full bg-[#E8D4F0] text-sm font-bold text-[#561269] overflow-hidden shadow-xs ring-1 ring-purple-200/50">
+          {/* Avatar Inisial / Foto */}
+          <div
+            className={`flex h-10 w-10 sm:h-11 sm:w-11 shrink-0 items-center justify-center overflow-hidden ${
+              isMounted && adminFoto
+                ? "bg-transparent"
+                : "rounded-full bg-[#E8D4F0] text-sm font-bold text-[#561269] shadow-xs ring-1 ring-purple-200/50"
+            }`}
+          >
             {isMounted && adminFoto ? (
-              <img src={adminFoto} alt={currentAdminName} className="h-full w-full object-cover" />
+              <img src={adminFoto} alt={currentAdminName} className="h-full w-full object-contain" />
             ) : (
               initials
             )}

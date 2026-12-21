@@ -134,20 +134,27 @@ export function Footer() {
               prefetch={true}
               className="inline-flex items-center gap-3"
             >
-              {/* Logo (Circle) */}
-              <div
-                suppressHydrationWarning
-                className="h-14 w-14 shrink-0 rounded-full flex items-center justify-center text-white font-extrabold text-xl overflow-hidden shadow-sm"
-                style={{ backgroundColor: themeColor }}
-              >
-                {isMounted && isBiro && biroProfile?.logoURI ? (
-                  <img src={biroProfile.logoURI} alt="Logo" className="w-full h-full object-cover" />
-                ) : isMounted && !isBiro && contact.foto ? (
-                  <img src={contact.foto} alt="Empathika" className="w-full h-full object-cover" />
-                ) : (
-                  (biroProfile?.nama_biro?.trim()?.[0] || (slug ? slug.replace(/^biro[-_]/i, "").trim()?.[0] : null) || slug?.trim()?.[0] || "E").toUpperCase()
-                )}
-              </div>
+              {/* Logo */}
+              {(() => {
+                const hasLogo = isMounted && ((isBiro && Boolean(biroProfile?.logoURI)) || (!isBiro && Boolean(contact.foto)))
+                return (
+                  <div
+                    suppressHydrationWarning
+                    className={`h-14 w-14 shrink-0 flex items-center justify-center overflow-hidden ${
+                      hasLogo ? "bg-transparent" : "rounded-full text-white font-extrabold text-xl shadow-sm"
+                    }`}
+                    style={hasLogo ? undefined : { backgroundColor: themeColor }}
+                  >
+                    {isMounted && isBiro && biroProfile?.logoURI ? (
+                      <img src={biroProfile.logoURI} alt="Logo" className="w-full h-full object-contain" />
+                    ) : isMounted && !isBiro && contact.foto ? (
+                      <img src={contact.foto} alt="Empathika" className="w-full h-full object-contain" />
+                    ) : (
+                      (biroProfile?.nama_biro?.trim()?.[0] || (slug ? slug.replace(/^biro[-_]/i, "").trim()?.[0] : null) || slug?.trim()?.[0] || "E").toUpperCase()
+                    )}
+                  </div>
+                )
+              })()}
               {isBiro ? (
                 <div className="flex flex-col min-w-0">
                   <span

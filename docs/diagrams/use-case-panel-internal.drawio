@@ -1,0 +1,68 @@
+<mxfile host="app.diagrams.net" modified="2026-12-19T01:00:00.000Z" agent="Antigravity" version="24.0.0">
+  <diagram id="usecase-panel-internal" name="Use Case Panel Operasional Internal">
+    <mxGraphModel dx="1000" dy="800" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="860" pageHeight="780" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="boundary" value="Panel Operasional &amp;amp; Multi-Tenant Empathika" style="rounded=0;whiteSpace=wrap;html=1;verticalAlign=top;fillColor=#F8F5FA;strokeColor=#9CA3AF;fontStyle=1;fontSize=14;fontColor=#561269;spacingTop=8;" vertex="1" parent="1">
+          <mxGeometry x="220" y="28" width="565" height="704" as="geometry" />
+        </mxCell>
+        <mxCell id="admin" value="Admin Utama" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fontStyle=1;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="88" y="220" width="35" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="tenant" value="Admin Tenant" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fontStyle=1;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="88" y="555" width="35" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="a1" value="Mengelola Konten Home &amp;amp;&lt;br&gt;Tentang Kami Pusat" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#561269;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="315" y="68" width="370" height="64" as="geometry" />
+        </mxCell>
+        <mxCell id="a2" value="Mengelola Katalog&lt;br&gt;Psikotes &amp;amp; Asesmen" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#561269;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="315" y="148" width="370" height="64" as="geometry" />
+        </mxCell>
+        <mxCell id="a3" value="Mengelola Peserta, Jadwal,&lt;br&gt;Status &amp;amp; CSV Psikotes Premium" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#561269;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="315" y="228" width="370" height="64" as="geometry" />
+        </mxCell>
+        <mxCell id="a4" value="Melihat Analitik &amp;amp; Rekapan&lt;br&gt;Psikotes (Gratis &amp;amp; Premium)" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#561269;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="315" y="308" width="370" height="64" as="geometry" />
+        </mxCell>
+        <mxCell id="a5" value="Melihat Statistik Global &amp;amp;&lt;br&gt;Agenda Terdekat Dashboard" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#561269;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="315" y="388" width="370" height="64" as="geometry" />
+        </mxCell>
+        <mxCell id="b1" value="Mengelola Profil, Tema &amp;amp;&lt;br&gt;Galeri Tentang Kami Tenant" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#561269;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="315" y="483" width="370" height="64" as="geometry" />
+        </mxCell>
+        <mxCell id="b2" value="Memantau Peserta Psikotes&lt;br&gt;Tenant (Read-Only)" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#561269;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="315" y="563" width="370" height="64" as="geometry" />
+        </mxCell>
+        <mxCell id="b3" value="Melihat Analitik &amp;amp; Rekapan&lt;br&gt;Psikotes Tenant" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#561269;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="315" y="643" width="370" height="64" as="geometry" />
+        </mxCell>
+        <mxCell id="ea1" style="endArrow=none;html=1;strokeColor=#4B5563;" edge="1" parent="1" source="admin" target="a1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ea2" style="endArrow=none;html=1;strokeColor=#4B5563;" edge="1" parent="1" source="admin" target="a2">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ea3" style="endArrow=none;html=1;strokeColor=#4B5563;" edge="1" parent="1" source="admin" target="a3">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ea4" style="endArrow=none;html=1;strokeColor=#4B5563;" edge="1" parent="1" source="admin" target="a4">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ea5" style="endArrow=none;html=1;strokeColor=#4B5563;" edge="1" parent="1" source="admin" target="a5">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="eb1" style="endArrow=none;html=1;strokeColor=#4B5563;" edge="1" parent="1" source="tenant" target="b1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="eb2" style="endArrow=none;html=1;strokeColor=#4B5563;" edge="1" parent="1" source="tenant" target="b2">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="eb3" style="endArrow=none;html=1;strokeColor=#4B5563;" edge="1" parent="1" source="tenant" target="b3">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
+
