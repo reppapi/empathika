@@ -2,17 +2,17 @@ import type { FastifyInstance } from 'fastify'
 import { BookingRepository } from '../modules/booking/booking.repository'
 
 /**
- * Background Job untuk membersihkan sesi booking pending yang kedaluwarsa (> 30 menit)
+ * Background Job untuk membersihkan sesi booking pending yang kedaluwarsa (> 15 menit)
  * dan mengembalikan status slot jadwal menjadi TERSEDIA secara otomatis.
  *
  * @param fastify Instance Fastify
  * @param intervalMinutes Interval eksekusi scheduler (default: tiap 10 menit)
- * @param maxAgeMinutes Batas kedaluwarsa sesi pending (default: 30 menit)
+ * @param maxAgeMinutes Batas kedaluwarsa sesi pending (default: 15 menit)
  */
 export function startExpiredBookingCleanupJob(
   fastify: FastifyInstance,
   intervalMinutes: number = 5,
-  maxAgeMinutes: number = 30
+  maxAgeMinutes: number = 15
 ) {
   const repo = new BookingRepository(fastify.prisma)
 
