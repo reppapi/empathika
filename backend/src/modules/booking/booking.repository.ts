@@ -271,7 +271,7 @@ export class BookingRepository {
     })
   }
 
-  async cancelExpiredPendingBookings(maxAgeMinutes: number = 30) {
+  async cancelExpiredPendingBookings(maxAgeMinutes: number = 15) {
     const cutoffDate = new Date(Date.now() - maxAgeMinutes * 60 * 1000)
 
     // Cari seluruh booking konsultasi berstatus PENDING yang sudah melewati batas waktu

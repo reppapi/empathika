@@ -82,7 +82,7 @@ app.register(asesmenRoutes, { prefix: "/asesmen" })
 
 // Background Job Scheduler: Jalankan pembersihan slot pending kedaluwarsa tiap 5 menit
 app.addHook("onReady", async () => {
-  startExpiredBookingCleanupJob(app, 5, 30)
+  startExpiredBookingCleanupJob(app, 5, 15)
 })
 
 export default app
