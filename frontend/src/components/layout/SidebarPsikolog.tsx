@@ -110,7 +110,7 @@ export function SidebarPsikolog({ isOpen, onClose, isReviewer = false, reviewBad
                 <img
                   src={empathikaLogo}
                   alt="Empathika"
-                  className="h-full w-full object-cover"
+                  className="h-full w-full object-contain"
                 />
               ) : (
                 "E"
